@@ -1086,16 +1086,24 @@ AFRAME.registerComponent('gltf-places', {
  * buildings) from everywhere. Checked twice a second.
  *
  *   <a-entity gltf-model="..." hide-beyond="x: -75; z: 5; distance: 90"></a-entity>
+ *
+ * Optional viewer z band (zMin, zMax): also drawn only while the viewer's z is inside
+ * zMin ... zMax (e.g. side-street trees that can only be seen through the street's
+ * mouth). It comes back on entering the band but only goes away 2 m outside it, so
+ * standing at the edge never makes it flicker. Off unless both are set.
  */
 AFRAME.registerComponent('hide-beyond', {
   schema: {
     x:        { default: 0 },
     z:        { default: 0 },
-    distance: { default: 90 }
+    distance: { default: 90 },
+    zMin:     { type: 'number', default: NaN },
+    zMax:     { type: 'number', default: NaN }
   },
 
   init() {
     this.pos = new THREE.Vector3();
+    this.inBand = null;   // null = not decided yet (first check has no hysteresis)
     this.tick = AFRAME.utils.throttleTick(this.tick, 500, this);
   },
 
@@ -1103,8 +1111,15 @@ AFRAME.registerComponent('hide-beyond', {
     const cam = this.el.sceneEl.camera;
     if (!cam) return;
     cam.getWorldPosition(this.pos);
-    const dx = this.pos.x - this.data.x, dz = this.pos.z - this.data.z;
-    this.el.object3D.visible = dx * dx + dz * dz <= this.data.distance * this.data.distance;
+    const d = this.data;
+    const dx = this.pos.x - d.x, dz = this.pos.z - d.z;
+    let vis = dx * dx + dz * dz <= d.distance * d.distance;
+    if (!isNaN(d.zMin) && !isNaN(d.zMax)) {
+      const m = this.inBand ? 2 : 0;
+      this.inBand = this.pos.z >= d.zMin - m && this.pos.z <= d.zMax + m;
+      vis = vis && this.inBand;
+    }
+    this.el.object3D.visible = vis;
   }
 });
 
@@ -1137,7 +1152,8 @@ AFRAME.registerSystem('near-only', {
   },
 
   /*
-   * parts: [{ box: THREE.Box3 (world), distance, slices: [{ geo, start, count }], meshes: [Object3D] }]
+   * parts: [{ box: THREE.Box3 (world), distance, slices: [{ geo, start, count }], meshes: [Object3D],
+   *           onChange: optional function(visible), called on every switch (lod) }]
    * Every geo named in a slice must have its hideable slices AFTER `fixed` indices:
    * pass fixedCount per geo as geo.userData.nearOnlyFixed (indices always drawn).
    */
@@ -1180,11 +1196,14 @@ AFRAME.registerSystem('near-only', {
       const dx = Math.max(b.min.x - cx, 0, cx - b.max.x);
       const dz = Math.max(b.min.z - cz, 0, cz - b.max.z);
       const d = Math.sqrt(dx * dx + dz * dz);
-      const limit = p.visible ? p.distance + Math.max(3, 0.1 * p.distance) : p.distance;
+      // Parts with onChange (lod) get their first decision without hysteresis.
+      const hyst = p.visible && !(force && p.onChange);
+      const limit = hyst ? p.distance + Math.max(3, 0.1 * p.distance) : p.distance;
       const vis = d <= limit;
       if (vis !== p.visible || force) {
         p.visible = vis;
         p.meshes.forEach((m) => { m.visible = vis; });
+        if (p.onChange) p.onChange(vis);
         changed = true;
       }
     }
@@ -1208,6 +1227,118 @@ function footprintOf(meshes) {
   const box = new THREE.Box3();
   meshes.forEach((m) => { m.updateWorldMatrix(true, false); box.expandByObject(m); });
   return box;
+}
+
+/* ------------------------------------------------------------------ */
+/* lod: a heavy building swaps to its low-poly far version when far   */
+/* ------------------------------------------------------------------ */
+/*
+ * On the near (full) model's entity. The far version is a CHILD entity, so it shares
+ * the near's position and rotation and has its own baked-lighting:
+ *
+ *   <a-entity id="union-hotel" gltf-model="..." baked-lighting="..." glass-reflect
+ *     lod="far: #union-hotel-far; distance: 80">
+ *     <a-entity id="union-hotel-far" gltf-model="url(...-far.glb)"
+ *       baked-lighting="lightmap: ...-far.jpg; intensity: <FAR_SCALE>"></a-entity>
+ *   </a-entity>
+ *
+ * Same rule as near-only (it is a near-only part with no meshes of its own): the near is
+ * drawn within `distance` of its footprint, the far beyond distance + 10 % (at least 3 m),
+ * unchanged in between; the first decision has no hysteresis. Distance is measured to the
+ * NEAR model's footprint, so it does not depend on which one is shown. The 'mesh' objects
+ * are toggled, not the entities (the far is a child of the near entity).
+ * Until both have loaded the near is shown; if the far fails, the near stays (warning).
+ * force: near | far (review / console: el.setAttribute('lod', 'force', 'far')).
+ */
+AFRAME.registerComponent('lod', {
+  schema: {
+    far:      { type: 'selector' },
+    distance: { default: 70 },
+    force:    { default: 'auto', oneOf: ['auto', 'near', 'far'] }
+  },
+
+  init() {
+    this.near = true;            // auto decision (true = near shown)
+    this.part = null;
+    this.farEl = this.data.far;
+    if (!this.farEl) { console.warn('lod: no far entity for', this.el.id); return; }
+    // Model events bubble: the far child's 'model-loaded' also reaches this entity.
+    this.onLoaded = (e) => {
+      if (e.target === this.el || e.target === this.farEl) this.ready();
+    };
+    this.onError = (e) => {
+      if (e.target !== this.farEl) return;
+      console.warn('lod: far model failed, keeping the near model for', this.el.id);
+      this.failed = true;
+    };
+    this.el.addEventListener('model-loaded', this.onLoaded);
+    this.el.addEventListener('model-error', this.onError);
+    this.ready();
+  },
+
+  ready() {
+    const nearMesh = this.el.getObject3D('mesh');
+    const farMesh = this.farEl.getObject3D('mesh');
+    if (farMesh && !this.part) farMesh.visible = false;   // never both before the switch starts
+    if (!nearMesh || !farMesh || this.part || this.failed) return;
+    this.part = {
+      box: footprintOf([nearMesh]),
+      distance: this.data.distance,
+      slices: [],
+      meshes: [],
+      onChange: (v) => { this.near = v; this.show(); }
+    };
+    this.set = this.el.sceneEl.systems['near-only'].add([this.part]);
+    lodCompileSoon(this.el.sceneEl);
+  },
+
+  update(old) {
+    if (this.part && old.distance !== undefined && old.distance !== this.data.distance) {
+      this.part.distance = this.data.distance;
+    }
+    this.show();
+  },
+
+  // Applies the decision (or the forced state) to the two 'mesh' objects.
+  show() {
+    const nearMesh = this.el.getObject3D('mesh');
+    const farMesh = this.farEl && this.farEl.getObject3D('mesh');
+    if (!nearMesh || !farMesh || !this.part) return;
+    const f = this.data.force;
+    const n = f === 'near' ? true : f === 'far' ? false : this.near;
+    nearMesh.visible = n;
+    farMesh.visible = !n;
+  },
+
+  remove() {
+    if (this.set) this.el.sceneEl.systems['near-only'].remove(this.set);
+    if (this.onLoaded) {
+      this.el.removeEventListener('model-loaded', this.onLoaded);
+      this.el.removeEventListener('model-error', this.onError);
+    }
+    const nearMesh = this.el.getObject3D('mesh');
+    if (nearMesh) nearMesh.visible = true;
+  }
+});
+
+// After lod pairs become ready, compile the scene's shaders once with every near and far
+// shown, so the first switch has no compile hitch (compile skips hidden objects).
+let lodCompileTimer = 0;
+function lodCompileSoon(sceneEl) {
+  clearTimeout(lodCompileTimer);
+  lodCompileTimer = setTimeout(() => {
+    const lods = Array.from(sceneEl.querySelectorAll('[lod]'))
+      .map((el) => el.components.lod).filter((c) => c && c.part);
+    const meshes = [];
+    for (const c of lods) {
+      for (const m of [c.el.getObject3D('mesh'), c.farEl.getObject3D('mesh')]) {
+        meshes.push([m, m.visible]);
+        m.visible = true;
+      }
+    }
+    if (sceneEl.renderer && sceneEl.camera) sceneEl.renderer.compile(sceneEl.object3D, sceneEl.camera);
+    for (const [m, v] of meshes) m.visible = v;
+  }, 1000);
 }
 
 /* ------------------------------------------------------------------ */

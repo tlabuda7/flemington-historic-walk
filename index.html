@@ -12,13 +12,13 @@
   <script src="https://cdn.jsdelivr.net/npm/aframe-extras@7.7.0/dist/aframe-extras.loaders.min.js"></script>
   <!-- Our own code: shared components, the building kit, the modelled landmarks,
        the townspeople you can talk to, and the street sounds. -->
-  <script src="js/components.js?v=20261116a"></script>
-  <script src="js/ground.js?v=20261116a"></script>
-  <script src="js/kit.js?v=20261116a"></script>
-  <script src="js/landmarks.js?v=20261116a"></script>
-  <script src="js/people.js?v=20261116a"></script>
-  <script src="js/ambience.js?v=20261116a"></script>
-  <script src="js/minimap.js?v=20261116a"></script>
+  <script src="js/components.js?v=20261116b"></script>
+  <script src="js/ground.js?v=20261116b"></script>
+  <script src="js/kit.js?v=20261116b"></script>
+  <script src="js/landmarks.js?v=20261116b"></script>
+  <script src="js/people.js?v=20261116b"></script>
+  <script src="js/ambience.js?v=20261116b"></script>
+  <script src="js/minimap.js?v=20261116b"></script>
 
   <style>
     /* On-screen help for desktop. Not visible inside the headset. */
@@ -228,7 +228,11 @@
       gltf-model="url(assets/models/north-approach.glb?v=2)"
       baked-lighting="lightmap: assets/textures/north-approach-lightmap.jpg?v=2; intensity: 1.0393"></a-entity>
     <!-- Its street maples (real-size old maples). Not drawn from further than 170 m, to keep
-         the long view from the south end within the triangle budget. -->
+         the long view from the south end within the triangle budget. Three groups (street
+         rows, west yards, east yards), each with a tight bounding sphere, so groups behind the
+         viewer are culled; as one group its sphere held the viewer at (0, -170) and all 23
+         were drawn facing south. n-15 replaces the young tree at (10, -262); n-16 ... n-23
+         stand in the back yards (rough-spot fix R-a). -->
     <a-entity id="old-maples-north" instanced-trees="src: url(assets/models/old-maple.glb)"
       hide-beyond="x: 0; z: -250; distance: 170">
       <a-entity id="omaple-n-1" position="-11.3 0.15 -206" rotation="0 20 0" scale="0.95 0.95 0.95"></a-entity>
@@ -243,18 +247,23 @@
       <a-entity id="omaple-n-10" position="7 0.15 -246" rotation="0 47 0" scale="0.9 0.9 0.9"></a-entity>
       <a-entity id="omaple-n-11" position="12.4 0.15 -275" rotation="0 130 0" scale="1.0 1.0 1.0"></a-entity>
       <a-entity id="omaple-n-12" position="20.0 0.15 -291.5" rotation="0 213 0" scale="0.95 0.95 0.95"></a-entity>
+      <a-entity id="omaple-n-15" position="9.6 0.15 -261" rotation="0 140 0" scale="0.95 0.95 0.95"></a-entity>
+    </a-entity>
+    <a-entity id="old-maples-north-west" instanced-trees="src: url(assets/models/old-maple.glb)"
+      hide-beyond="x: 0; z: -250; distance: 170">
       <a-entity id="omaple-n-13" position="-20 0.15 -300" rotation="0 296 0" scale="1.05 1.05 1.05"></a-entity>
       <a-entity id="omaple-n-14" position="-22 0.15 -286" rotation="0 19 0" scale="1.05 1.05 1.05"></a-entity>
-      <!-- n-15 replaces the young tree at (10, -262); n-16 ... n-23 stand in the back yards (rough-spot fix R-a). -->
-      <a-entity id="omaple-n-15" position="9.6 0.15 -261" rotation="0 140 0" scale="0.95 0.95 0.95"></a-entity>
-      <a-entity id="omaple-n-16" position="40 0.15 -236" rotation="0 35 0" scale="1.0 1.0 1.0"></a-entity>
-      <a-entity id="omaple-n-17" position="36 0.15 -259" rotation="0 200 0" scale="0.9 0.9 0.9"></a-entity>
-      <a-entity id="omaple-n-18" position="55 0.15 -283" rotation="0 110 0" scale="1.05 1.05 1.05"></a-entity>
-      <a-entity id="omaple-n-19" position="66 0.15 -205" rotation="0 290 0" scale="0.95 0.95 0.95"></a-entity>
       <a-entity id="omaple-n-20" position="-45 0.15 -218" rotation="0 70 0" scale="1.0 1.0 1.0"></a-entity>
       <a-entity id="omaple-n-21" position="-48 0.15 -246" rotation="0 160 0" scale="0.9 0.9 0.9"></a-entity>
       <a-entity id="omaple-n-22" position="-52 0.15 -277" rotation="0 250 0" scale="1.05 1.05 1.05"></a-entity>
       <a-entity id="omaple-n-23" position="-82 0.15 -240" rotation="0 320 0" scale="0.85 0.85 0.85"></a-entity>
+    </a-entity>
+    <a-entity id="old-maples-north-east" instanced-trees="src: url(assets/models/old-maple.glb)"
+      hide-beyond="x: 0; z: -250; distance: 170">
+      <a-entity id="omaple-n-16" position="40 0.15 -236" rotation="0 35 0" scale="1.0 1.0 1.0"></a-entity>
+      <a-entity id="omaple-n-17" position="36 0.15 -259" rotation="0 200 0" scale="0.9 0.9 0.9"></a-entity>
+      <a-entity id="omaple-n-18" position="55 0.15 -283" rotation="0 110 0" scale="1.05 1.05 1.05"></a-entity>
+      <a-entity id="omaple-n-19" position="66 0.15 -205" rotation="0 290 0" scale="0.95 0.95 0.95"></a-entity>
     </a-entity>
     <!-- The big old trees on the grass strip opposite the bank (1914 card): old-maple.glb at real size. -->
     <a-entity id="old-maples-west" instanced-trees="src: url(assets/models/old-maple.glb)">

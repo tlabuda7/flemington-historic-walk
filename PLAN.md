@@ -6127,6 +6127,13 @@ the position and rotation, and has its own `baked-lighting`):
   Saves 20k at the start view. Check: screenshots from (0, 18) facing W and WSW with the trees
   forced on and off must be identical (no crowns over the roofs); if crowns do show, keep today's
   setting. The same band could later be used for `#sidestreet-court` (3k tris), not needed now.
+  **Status (scene-integrator, 2026-11-16): tested, NOT applied (today's setting kept).** At (0, 18)
+  itself the trees add 20k tris / 2 calls facing NW…W…WSW but no pixels (on/off renders identical).
+  A pixel scan along the street (x −9.5 … 9.5, z −56 … 44, 9 headings, 2 pitches) found crowns
+  showing over roofs and through gaps well outside the band: (−9.5, 24) 3.8k px facing NW,
+  (0, 20) 1.5k, (−9.5, 20) 2.3k, (9.5, 40) 1.5k, (−5, 36) 1.4k, (−9.5, −20) 0.5k facing SW.
+  So a band that hides them at the start would make visible crowns pop. `hide-beyond` now has the
+  optional `zMin` / `zMax` band (2 m hysteresis), unused.
 - **C2. Lighter `old-maple` (1,430 tris, over the 1k tree budget): not worth it now.** 40
   instances (14 Court St, 23 north approach, 3 opposite the bank); a 1,000-tri version saves
   ~430 per tree drawn, about 10k in the (0, −170) S view only (the Court St ones go with C1). The
@@ -6138,6 +6145,17 @@ the position and rotation, and has its own `baked-lighting`):
   `renderer.info` confirms it is drawn at (0, −170) S, split it into 3 instanced groups by z
   (z > −230, −230 … −265, < −265; +2 draw calls when all are in view): that alone would save up to
   ~33k in the worst view.
+  **Status (scene-integrator, 2026-11-16): done.** Confirmed: drawn at (0, −170) S (32.9k tris,
+  2 calls). Split by area instead of by z, because the back-yard trees (x −82 … 66) make any z
+  group's sphere big enough to reach the viewer: `#old-maples-north` (13 street-row trees),
+  `#old-maples-north-west` (6 west yards), `#old-maples-north-east` (4 east yards), same
+  `hide-beyond`. All three are culled at (0, −170) S. Measured (800 × 600 pane):
+  (0, −170) S 294.5k / 100 → **261.6k / 98**; (0, −200) S 261.1k / 98; start (0, 18) N 261.7k / 87,
+  (0, 55) N 286.9k / 103, (0, 60) N 265.7k / 101, (0, −60) S 210.5k / 73 (all unchanged); facing N
+  at (0, −170) 60.1k / 20 (all three groups in view, +4 calls).
+  The `lod` component (F3) is in `js/components.js`, not wired to any model yet (tested with a
+  dummy pair: switch at D, hysteresis, first decision without hysteresis, `force`, failed far
+  keeps the near).
 
 #### F6. Expected totals
 
@@ -8615,6 +8633,249 @@ are proposed as clear fixes; if approved they go into the JSON (lines, sources, 
 Other sources used: https://78main.wordpress.com/2009/05/07/41/ (Pickell 1895, Jan 1896 and 1906 signatures; "Nevius Bros.
 Inc."), https://banklookup.spmc.org/bank/2331 (Flemington National Bank officers), the 1976 booklet cited under R2-W.
 
+### Background extras (planner, 2026-11-16)
+
+**Status:** `spec written — awaiting owner approval (2026-11-16)`. Nothing built. Owner idea: "Busy-street background
+people" (Later phases). Owner-agreed approach (2026-11-16): one cheap test extra first, then a cast of 6–10 in batches.
+
+Extras are **mostly silent background people doing one looping task**. They are not `npc`s: no dialogue panel, no
+turning to face you, no talk circle. A few say one short line ("bark", owner choice E3). Scene day as the townsfolk:
+**a warm afternoon in early September 1920** (straw hats still in season: the custom was to switch to felt hats on
+15 September, https://en.wikipedia.org/wiki/Straw_Hat_Riot ).
+
+**Sources**
+- Photos (local only, never commit; HABS 1963 photos show no people):
+  - `hchs-stryker-main-st-south-from-hall-grocery.jpg` (HCHS Stryker plate, c. 1906–10, looking S from the 35–37
+    grocery): a **group of men and boys standing on the walk at the south end of the County Hotel veranda** by the lamp
+    standard (full-res ≈ x 2650–2950, y 2250–2450), a bicycle at the curb, the grocer's young man at the porch. Basis
+    for X2/X3.
+  - `flmngntnmainstcountyhtl08.jpg` (1908, County Hotel and Main St looking N): **several men standing and talking in
+    front of the County Hotel veranda**, a buggy at the curb. Basis for X2/X3.
+  - `flmngntnmainststores14.jpg` (1914 colour card, east walk before the Bank Building looking N): **women in long
+    dresses and hats in twos and threes, a man, girls in white**, a horse and buggy. Basis for X6/X7.
+  - `flmnhtnwvfishergrocerydelivwagon10.jpg` (1910): W. V. Fisher's grocer's delivery man beside his wagon: **dark
+    suit, bow tie, derby hat**, clipped moustache, black shoes. Basis for X4 (and X2's derby/bow tie).
+  - `flmngtnbizblocks12.jpg`, `flmgtnmainststores.jpg`, `flemington_-_some_business_blocks_on_main_street_-_1907.jpg`
+    (1907–12): a clerk standing at the Nevius door (= Pickell); sidewalk crates at the shop fronts. Basis for X1.
+  - `flmngtnunionhtlvu20s.jpg`, `flemington_-_the_union_hotel_with_parked_cars.jpg` (1920s): motor cars along the
+    hotel curb with figures beside them and on the porch (too small for clothes). Basis for X9.
+  - `flmngtnmainstnorth13.jpg` (1913): a girl walking a bicycle on the walk; people are few and spread out on every
+    card (no crowds): 6–10 extras over 330 m of street is about right.
+- Map: 1921 Sanborn sheet 2: 44–46 Main **"Shoe Shine & Fruits"** (40–46 spec) → X8; 84 Main grocer (Odd Fellows Hall
+  spec) → X5.
+- Clothes: FIT Fashion History Timeline 1920–1929 https://fashionhistory.fitnyc.edu/1920-1929/ (men: sack suits,
+  softer collars, caps for working men, oxfords and boots; women: mid-calf hems, loose dropped waist, shirtwaists,
+  wide-brim hats and early cloches, hair mostly still pinned up; boys under ~14 in knickerbockers and caps); the
+  research notes in the Pickell and A2 specs above.
+- Existing scene positions: `index.html` (people, street props, vehicles, building comments) and the building specs.
+
+#### E1. Body approach (decision E1)
+
+**Recommended: one small skinned body per extra, all sharing ONE material and ONE 2K atlas, cloned from three
+shared "body kit" GLBs; looping clips on the UAL rig; one shared instanced blob-shadow mesh.**
+
+Why (three r164 in A-Frame 1.6 + aframe-extras 7.7):
+- three.js has **no instanced skinning** in core (`InstancedMesh` cannot skin; `BatchedMesh` neither), so animated
+  instancing would need vertex-animation textures and a custom shader: 1 draw call for all, but a new bake pipeline and
+  shader code; worth it only above ~20 extras. Not now.
+- Static posed meshes (no animation) would cost nothing per frame but look like statues in VR. Billboards/sprites look
+  flat in VR. Rejected.
+- Each extra as its own `gltf-model` GLB would upload **its own copy of the 2K texture** (≈ 22 MB GPU each with mips,
+  ~200 MB for 9): too much for Quest 2. So the scene loads each kit GLB **once**, the atlas **once**, and clones.
+- Cost per extra: **1 draw call** (one skinned mesh, shared material) + one AnimationMixer on the CPU (65 bones; fine for
+  ≤ 10). Shadows: **+1 draw call in total** (one `InstancedMesh` of blob planes for all extras).
+
+Builder (blender-builder, same pipeline as the townsfolk; load `npc_pickell.py` / `npc_shopper.py` as libraries):
+- **Three base bodies**, MPFB2/MakeHuman CC0 (system assets only) fitted to the **UAL rig, 65 bones, names unchanged**
+  (so every UAL clip plays as authored): **man** (age ≈ 0.5, 1.74 m), **woman** (≈ 0.55, 1.62 m; joints moved onto her
+  joints as in `npc_shopper.py`), **boy** (age ≈ 12, **1.48 m**; same joint method). Only head, neck and hands are
+  MakeHuman; clothes modelled by script over them; everything under clothes deleted.
+- **Triangle cap per extra ≤ 4,500 including its props** (target: head+neck+hair 1,000, hands 2 × 250 (fingers kept
+  as 2 merged groups + thumb), clothes 2,300, shoes 300, hat ≤ 200, props ≤ 400). Eyes, brows, moustaches **painted**,
+  not modelled. No alpha anywhere.
+- **Files**: `assets/models/extras-man.glb`, `extras-woman.glb`, `extras-boy.glb`. Each holds **one armature, one
+  skinned mesh per outfit** (node names = the outfit ids below, e.g. `sweeper`), and that body's clips. **No embedded
+  textures**: every mesh uses one material named `extras` (metallic 0, roughness 0.8, doubleSided off unless a part
+  needs it) with UVs into the shared atlas **`assets/textures/extras-atlas.jpg`, 2048², JPEG q85, colour × baked AO**.
+  Atlas layout: 3 skin blocks (man/woman/boy head+hands, 512² each), one 512² block per outfit, one 512² block for
+  props (broom, crates, basket, shoeshine box, rag). Each GLB ≤ 1.5 MB.
+- **Props are part of the extra's own skinned mesh** (0 extra calls): static props (crate stack, shoeshine box) are
+  weighted 100 % to `root`; held props (broom, basket, moving crate) to the hand bone or to one added bone
+  **`prop_R`** (child of `hand_r`, only in the man kit, only used by X4).
+- Origins on the ground between the feet, faces +Z (glTF), soles at y 0, like the townsfolk.
+- Scripts: `tools/blender/extras_kit.py` (bodies, outfits, clips), `extras_kit_bake.py` (AO bake, atlas, export),
+  `extras_kit_preview.py`; .blend `assets/models/source/extras-kit.blend`; previews
+  `assets/models/previews/extras-<outfit>.png` (front, three-quarter, a frame mid-clip) + `extras-lineup.png`.
+
+**Clips** (24 fps, in place, names exact; foot drift ≤ 5 mm in standing clips):
+
+| Clip | Source | Loop | Used by |
+|---|---|---|---|
+| `Idle` | UAL `Idle_Loop` ×2, slowed ×1.2 (as Pickell) | 6.0 s | X3 (turns), X7 (turns) |
+| `Talk` | UAL `Idle_Talking_Loop` | 2.93 s | X2, X3, X7 |
+| `IdleHandsBack` | `Idle` with both arms keyed behind the back, hands clasped (upper-arm/forearm/hand override, loop-safe) | 6.0 s | X9 |
+| `IdleBasket` (woman kit) | `Idle` with the left forearm keyed horizontal, basket handle over it | 6.0 s | X6 |
+| `Sit` (boy kit) | UAL `Sitting_Idle_Loop` | 1.67 s (×2 slowed → 4.0 s) | X8 |
+| `Kneel` (boy kit) | UAL `Fixing_Kneeling` (5.2 s; not authored as a loop: builder blends the last 0.4 s into frame 0 or ping-pongs the hand phase) | ≈ 5.2 s | X5 |
+| `Sweep` (man kit) **NEW** | keyed by the builder: feet planted, hips turned 20°, two arm strokes left-to-right with the broom head brushing the ground in front | 2.4 s | X1 |
+| `Shift` (man kit) **NEW** | keyed: bend, lift a crate off the wagon bed (to his right), turn, set it on the stack (to his left), straighten, pause, then lift it back to the wagon and pause (crate on `prop_R`, never teleports) | 8.0 s | X4 |
+| `Walk` (optional) | UAL `Walk_Formal_Loop` | 1.33 s | X10 only |
+
+All clips are already in the UAL Standard pack used for the townsfolk
+(`assets/characters/source/quaternius_ual_standard/`, 43 clips: also `PickUp_Table`, `Interact`, `Push_Loop`,
+`Sitting_Talking_Loop` if a builder wants them) except the two marked NEW (keyed on the same rig, no downloads).
+
+#### E2. Cast (9 + 1 optional)
+
+Positions are scene coordinates (entity = feet on the walk, y 0.15). Facing: `rotation="0 θ 0"` turns the body's front
+to (sin θ, 0, cos θ): θ 0 = south, 90 = east, −90 = west, 180 = north. Every spot was checked against the doors, props,
+vehicles and the five townsfolk in `index.html`; the integrator re-checks against the models (≥ 0.5 m from any door
+opening, step, pole, tree trunk or prop; nothing inside a talk circle except X1, see below).
+
+| # | Who (anonymous) | Spot (x, z), θ | Clip | Kit / outfit id | Props | Line? |
+|---|---|---|---|---|---|---|
+| **X1** (test) | **Store porter sweeping the walk**, about 20 | Nevius store (78 Main), south of the door: **(8.55, −5.30), θ −100** (faces the curb, seen in profile from the south) | `Sweep` | man / `sweeper` | corn broom 1.40 m (≤ 80 tris) | yes (E3): "Afternoon! Mind the dust." |
+| **X2** | **Older man talking**, about 55 | County Hotel (47–49 Main), south end of the veranda: **(−9.10, −102.0), θ 75** | `Talk` ⇄ `Idle` (turns, 6 s) | man / `derby` | — | no |
+| **X3** | **Younger working man listening**, about 30 | facing X2, 1.1 m apart: **(−8.00, −101.7), θ −105** | `Idle` ⇄ `Talk` (opposite phase) | man / `cap` | — | no |
+| **X4** | **Grocery delivery man shifting crates** at the parked delivery wagon, about 35 | Rea Building (48–52 Main), on the walk beside the wagon (`delivery-wagon` at (5.1, road, −99), box about x 4.3…5.9, z −100.6…−97.4): **(7.15, −99.6), θ −90** (faces the wagon) | `Shift` | man / `delivery` | 2 slatted crates (stack on the walk at (7.25, −98.75)) + 1 moving crate | no |
+| **X5** | **Small boy sorting apples** at the grocer's crates, about 12 | 84 Main grocer (Odd Fellows Hall), in front of crates G3 ((9.95, 11), x 9.65–10.25, z 10.35–11.65): **(9.05, 10.45), θ 90** (kneels facing the crates, hands over the low crate) | `Kneel` | boy / `knickers` | — (uses G3) | no |
+| **X6** | **Woman with a market basket**, about 50, listening | Before the Bank Building shops (bays 4–5): **(8.95, −62.75), θ −100** | `IdleBasket` | woman / `basket` | wicker market basket with a cloth (≤ 250 tris) | no |
+| **X7** | **Young woman talking** to X6, about 25 | **(7.85, −62.55), θ 80** | `Talk` ⇄ `Idle` (turns, 6 s) | woman / `shirtwaist` | small handbag (≤ 60) | no |
+| **X8** | **Shoeshine boy waiting for a customer**, about 13 | 44–46 Main "Shoe Shine & Fruits", just south of no. 46's door (door z −110.2…−109.3), at the passage corner: **(7.90, −108.40), θ −60** (faces WSW to the street and visitors from the south) | `Sit` | boy / `shoeshine` | wooden shoeshine box with foot-rest, sized to the `Sit` seat height (≈ 0.42 m; builder measures), brush in his right hand, rag over the shoulder (painted) | yes (E3): "Shine, mister?" |
+| **X9** | **Motorist admiring his Ford**, about 40 | Union Hotel curb, beside the parked Model T ((5.3, road, −30)): **(7.45, −31.2), θ −90** | `IdleHandsBack` | man / `motorist` | driving goggles pushed up on the cap (≤ 60) | yes (E3): "Fine afternoon for a drive." |
+| X10 (optional) | **Clerk walking** up and down the west walk, about 25 | x −8.6, between z −3.0 and −24.0 (clear of hydrant Y1, hitching posts H1/H2, bicycle B1 at x ≤ −7.4) | `Walk` 1.25 m/s, 0.8 s `Idle` turn at each end | man / `boater` | — | no |
+
+Notes per spot (all distances to the nearest talking townsperson):
+- X1 is **3.3 m from Pickell** (9.50, −8.45), inside nobody's 2.5 m circle but close: walking up to X1 from the north
+  can open Pickell's panel (natural: same store). His bark is suppressed while any panel is open. Crates G1 0.9 m
+  south-east of him; the entry (z −8.18 … −6.58) stays clear.
+- X2/X3: veranda posts on x −10.30 (X2 is 1.2 m in front); 1.5 m clear between X3 and the curb (x −6.52); pole W5 at
+  (−6.9, −118) far. 31 m from the grocer's boy.
+- X4: wagon-bed height above the walk to be read from `vehicles.glb` (guess 0.85 m); Rea front x 10.85 is 3.7 m
+  behind him; hydrant Y2 (6.85, −90.9) 8.7 m north.
+- X5: 14.7 m from Rittenhouse. If G3's crate heights do not suit `Kneel`, move him to the crates' north end (z 10.0).
+- X6/X7: 7.8 m from the shopper (8.6, −70.5), 12.8 m from Williamson; bank front x 12.24, stoops end by x ≈ 11.5;
+  1.3 m clear between X7 and the curb; sandwich board S2 (7.25, −58) 4.6 m away.
+- X8: on the 4.3 m wide walk south of 44–46 (front x 8.60); integrator: check the passage mouth/Rea north wall there.
+- X9: Model T body about x 4.45…6.15; integrator keeps him ≥ 0.8 m from the hotel-row tree trunks (move along z).
+
+**Clothes** (1920, all guesses within the sources above; one 512² outfit block each, colours distinct so pairs read
+apart):
+- `sweeper` (X1): white shirt, sleeves rolled to the elbow with black sleeve garters, **dark grey waistcoat**, dark
+  trousers, **light tan canvas half-apron** (waist to knee), black work shoes; bareheaded, short side-parted brown hair.
+- `derby` (X2): **dark brown three-piece suit**, white stiff turn-down collar, **black bow tie**, **black derby hat**,
+  grey moustache (painted), black boots (Fisher 1910 photo).
+- `cap` (X3): shirt-sleeves (**faded blue chambray**), unbuttoned dark waistcoat, braces, dark trousers, **grey tweed
+  flat cap**, brown boots; clean-shaven, sunburnt.
+- `delivery` (X4): **knee-length tan cotton work coat (duster)** over a white shirt and dark tie, dark trousers,
+  **black derby hat**, black boots; clipped dark moustache.
+- `knickers` (X5): **8-panel grey newsboy cap**, white shirt, braces, **dark knickerbockers buckled below the knee**,
+  long dark stockings, black boots.
+- `basket` (X6): **navy-blue mid-calf dress**, long sleeves, small white collar, **wide-brimmed dark straw hat with a
+  ribbon**, greying hair pinned up, black laced low-heeled shoes, **wicker market basket** on the left forearm.
+- `shirtwaist` (X7): **white shirtwaist blouse, tan mid-calf skirt with a loose sash at the hips, light straw cloche**,
+  dark hair in a low bun, tan stockings, low strap shoes, small dark handbag.
+- `shoeshine` (X8): grey flat cap pushed back, **grey work shirt** sleeves rolled, open dark vest, dark knickerbockers,
+  stockings, scuffed boots; rag over the shoulder.
+- `motorist` (X9): **light tan linen duster coat** unbuttoned over a grey suit, white soft collar, dark tie, **light
+  check driving cap with goggles pushed up**, brown oxfords.
+- `boater` (X10, optional): light grey summer suit, **straw boater with a black band**, white collar, dark tie, brown
+  oxfords.
+
+**Weathering**: dust on boots and trouser hems (X3, X4, X5, X8 most), apron and duster a little soiled, crates greyed
+(as the street-props crates). Faces with natural skin variation, no grime.
+
+**Barks** (owner choice E3): when the visitor comes within **2.5 m** (once per visit per extra, never while any `npc`
+panel is open) the extra plays one short positional voice clip (same voices pipeline as the townsfolk, ≤ 2 s) and shows
+the words in a small caption plane above him for 3 s (+1 draw call while shown). Lines are generic, no names or facts.
+
+#### E3. Scene code (scene-integrator)
+
+- New in `js/people.js` (bump its `?v=` in `index.html`): an **`extras` system** that loads each kit GLB once and the atlas
+  once (one shared `MeshStandardMaterial`, `map` = atlas, sRGB, same lighting treatment as the townsfolk), and an
+  **`extra` component**, e.g.
+  `<a-entity id="extra-x1" position="8.55 0.15 -5.3" rotation="0 -100 0" extra="kit: man; outfit: sweeper; clip: Sweep; hideBeyond: 40; bark: …"></a-entity>`
+  and for pairs `extra="…; clip: Talk; alt: Idle; turns: 6; phase: 0|1"`.
+- Cloning: a port of three's `SkeletonUtils.clone` (MIT, ~40 lines; the addon is not in A-Frame's bundle): geometry
+  and material **shared**, bones rebuilt per extra; keep only the outfit mesh named in `outfit`. One
+  `THREE.AnimationMixer` per extra, clips shared by name; random start time so no two extras move in step.
+- Updates: hidden beyond **40 m** (shown again inside 40 m, hidden past 44 m, as `npc` `hideBeyond`); hidden extras are
+  not ticked; mixers update every frame within 15 m and every 2nd frame (with summed dt) from 15 to 40 m.
+- Bounding spheres: set each clone's sphere by hand (radius 1.3 m around (0, 0.9, 0) in its own frame) so kneeling,
+  sitting and crate poses are never culled wrongly.
+- Shadows: one `InstancedMesh` of blob planes (shared 128² gradient of `blob-shadow`), one instance per visible extra
+  (X4's crates and X8's box get none).
+- X10 (optional): position tweened in the component, yaw turned 180° at the ends during a 0.8 s `Idle`.
+
+#### E4. Budget and build order
+
+Measured now (PLAN, Far versions section and Progress log): worst view **(0, −170) facing S ≈ 294.6k tris / ~107
+calls**; (0, 55) N 286.9k / 103; (0, 60) N 265.7k / 101; start (0, 18) N ≈ 256k / ~89; (0, −60) S ≈ 230k. Budget ~300k /
+150. Far versions #1–2 (Union Hotel, Courthouse) save ≈ 34.8k at (0, −170); all ten ≈ 64k there and 53–67k in the
+other long views.
+
+Each extra = **≤ 4.5k tris, 1 call**, only within 40–44 m. What the cast adds per long view (extras within 44 m and in
+front of the camera):
+
+| View | Extras in view | Added | Result |
+|---|---|---|---|
+| (0, −170) S (worst) | none (nearest X8 at 62 m) | 0 | 294.6k (unchanged) |
+| (0, 55) N / (0, 60) N | none (X5 at 45 m / 50 m) | 0 | unchanged |
+| start (0, 18) N | X5 (11 m), X1 (24 m), X10 if built | +9k (+13.5k), +3–4 calls incl. shadows | ≈ 265–270k |
+| (0, −60) S | X9 (29 m) | +4.5k, +2 calls | ≈ 235k |
+| busiest spot ≈ (0, −95), either way | up to X2, X3, X4, X8, X6, X7 | ≤ +27k, +7 calls | mid-street views are ~140–230k: OK; **integrator measures** |
+
+**How many fit:** the whole cast of **9 (+ X10) fits now**, without waiting for the far versions, because none stands
+within 44 m of the two fullest views. Rule for any later extras: **at most 6 inside any 40 m circle**, and **none
+within 44 m of (0, −170) or north of z 15 near (0, 55)** until far versions #1–2 are in (then about **5 more**, e.g. a
+crowd at the Palace Theatre, fit at the north end: 260k + 22.5k ≈ 283k). Kit download ≈ 3 × 1.5 MB + atlas 0.6 MB.
+
+**Build order (batches; owner checks each in the headset):**
+1. **Batch 1 = test: X1 the sweeper only** (man kit with only `sweeper`, `Sweep` + `Idle` clips, broom, atlas, the
+   `extras` system/`extra` component, shared shadow mesh). Owner judges look, the pop at 40 m and frame rate before more.
+2. **Batch 2: X2 + X3 + X9** (man kit, three more outfits; turn-taking; `IdleHandsBack`).
+3. **Batch 3: X6 + X7** (woman kit; `IdleBasket`).
+4. **Batch 4: X5 + X8** (boy kit; `Kneel`, `Sit`, shoeshine box).
+5. **Batch 5: X4** (`Shift` with `prop_R`) **(+ X10 if the owner wants a walker)**.
+Each batch: blender-builder (kit re-export with the new outfits) → reviewer → scene-integrator measures the start view,
+(0, −60) S, (0, −95) N/S and (0, −170) S and logs tris/calls.
+
+#### E5. Acceptance checks for the reviewer
+
+1. Each extra's mesh **≤ 4,500 triangles including props** (report each); **one material `extras`** for every extra;
+   the kits embed **no textures**; one shared **2048² `extras-atlas.jpg`**; each kit GLB ≤ 1.5 MB.
+2. In the scene: GPU textures for the extras = **1** however many are placed (check `renderer.info.memory.textures`
+   before/after); **+1 draw call per visible extra, +1 for all shadows**.
+3. Heights: men 1.70–1.78 m, women 1.58–1.66 m, boys 1.40–1.55 m; soles on the walk (± 1 cm); realistic proportions,
+   no cartoon heads; 1920 clothes as listed, no modern items.
+4. X1's broom head stays on/just above the walk through the whole `Sweep` loop and his feet do not slide; the loop has
+   no pop at the seam.
+5. X2/X3 and X6/X7 face each other (± 15°), about 1.1 m apart, and take turns: never both in `Talk` for more than the
+   0.4 s crossfade.
+6. X4's crate never jumps (continuous between wagon bed and stack), never passes through the wagon side or his body;
+   X5's hands are over the crate; X8 sits on his box with no gap or intersection.
+7. No two extras using the same clip move in step (random start times).
+8. Extras disappear between 40 and 44 m and reappear inside 40 m, without flicker; hidden ones cost no mixer time.
+9. None blocks a doorway, step or stoop (≥ 0.5 m clear); none stands inside a townsperson's 2.5 m talk circle; the
+   walk keeps ≥ 1.0 m clear on at least one side of every extra.
+10. Views measured after each batch: (0, −170) S stays ≤ 295k; no view over 300k tris / 150 calls; no console errors;
+    Quest 2 holds 72 fps at (0, −95) (owner check).
+
+#### Open questions / guesses (owner choices marked E)
+
+- **E1 body approach**: kit + shared atlas + cloned skinned bodies as above (**recommended**), or the cheaper-to-code
+  "each extra its own GLB" (simpler, but ~22 MB of GPU memory per extra: not recommended).
+- **E2 cast**: approve X1–X9 as listed; **X10 walker optional** (recommended: later, after batch 4 — it needs the most new
+  code). Swap any spot freely.
+- **E3 barks**: three short lines (X1, X8, X9) as written (**recommended**), or all silent.
+- **E4 hide distance 40 m** (owner's figure): people pop in and out there (about 50 px tall in the headset). 50 m costs
+  little now (still none near the worst views except X5 at (0, 55) N: 45 m) if the pop bothers the owner.
+- Guesses: all ages, clothes and colours; seat height of the `Sit` clip vs the box; whether `Fixing_Kneeling` loops
+  cleanly; the wagon-bed height; the Union Hotel tree trunks near X9; "84 Main = grocer" comes from the street-props
+  note (`goods-G3`), not re-measured on the map.
+- Not used: a porch sitter at the Union Hotel (its porch is not specced; position uncertain); a horse (owner decision:
+  no horses); children in white (third body enough for now).
+
 ## Asset checklist
 
 ### Reference material
@@ -8823,3 +9084,5 @@ Check licensing for every asset and note the source in the progress log.
 | 2026-11-12 | planner | **Far versions of heavy buildings: spec written** (Street ambiance → "Far versions of heavy buildings"): 10 low-poly far shells (Union Hotel 80 m, the other nine 70 m; ~10 % tris, one baked 512²/1K atlas each = what the scene shows, one draw call), new `lod` component (far model as child entity, both loaded up front, near-only hysteresis), review pop test, cheap wins (Court St maples: viewer z band on `hide-beyond`, −20k at the start; check `#old-maples-north` drawn behind the viewer at (0, −170) S). Expected worst view (0, −170) S 294.6k → ≈ 260k after the first two, ≈ 230k after all ten. Awaiting owner approval (D1–D5). |
 | 2026-11-14 | planner | **Dialogue consistency audit written** (People → "Dialogue consistency audit"): spoken = shown in all 33 clips; 11 clear fixes proposed (Pickell: plain awning, "worked here long" answer, Fulper not the previous tenant, county offices up the street, Fair timing; Rittenhouse: full bank name in header, Hopewell did not build the hall *for* the bank, bank founded 1855; Williamson: "young" Sutphin unsourced; grocer's boy: shade not sun, dead sugar link) and 9 owner choices (Rittenhouse's 1920 line vs the finished 1921 stone front, dead-end replies, return-visit lines, duplicate farewells, sugar, Rittenhouse b. 1854, spelling, "Nevius" pronunciation). Awaiting owner approval; no JSON/audio changed. |
 | 2026-11-16 | scene-integrator | **Dialogue audit applied + ElevenLabs voices live**: all 20 audit items as approved (17 left out) in the five dialogue JSONs; four designed voices saved to the ElevenLabs account (Rittenhouse `kJrC6Ce1DKYE05OMxjVh`, shopper `VXETo4fZIm6fD5khZeUn`, grocer's boy `PsaR0UfekCqtNkkrOkyu`, Williamson `Ggv7JcNthHGF8NGKVaK1`; no fallbacks), Pickell = premade Chris; 35 clips via `tools/make_voices_elevenlabs.py record` (eleven_multilingual_v2, with-timestamps → word timings; respellings Neevius/Pickle/Sutfin/Fullper/ninety-eight/ninety-five for the voice only), mono Vorbis 64k 22.05 kHz, −17.9…−18.9 LUFS; 1,103 credits billed. `npc` got `voiceVersion` (adds ?v= to clips/timings) and the dialogue URLs ?v=20261116a so the Quest drops old clips; script tags 20261116a. Credits + SOURCES.md: ElevenLabs (paid Starter, commercial use, no attribution needed); Kokoro moved to history. Local test: all 35 clips 200 and decode, durations match timings, Rittenhouse rooms → founded plays, no console errors. |
+| 2026-11-16 | planner | **Background extras: spec written** (People → "Background extras"): cheap skinned extras (≤ 4.5k tris, 1 call each, one shared 2K atlas, 3 cloned body kits man/woman/boy on the UAL rig, hidden beyond 40 m), cast of 9 + optional walker (sweeper at Nevius = test, two men at the County Hotel, delivery man at the Rea wagon, boy at the 84 Main crates, two women before the Bank Building, shoeshine boy at 44–46, motorist at the Union Hotel Model T); none within 44 m of the worst views; 5 batches; awaiting owner approval (E1–E4). |
+| 2026-11-16 | scene-integrator | **Far versions D3 + `lod` component**: C3 done: `#old-maples-north` split into 3 instanced groups (street rows, west yards, east yards) so trees behind the viewer are culled; worst view (0, −170) S 294.5k tris / 100 calls → 261.6k / 98; other standard views unchanged (start N 261.7k / 87, 55 N 286.9k / 103, 60 N 265.7k / 101, −60 S 210.5k / 73). C1 tested and not applied: the Court St maples show over roofs / through gaps at z −20 … 44 (up to 3.8k px), so a z band would make them pop; `hide-beyond` got optional `zMin`/`zMax` (unused). New `lod` component (F3) in `js/components.js` (near-only part with `onChange`, `force`, shader pre-compile), not wired yet; tested with a dummy pair. Script tags 20261116b. |
