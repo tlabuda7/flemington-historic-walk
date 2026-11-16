@@ -34,3 +34,9 @@ assets/characters/source/
 
 # Voice comparison samples (local only)
 voice-samples/
+
+# API keys (never commit)
+.env
+
+# ElevenLabs voice samples and API cache (local only, for the owner to listen to)
+assets/audio/voices/_samples-elevenlabs/

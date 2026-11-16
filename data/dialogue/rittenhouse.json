@@ -1,12 +1,21 @@
 {
   "id": "rittenhouse",
   "name": "Mr. Albert H. Rittenhouse",
-  "title": "Mr. Rittenhouse — National Bank",
+  "title": "Mr. Rittenhouse — Hunterdon County National Bank",
   "role": "Cashier, Hunterdon County National Bank, 90–94 Main St (Masonic Hall)",
   "start": "start",
+  "returnStart": "again",
   "nodes": {
     "start": {
       "text": "Good afternoon. Albert Rittenhouse, cashier of the Hunterdon County National Bank.",
+      "replies": [
+        { "text": "Have you been at the bank long?", "next": "cashier" },
+        { "text": "Tell me about this building.", "next": "hall" },
+        { "text": "Good day.", "next": "bye" }
+      ]
+    },
+    "again": {
+      "text": "Good afternoon again. Is there anything more I can tell you?",
       "replies": [
         { "text": "Have you been at the bank long?", "next": "cashier" },
         { "text": "Tell me about this building.", "next": "hall" },
@@ -17,12 +26,12 @@
       "text": "I have been cashier here since 1895. Mr. John A. Bullock is our president.",
       "replies": [
         { "text": "Tell me about this building.", "next": "hall" },
-        { "text": "How old is the bank?", "next": "bye" },
+        { "text": "How old is the bank?", "next": "founded" },
         { "text": "Good day.", "next": "bye" }
       ]
     },
     "hall": {
-      "text": "Mr. Hopewell put up this hall for the bank in the 1860s: stores below, offices, and the Masons' rooms on the top floor.",
+      "text": "Mr. Hopewell put up this hall in the 1860s, and the bank has had its rooms here since 1866: stores below, offices, and the Masons' rooms on the top floor.",
       "replies": [
         { "text": "Is the bank changing the building?", "next": "rooms" },
         { "text": "Who runs the bank?", "next": "cashier" },
@@ -30,15 +39,23 @@
       ]
     },
     "rooms": {
-      "text": "The bank bought the whole building a couple of years ago, and this year we are making new banking rooms out of the north and centre stores, with a stone front.",
+      "text": "The bank bought the whole building a couple of years ago, and this year we are making new banking rooms out of the north and center stores, behind this new stone front. We hope to move in by spring.",
       "replies": [
-        { "text": "How old is the bank?", "next": "bye" },
+        { "text": "How old is the bank?", "next": "founded" },
         { "text": "Who runs the bank?", "next": "cashier" },
         { "text": "Thank you. Good day.", "next": "bye" }
       ]
     },
+    "founded": {
+      "text": "We began as the Hunterdon County Bank in 1855, and we have been a national bank since 1865.",
+      "replies": [
+        { "text": "Tell me about this building.", "next": "hall" },
+        { "text": "Who runs the bank?", "next": "cashier" },
+        { "text": "Good day.", "next": "bye" }
+      ]
+    },
     "bye": {
-      "text": "We have been a national bank since 1865. Good day to you.",
+      "text": "Good day to you.",
       "replies": [
         { "text": "[Walk on]", "next": null }
       ]
@@ -48,19 +65,27 @@
     "start": [
       "https://banklookup.spmc.org/bank/892 (Comptroller of the Currency lists: A. H. Rittenhouse, cashier 1895-1934)"
     ],
+    "again": [
+      "General greeting (return visit)"
+    ],
     "cashier": [
       "https://banklookup.spmc.org/bank/892 (cashier from 1895; president 1917-1928 John A. Bullock)"
     ],
     "hall": [
-      "PLAN.md Masonic Hall spec: built 1864-66 by John C. Hopewell for the bank; Sept 1921 Sanborn map 'Lodge Rms. 3d'",
-      "https://goodspeedhistories.com/flemingtons-first-bank-part-two/"
+      "https://goodspeedhistories.com/flemingtons-first-bank-part-two/ (John C. Hopewell bought the lot 1863, built from 1864, named it Masonic Hall May 1866; the bank's rooms there prepared May 1866)",
+      "Sept 1921 Sanborn map 'Lodge Rms. 3d'"
     ],
     "rooms": [
-      "https://goodspeedhistories.com/flemingtons-first-bank-chapter-3/ (acquired the building about 1918; 1920 remodel of the north and center stores with a stone front; opened 7 March 1921)"
+      "https://goodspeedhistories.com/flemingtons-first-bank-chapter-3/ (acquired the building about 1918; 1920 remodel of the north and center stores with a stone front; opened 7 March 1921)",
+      "scene shows the finished 1921 stone front (scene = Sept 1921 map state); 'behind this new stone front' assumes the front stood by Sept 1920 (a guess)"
+    ],
+    "founded": [
+      "https://banklookup.spmc.org/bank/892 (national charter 14 March 1865, successor to the Hunterdon County Bank)",
+      "https://goodspeedhistories.com/flemingtons-first-bank-part-two/ (Hunterdon County Bank 1855, first president 1856)"
     ],
     "bye": [
-      "https://banklookup.spmc.org/bank/892 (national charter 14 March 1865)"
+      "General farewell"
     ]
   },
-  "brief": "You are Albert H. Rittenhouse, cashier of the Hunterdon County National Bank in the Masonic Hall at 90-94 Main Street, Flemington, New Jersey. It is a warm afternoon in early September 1920 and you are standing on the sidewalk by the bank's door. Speak as a courteous, reserved small-town banker of 1920: short sentences, plain words, no modern slang or knowledge of anything after September 1920. Keep each answer under about 300 characters and offer 2 or 3 short replies the visitor might pick. Facts you know: you have been the bank's cashier since 1895; the president is Mr. John A. Bullock; John C. Hopewell built this hall for the bank in 1864-66, with stores on the ground floor, offices above and the Masonic lodge rooms on the top floor; the bank bought the whole building about 1918 and in 1920 is remodelling the north and centre stores into new banking rooms with a stone front (work still in progress; it will open in the spring); the bank has held a national charter since March 1865. Your age, family, opinions and private life are not recorded: if asked about them or anything you are unsure of, say politely that you don't know rather than invent."
+  "brief": "You are Albert H. Rittenhouse, cashier of the Hunterdon County National Bank in the Masonic Hall at 90-94 Main Street, Flemington, New Jersey. It is a warm afternoon in early September 1920 and you are standing on the sidewalk by the bank's door. Speak as a courteous, reserved small-town banker of 1920: short sentences, plain words, no modern slang or knowledge of anything after September 1920. Keep each answer under about 300 characters and offer 2 or 3 short replies the visitor might pick. Facts you know: you have been the bank's cashier since 1895; the president is Mr. John A. Bullock; John C. Hopewell built this hall in 1864-66 and the bank has been in it since 1866, with stores on the ground floor, offices above and the Masonic lodge rooms on the top floor; the bank bought the whole building about 1918 and in 1920 is remodeling the north and center stores, behind the new stone front, into new banking rooms (work still in progress; you hope to move in by spring); the bank began as the Hunterdon County Bank in 1855 and has held a national charter since March 1865. Your age, family, opinions and private life are not recorded: if asked about them or anything you are unsure of, say politely that you don't know rather than invent."
 }

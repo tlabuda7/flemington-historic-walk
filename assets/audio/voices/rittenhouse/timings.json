@@ -1,488 +1,686 @@
 {
  "start": {
-  "duration_s": 5.62,
+  "duration_s": 4.543,
   "words": [
    {
     "w": "Good",
-    "start": 0.096,
-    "end": 0.246
+    "start": 0.0,
+    "end": 0.261
    },
    {
     "w": "afternoon.",
-    "start": 0.246,
-    "end": 0.946
+    "start": 0.296,
+    "end": 0.83
    },
    {
     "w": "Albert",
-    "start": 1.021,
-    "end": 1.421
+    "start": 1.016,
+    "end": 1.388
    },
    {
     "w": "Rittenhouse,",
-    "start": 1.421,
-    "end": 2.146
+    "start": 1.434,
+    "end": 2.038
    },
    {
     "w": "cashier",
-    "start": 2.233,
-    "end": 2.896
+    "start": 2.131,
+    "end": 2.618
    },
    {
     "w": "of",
-    "start": 2.896,
-    "end": 2.983
+    "start": 2.676,
+    "end": 2.734
    },
    {
     "w": "the",
-    "start": 2.983,
-    "end": 3.071
+    "start": 2.781,
+    "end": 2.85
    },
    {
     "w": "Hunterdon",
-    "start": 3.071,
-    "end": 3.521
+    "start": 2.909,
+    "end": 3.292
    },
    {
     "w": "County",
-    "start": 3.521,
-    "end": 3.946
+    "start": 3.361,
+    "end": 3.628
    },
    {
     "w": "National",
-    "start": 3.946,
-    "end": 4.471
+    "start": 3.686,
+    "end": 4.058
    },
    {
     "w": "Bank.",
-    "start": 4.471,
-    "end": 5.1
+    "start": 4.116,
+    "end": 4.395
+   }
+  ]
+ },
+ "again": {
+  "duration_s": 3.064,
+  "words": [
+   {
+    "w": "Good",
+    "start": 0.0,
+    "end": 0.246
+   },
+   {
+    "w": "afternoon",
+    "start": 0.293,
+    "end": 0.734
+   },
+   {
+    "w": "again.",
+    "start": 0.792,
+    "end": 1.129
+   },
+   {
+    "w": "Is",
+    "start": 1.338,
+    "end": 1.5
+   },
+   {
+    "w": "there",
+    "start": 1.547,
+    "end": 1.709
+   },
+   {
+    "w": "anything",
+    "start": 1.756,
+    "end": 2.069
+   },
+   {
+    "w": "more",
+    "start": 2.127,
+    "end": 2.301
+   },
+   {
+    "w": "I",
+    "start": 2.348,
+    "end": 2.383
+   },
+   {
+    "w": "can",
+    "start": 2.441,
+    "end": 2.568
+   },
+   {
+    "w": "tell",
+    "start": 2.603,
+    "end": 2.766
+   },
+   {
+    "w": "you?",
+    "start": 2.824,
+    "end": 2.928
    }
   ]
  },
  "cashier": {
-  "duration_s": 6.351,
+  "duration_s": 5.386,
   "words": [
    {
     "w": "I",
-    "start": 0.098,
-    "end": 0.186
+    "start": 0.1,
+    "end": 0.286
    },
    {
     "w": "have",
-    "start": 0.186,
-    "end": 0.298
+    "start": 0.367,
+    "end": 0.506
    },
    {
     "w": "been",
-    "start": 0.298,
-    "end": 0.511
+    "start": 0.541,
+    "end": 0.692
    },
    {
     "w": "cashier",
-    "start": 0.511,
-    "end": 1.098
+    "start": 0.75,
+    "end": 1.238
    },
    {
     "w": "here",
-    "start": 1.098,
-    "end": 1.323
+    "start": 1.319,
+    "end": 1.493
    },
    {
     "w": "since",
-    "start": 1.323,
-    "end": 1.548
+    "start": 1.54,
+    "end": 1.783
    },
    {
     "w": "1895.",
-    "start": 1.548,
-    "end": 3.098
+    "start": 1.818,
+    "end": 2.898
    },
    {
     "w": "Mr.",
-    "start": 3.236,
-    "end": 3.611
+    "start": 3.223,
+    "end": 3.525
    },
    {
     "w": "John",
-    "start": 3.611,
-    "end": 4.036
+    "start": 3.583,
+    "end": 3.827
    },
    {
     "w": "A.",
-    "start": 4.036,
-    "end": 4.286
+    "start": 3.896,
+    "end": 3.943
    },
    {
     "w": "Bullock",
-    "start": 4.286,
-    "end": 4.786
+    "start": 4.036,
+    "end": 4.396
    },
    {
     "w": "is",
-    "start": 4.786,
-    "end": 4.911
+    "start": 4.465,
+    "end": 4.558
    },
    {
     "w": "our",
-    "start": 4.911,
-    "end": 5.048
+    "start": 4.628,
+    "end": 4.732
    },
    {
     "w": "president.",
-    "start": 5.048,
-    "end": 5.85
+    "start": 4.79,
+    "end": 5.278
    }
   ]
  },
  "hall": {
-  "duration_s": 8.774,
+  "duration_s": 10.279,
   "words": [
    {
     "w": "Mr.",
-    "start": 0.123,
-    "end": 0.398
+    "start": 0.096,
+    "end": 0.572
    },
    {
     "w": "Hopewell",
-    "start": 0.398,
-    "end": 0.798
+    "start": 0.63,
+    "end": 1.083
    },
    {
     "w": "put",
-    "start": 0.798,
-    "end": 0.935
+    "start": 1.164,
+    "end": 1.338
    },
    {
     "w": "up",
-    "start": 0.935,
-    "end": 1.098
+    "start": 1.385,
+    "end": 1.501
    },
    {
     "w": "this",
-    "start": 1.098,
-    "end": 1.298
+    "start": 1.57,
+    "end": 1.745
    },
    {
     "w": "hall",
-    "start": 1.298,
-    "end": 1.548
-   },
-   {
-    "w": "for",
-    "start": 1.548,
-    "end": 1.66
-   },
-   {
-    "w": "the",
-    "start": 1.66,
-    "end": 1.748
-   },
-   {
-    "w": "bank",
-    "start": 1.748,
-    "end": 2.06
+    "start": 1.814,
+    "end": 2.07
    },
    {
     "w": "in",
-    "start": 2.06,
-    "end": 2.135
+    "start": 2.139,
+    "end": 2.209
    },
    {
     "w": "the",
-    "start": 2.135,
-    "end": 2.248
+    "start": 2.244,
+    "end": 2.314
    },
    {
-    "w": "1860s:",
-    "start": 2.248,
-    "end": 3.648
-   },
-   {
-    "w": "stores",
-    "start": 3.785,
-    "end": 4.248
-   },
-   {
-    "w": "below,",
-    "start": 4.248,
-    "end": 4.773
-   },
-   {
-    "w": "offices,",
-    "start": 4.885,
-    "end": 5.673
+    "w": "1860s,",
+    "start": 2.348,
+    "end": 3.254
    },
    {
     "w": "and",
-    "start": 5.748,
-    "end": 5.86
+    "start": 3.312,
+    "end": 3.393
    },
    {
     "w": "the",
-    "start": 5.86,
-    "end": 5.948
+    "start": 3.44,
+    "end": 3.509
    },
    {
-    "w": "Masons'",
-    "start": 5.948,
-    "end": 6.548
+    "w": "bank",
+    "start": 3.556,
+    "end": 3.8
+   },
+   {
+    "w": "has",
+    "start": 3.858,
+    "end": 3.974
+   },
+   {
+    "w": "had",
+    "start": 4.032,
+    "end": 4.159
+   },
+   {
+    "w": "its",
+    "start": 4.206,
+    "end": 4.322
    },
    {
     "w": "rooms",
-    "start": 6.548,
-    "end": 6.985
+    "start": 4.38,
+    "end": 4.67
    },
    {
-    "w": "on",
-    "start": 6.985,
-    "end": 7.085
+    "w": "here",
+    "start": 4.728,
+    "end": 4.926
+   },
+   {
+    "w": "since",
+    "start": 4.984,
+    "end": 5.274
+   },
+   {
+    "w": "1866:",
+    "start": 5.309,
+    "end": 6.493
+   },
+   {
+    "w": "stores",
+    "start": 6.598,
+    "end": 6.946
+   },
+   {
+    "w": "below,",
+    "start": 7.004,
+    "end": 7.375
+   },
+   {
+    "w": "offices,",
+    "start": 7.561,
+    "end": 8.107
+   },
+   {
+    "w": "and",
+    "start": 8.165,
+    "end": 8.246
    },
    {
     "w": "the",
-    "start": 7.085,
-    "end": 7.173
+    "start": 8.281,
+    "end": 8.351
+   },
+   {
+    "w": "Masons'",
+    "start": 8.386,
+    "end": 8.757
+   },
+   {
+    "w": "rooms",
+    "start": 8.827,
+    "end": 9.105
+   },
+   {
+    "w": "on",
+    "start": 9.163,
+    "end": 9.245
+   },
+   {
+    "w": "the",
+    "start": 9.279,
+    "end": 9.349
    },
    {
     "w": "top",
-    "start": 7.173,
-    "end": 7.51
+    "start": 9.396,
+    "end": 9.616
    },
    {
     "w": "floor.",
-    "start": 7.51,
-    "end": 8.23
+    "start": 9.674,
+    "end": 9.988
    }
   ]
  },
  "rooms": {
-  "duration_s": 8.41,
+  "duration_s": 11.049,
   "words": [
    {
     "w": "The",
-    "start": 0.096,
-    "end": 0.171
+    "start": 0.099,
+    "end": 0.343
    },
    {
     "w": "bank",
-    "start": 0.171,
-    "end": 0.471
+    "start": 0.401,
+    "end": 0.621
    },
    {
     "w": "bought",
-    "start": 0.471,
-    "end": 0.709
+    "start": 0.691,
+    "end": 0.923
    },
    {
     "w": "the",
-    "start": 0.709,
-    "end": 0.796
+    "start": 0.958,
+    "end": 1.028
    },
    {
     "w": "whole",
-    "start": 0.796,
-    "end": 1.071
+    "start": 1.074,
+    "end": 1.283
    },
    {
     "w": "building",
-    "start": 1.071,
-    "end": 1.409
+    "start": 1.318,
+    "end": 1.69
    },
    {
     "w": "a",
-    "start": 1.409,
-    "end": 1.496
+    "start": 1.759,
+    "end": 1.782
    },
    {
     "w": "couple",
-    "start": 1.496,
-    "end": 1.784
+    "start": 1.84,
+    "end": 2.108
    },
    {
     "w": "of",
-    "start": 1.784,
-    "end": 1.871
+    "start": 2.142,
+    "end": 2.189
    },
    {
     "w": "years",
-    "start": 1.871,
-    "end": 2.171
+    "start": 2.247,
+    "end": 2.456
    },
    {
     "w": "ago,",
-    "start": 2.171,
-    "end": 2.721
+    "start": 2.491,
+    "end": 2.723
    },
    {
     "w": "and",
-    "start": 2.846,
-    "end": 2.959
+    "start": 2.92,
+    "end": 3.071
    },
    {
     "w": "this",
-    "start": 2.959,
-    "end": 3.196
+    "start": 3.129,
+    "end": 3.269
    },
    {
     "w": "year",
-    "start": 3.196,
-    "end": 3.546
+    "start": 3.327,
+    "end": 3.547
    },
    {
     "w": "we",
-    "start": 3.546,
-    "end": 3.696
+    "start": 3.628,
+    "end": 3.721
    },
    {
     "w": "are",
-    "start": 3.696,
-    "end": 3.796
+    "start": 3.768,
+    "end": 3.872
    },
    {
     "w": "making",
-    "start": 3.796,
-    "end": 4.171
+    "start": 3.907,
+    "end": 4.174
    },
    {
     "w": "new",
-    "start": 4.171,
-    "end": 4.346
+    "start": 4.255,
+    "end": 4.418
    },
    {
     "w": "banking",
-    "start": 4.346,
-    "end": 4.771
+    "start": 4.511,
+    "end": 4.906
    },
    {
     "w": "rooms",
-    "start": 4.771,
-    "end": 5.121
+    "start": 4.964,
+    "end": 5.265
    },
    {
     "w": "out",
-    "start": 5.121,
-    "end": 5.284
+    "start": 5.312,
+    "end": 5.44
    },
    {
     "w": "of",
-    "start": 5.284,
-    "end": 5.359
+    "start": 5.474,
+    "end": 5.521
    },
    {
     "w": "the",
-    "start": 5.359,
-    "end": 5.446
+    "start": 5.567,
+    "end": 5.637
    },
    {
     "w": "north",
-    "start": 5.446,
-    "end": 5.896
+    "start": 5.695,
+    "end": 5.927
    },
    {
     "w": "and",
-    "start": 5.896,
-    "end": 6.034
+    "start": 5.974,
+    "end": 6.043
    },
    {
-    "w": "centre",
-    "start": 6.034,
-    "end": 6.421
+    "w": "center",
+    "start": 6.101,
+    "end": 6.38
    },
    {
     "w": "stores,",
-    "start": 6.421,
-    "end": 7.046
+    "start": 6.438,
+    "end": 6.926
    },
    {
-    "w": "with",
-    "start": 7.121,
-    "end": 7.259
+    "w": "behind",
+    "start": 7.042,
+    "end": 7.39
    },
    {
-    "w": "a",
-    "start": 7.259,
-    "end": 7.359
+    "w": "this",
+    "start": 7.437,
+    "end": 7.576
+   },
+   {
+    "w": "new",
+    "start": 7.645,
+    "end": 7.796
    },
    {
     "w": "stone",
-    "start": 7.359,
-    "end": 7.821
+    "start": 7.854,
+    "end": 8.191
    },
    {
     "w": "front.",
-    "start": 7.821,
-    "end": 8.34
+    "start": 8.238,
+    "end": 8.586
+   },
+   {
+    "w": "We",
+    "start": 9.399,
+    "end": 9.538
+   },
+   {
+    "w": "hope",
+    "start": 9.584,
+    "end": 9.758
+   },
+   {
+    "w": "to",
+    "start": 9.793,
+    "end": 9.84
+   },
+   {
+    "w": "move",
+    "start": 9.898,
+    "end": 10.084
+   },
+   {
+    "w": "in",
+    "start": 10.118,
+    "end": 10.2
+   },
+   {
+    "w": "by",
+    "start": 10.258,
+    "end": 10.385
+   },
+   {
+    "w": "spring.",
+    "start": 10.455,
+    "end": 10.885
+   }
+  ]
+ },
+ "founded": {
+  "duration_s": 6.537,
+  "words": [
+   {
+    "w": "We",
+    "start": 0.021,
+    "end": 0.172
+   },
+   {
+    "w": "began",
+    "start": 0.23,
+    "end": 0.543
+   },
+   {
+    "w": "as",
+    "start": 0.601,
+    "end": 0.683
+   },
+   {
+    "w": "the",
+    "start": 0.741,
+    "end": 0.81
+   },
+   {
+    "w": "Hunterdon",
+    "start": 0.857,
+    "end": 1.24
+   },
+   {
+    "w": "County",
+    "start": 1.31,
+    "end": 1.6
+   },
+   {
+    "w": "Bank",
+    "start": 1.67,
+    "end": 1.983
+   },
+   {
+    "w": "in",
+    "start": 2.064,
+    "end": 2.134
+   },
+   {
+    "w": "1855,",
+    "start": 2.18,
+    "end": 3.295
+   },
+   {
+    "w": "and",
+    "start": 3.446,
+    "end": 3.585
+   },
+   {
+    "w": "we",
+    "start": 3.632,
+    "end": 3.701
+   },
+   {
+    "w": "have",
+    "start": 3.736,
+    "end": 3.841
+   },
+   {
+    "w": "been",
+    "start": 3.864,
+    "end": 4.003
+   },
+   {
+    "w": "a",
+    "start": 4.026,
+    "end": 4.05
+   },
+   {
+    "w": "national",
+    "start": 4.108,
+    "end": 4.502
+   },
+   {
+    "w": "bank",
+    "start": 4.572,
+    "end": 4.828
+   },
+   {
+    "w": "since",
+    "start": 4.897,
+    "end": 5.129
+   },
+   {
+    "w": "1865.",
+    "start": 5.153,
+    "end": 6.302
    }
   ]
  },
  "bye": {
-  "duration_s": 5.128,
+  "duration_s": 0.913,
   "words": [
    {
-    "w": "We",
-    "start": 0.115,
-    "end": 0.202
-   },
-   {
-    "w": "have",
-    "start": 0.202,
-    "end": 0.315
-   },
-   {
-    "w": "been",
-    "start": 0.315,
-    "end": 0.477
-   },
-   {
-    "w": "a",
-    "start": 0.477,
-    "end": 0.565
-   },
-   {
-    "w": "national",
-    "start": 0.565,
-    "end": 1.09
-   },
-   {
-    "w": "bank",
-    "start": 1.09,
-    "end": 1.44
-   },
-   {
-    "w": "since",
-    "start": 1.44,
-    "end": 1.665
-   },
-   {
-    "w": "1865.",
-    "start": 1.665,
-    "end": 3.115
-   },
-   {
     "w": "Good",
-    "start": 3.252,
-    "end": 3.49
+    "start": 0.0,
+    "end": 0.245
    },
    {
     "w": "day",
-    "start": 3.49,
-    "end": 3.802
+    "start": 0.28,
+    "end": 0.431
    },
    {
     "w": "to",
-    "start": 3.802,
-    "end": 3.952
+    "start": 0.466,
+    "end": 0.536
    },
    {
     "w": "you.",
-    "start": 3.952,
-    "end": 4.765
+    "start": 0.617,
+    "end": 0.768
    }
   ]
  },
  "_meta": {
-  "model": "hexgrad/Kokoro-82M",
-  "voice": "am_onyx",
-  "speed": 0.85,
+  "engine": "ElevenLabs",
+  "model": "eleven_multilingual_v2",
+  "voice": "Flemington - Rittenhouse (designed, sample rittenhouse-2)",
+  "voice_id": "kJrC6Ce1DKYE05OMxjVh",
+  "settings": {
+   "stability": 0.5,
+   "similarity_boost": 0.75,
+   "style": 0.0,
+   "use_speaker_boost": true
+  },
+  "seed": 1920,
   "sample_rate": 22050,
   "note": "words = on-screen tokens in order; times in seconds from clip start"
  }

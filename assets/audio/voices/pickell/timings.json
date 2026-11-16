@@ -1,2023 +1,1991 @@
 {
  "start": {
-  "duration_s": 9.531,
+  "duration_s": 7.181,
   "words": [
    {
     "w": "Good",
-    "start": 0.108,
-    "end": 0.283
+    "start": 0.017,
+    "end": 0.226
    },
    {
     "w": "afternoon!",
-    "start": 0.283,
-    "end": 1.19
+    "start": 0.261,
+    "end": 0.737
    },
    {
     "w": "John",
-    "start": 1.608,
-    "end": 1.996
+    "start": 0.865,
+    "end": 1.085
    },
    {
     "w": "Pickell,",
-    "start": 1.996,
-    "end": 2.408
+    "start": 1.143,
+    "end": 1.445
    },
    {
     "w": "of",
-    "start": 2.458,
-    "end": 2.583
+    "start": 1.491,
+    "end": 1.584
    },
    {
     "w": "the",
-    "start": 2.583,
-    "end": 2.721
+    "start": 1.642,
+    "end": 1.712
    },
    {
     "w": "Nevius",
-    "start": 2.721,
-    "end": 3.221
+    "start": 1.782,
+    "end": 2.142
    },
    {
     "w": "store.",
-    "start": 3.221,
-    "end": 3.81
+    "start": 2.176,
+    "end": 2.536
    },
    {
     "w": "Step",
-    "start": 4.133,
-    "end": 4.483
+    "start": 2.966,
+    "end": 3.198
    },
    {
     "w": "in",
-    "start": 4.483,
-    "end": 4.608
+    "start": 3.256,
+    "end": 3.303
    },
    {
     "w": "out",
-    "start": 4.608,
-    "end": 4.796
+    "start": 3.337,
+    "end": 3.419
    },
    {
     "w": "of",
-    "start": 4.796,
-    "end": 4.883
+    "start": 3.442,
+    "end": 3.488
    },
    {
     "w": "the",
-    "start": 4.883,
-    "end": 5.046
+    "start": 3.512,
+    "end": 3.581
    },
    {
     "w": "sun,",
-    "start": 5.046,
-    "end": 5.408
+    "start": 3.616,
+    "end": 3.779
    },
    {
     "w": "if",
-    "start": 5.446,
-    "end": 5.583
+    "start": 3.825,
+    "end": 3.883
    },
    {
     "w": "you",
-    "start": 5.583,
-    "end": 5.746
+    "start": 3.918,
+    "end": 3.988
    },
    {
     "w": "like",
-    "start": 5.746,
-    "end": 6.12
+    "start": 4.046,
+    "end": 4.243
    },
    {
     "w": "—",
-    "start": 6.12,
-    "end": 6.12
+    "start": 4.243,
+    "end": 4.243
    },
    {
     "w": "the",
-    "start": 6.17,
-    "end": 6.296
+    "start": 4.417,
+    "end": 4.522
    },
    {
     "w": "door's",
-    "start": 6.296,
-    "end": 6.72
+    "start": 4.568,
+    "end": 4.835
    },
    {
     "w": "open.",
-    "start": 6.72,
-    "end": 7.21
+    "start": 4.893,
+    "end": 5.172
    },
    {
     "w": "Is",
-    "start": 7.583,
-    "end": 7.783
+    "start": 5.764,
+    "end": 5.892
    },
    {
     "w": "there",
-    "start": 7.783,
-    "end": 7.97
+    "start": 5.926,
+    "end": 6.077
    },
    {
     "w": "something",
-    "start": 7.97,
-    "end": 8.408
+    "start": 6.112,
+    "end": 6.402
    },
    {
     "w": "I",
-    "start": 8.408,
-    "end": 8.558
+    "start": 6.461,
+    "end": 6.484
    },
    {
     "w": "can",
-    "start": 8.558,
-    "end": 8.796
+    "start": 6.542,
+    "end": 6.658
    },
    {
     "w": "show",
-    "start": 8.796,
-    "end": 9.146
+    "start": 6.704,
+    "end": 6.867
    },
    {
     "w": "you?",
-    "start": 9.146,
-    "end": 9.46
+    "start": 6.937,
+    "end": 7.064
    }
   ]
  },
  "again": {
-  "duration_s": 4.424,
+  "duration_s": 3.048,
   "words": [
    {
     "w": "Back",
-    "start": 0.104,
-    "end": 0.379
+    "start": 0.015,
+    "end": 0.282
    },
    {
     "w": "again?",
-    "start": 0.379,
-    "end": 0.804
+    "start": 0.328,
+    "end": 0.572
    },
    {
     "w": "Always",
-    "start": 0.917,
-    "end": 1.342
+    "start": 0.828,
+    "end": 1.095
    },
    {
     "w": "glad",
-    "start": 1.342,
-    "end": 1.692
+    "start": 1.118,
+    "end": 1.269
    },
    {
     "w": "to",
-    "start": 1.692,
-    "end": 1.804
+    "start": 1.292,
+    "end": 1.339
    },
    {
     "w": "see",
-    "start": 1.804,
-    "end": 1.992
+    "start": 1.362,
+    "end": 1.455
    },
    {
     "w": "a",
-    "start": 1.992,
-    "end": 2.079
+    "start": 1.478,
+    "end": 1.501
    },
    {
     "w": "customer.",
-    "start": 2.079,
-    "end": 2.68
+    "start": 1.536,
+    "end": 1.919
    },
    {
     "w": "What",
-    "start": 3.042,
-    "end": 3.254
+    "start": 2.233,
+    "end": 2.383
    },
    {
     "w": "can",
-    "start": 3.254,
-    "end": 3.367
+    "start": 2.418,
+    "end": 2.5
    },
    {
     "w": "I",
-    "start": 3.367,
-    "end": 3.517
+    "start": 2.534,
+    "end": 2.558
    },
    {
     "w": "do",
-    "start": 3.517,
-    "end": 3.792
+    "start": 2.604,
+    "end": 2.674
    },
    {
     "w": "for",
-    "start": 3.792,
-    "end": 4.017
+    "start": 2.732,
+    "end": 2.836
    },
    {
     "w": "you?",
-    "start": 4.017,
-    "end": 4.35
+    "start": 2.883,
+    "end": 2.999
    }
   ]
  },
  "goods": {
-  "duration_s": 16.032,
+  "duration_s": 18.61,
   "words": [
    {
     "w": "Dry",
-    "start": 0.086,
-    "end": 0.386
+    "start": 0.029,
+    "end": 0.424
    },
    {
     "w": "goods",
-    "start": 0.386,
-    "end": 0.836
+    "start": 0.505,
+    "end": 0.842
    },
    {
     "w": "and",
-    "start": 0.836,
-    "end": 0.961
+    "start": 0.888,
+    "end": 0.969
    },
    {
-    "w": "notions,",
-    "start": 0.961,
-    "end": 1.561
-   },
-   {
-    "w": "as",
-    "start": 1.611,
-    "end": 1.761
-   },
-   {
-    "w": "the",
-    "start": 1.761,
-    "end": 1.936
-   },
-   {
-    "w": "awning",
-    "start": 1.936,
-    "end": 2.349
-   },
-   {
-    "w": "says.",
-    "start": 2.349,
-    "end": 2.86
+    "w": "notions.",
+    "start": 1.039,
+    "end": 1.596
    },
    {
     "w": "Dress",
-    "start": 3.311,
-    "end": 3.649
+    "start": 2.351,
+    "end": 2.641
    },
    {
     "w": "goods",
-    "start": 3.649,
-    "end": 3.986
+    "start": 2.699,
+    "end": 2.92
    },
    {
     "w": "by",
-    "start": 3.986,
-    "end": 4.161
+    "start": 2.966,
+    "end": 3.071
    },
    {
     "w": "the",
-    "start": 4.161,
-    "end": 4.299
+    "start": 3.117,
+    "end": 3.187
    },
    {
     "w": "yard",
-    "start": 4.299,
-    "end": 4.811
+    "start": 3.233,
+    "end": 3.57
    },
    {
     "w": "—",
-    "start": 4.811,
-    "end": 4.811
+    "start": 3.57,
+    "end": 3.57
    },
    {
     "w": "gingham,",
-    "start": 4.899,
-    "end": 5.436
+    "start": 4.011,
+    "end": 4.557
    },
    {
     "w": "percale,",
-    "start": 5.536,
-    "end": 6.211
+    "start": 4.661,
+    "end": 5.428
    },
    {
     "w": "serge,",
-    "start": 6.286,
-    "end": 6.761
+    "start": 5.718,
+    "end": 6.449
    },
    {
     "w": "silk",
-    "start": 6.861,
-    "end": 7.449
+    "start": 6.705,
+    "end": 7.111
    },
    {
     "w": "—",
-    "start": 7.449,
-    "end": 7.449
+    "start": 7.111,
+    "end": 7.111
    },
    {
     "w": "thread,",
-    "start": 7.561,
-    "end": 8.111
+    "start": 7.796,
+    "end": 8.237
    },
    {
     "w": "buttons,",
-    "start": 8.236,
-    "end": 8.936
+    "start": 8.597,
+    "end": 9.096
    },
    {
     "w": "ribbon,",
-    "start": 9.061,
-    "end": 9.561
+    "start": 9.654,
+    "end": 10.037
    },
    {
     "w": "hosiery,",
-    "start": 9.649,
-    "end": 10.236
+    "start": 10.49,
+    "end": 11.221
    },
    {
     "w": "and",
-    "start": 10.274,
-    "end": 10.386
+    "start": 11.569,
+    "end": 11.743
    },
    {
     "w": "ladies'",
-    "start": 10.386,
-    "end": 10.824
+    "start": 11.871,
+    "end": 12.266
    },
    {
     "w": "coats.",
-    "start": 10.824,
-    "end": 11.36
+    "start": 12.324,
+    "end": 12.742
    },
    {
     "w": "Mind",
-    "start": 11.911,
-    "end": 12.324
+    "start": 13.555,
+    "end": 13.81
    },
    {
     "w": "you,",
-    "start": 12.324,
-    "end": 12.611
+    "start": 13.88,
+    "end": 14.054
    },
    {
     "w": "everything",
-    "start": 12.724,
-    "end": 13.249
+    "start": 14.669,
+    "end": 15.122
    },
    {
     "w": "costs",
-    "start": 13.249,
-    "end": 13.686
+    "start": 15.18,
+    "end": 15.714
    },
    {
     "w": "near",
-    "start": 13.686,
-    "end": 13.924
+    "start": 15.923,
+    "end": 16.132
    },
    {
     "w": "twice",
-    "start": 13.924,
-    "end": 14.386
+    "start": 16.202,
+    "end": 16.956
    },
    {
     "w": "what",
-    "start": 14.386,
-    "end": 14.524
+    "start": 17.13,
+    "end": 17.339
    },
    {
     "w": "it",
-    "start": 14.524,
-    "end": 14.649
+    "start": 17.386,
+    "end": 17.456
    },
    {
     "w": "did",
-    "start": 14.649,
-    "end": 14.936
+    "start": 17.502,
+    "end": 17.665
    },
    {
     "w": "before",
-    "start": 14.936,
-    "end": 15.336
+    "start": 17.723,
+    "end": 18.024
    },
    {
     "w": "the",
-    "start": 15.336,
-    "end": 15.474
+    "start": 18.059,
+    "end": 18.129
    },
    {
     "w": "war.",
-    "start": 15.474,
-    "end": 15.96
+    "start": 18.175,
+    "end": 18.477
    }
   ]
  },
  "prices": {
-  "duration_s": 11.498,
+  "duration_s": 9.496,
   "words": [
    {
     "w": "The",
-    "start": 0.075,
-    "end": 0.2
+    "start": 0.016,
+    "end": 0.179
    },
    {
     "w": "war,",
-    "start": 0.2,
-    "end": 0.55
+    "start": 0.237,
+    "end": 0.48
    },
    {
     "w": "mostly.",
-    "start": 0.6,
-    "end": 1.19
+    "start": 0.55,
+    "end": 0.991
    },
    {
     "w": "Wool",
-    "start": 1.625,
-    "end": 1.875
+    "start": 1.711,
+    "end": 1.92
    },
    {
     "w": "and",
-    "start": 1.875,
-    "end": 2.012
+    "start": 1.966,
+    "end": 2.036
    },
    {
     "w": "cotton",
-    "start": 2.012,
-    "end": 2.425
+    "start": 2.083,
+    "end": 2.326
    },
    {
     "w": "went",
-    "start": 2.425,
-    "end": 2.612
+    "start": 2.361,
+    "end": 2.501
    },
    {
     "w": "sky-high,",
-    "start": 2.612,
-    "end": 3.425
+    "start": 2.547,
+    "end": 3.116
    },
    {
     "w": "and",
-    "start": 3.5,
-    "end": 3.612
+    "start": 3.162,
+    "end": 3.244
    },
    {
     "w": "they",
-    "start": 3.612,
-    "end": 3.75
+    "start": 3.278,
+    "end": 3.383
    },
    {
     "w": "haven't",
-    "start": 3.75,
-    "end": 4.075
+    "start": 3.418,
+    "end": 3.615
    },
    {
     "w": "come",
-    "start": 4.075,
-    "end": 4.325
+    "start": 3.65,
+    "end": 3.789
    },
    {
     "w": "down",
-    "start": 4.325,
-    "end": 4.675
+    "start": 3.824,
+    "end": 3.987
    },
    {
     "w": "yet.",
-    "start": 4.675,
-    "end": 4.95
+    "start": 4.033,
+    "end": 4.23
    },
    {
     "w": "The",
-    "start": 5.412,
-    "end": 5.562
+    "start": 4.73,
+    "end": 4.846
    },
    {
     "w": "papers",
-    "start": 5.562,
-    "end": 6.037
+    "start": 4.892,
+    "end": 5.206
    },
    {
     "w": "say",
-    "start": 6.037,
-    "end": 6.312
+    "start": 5.229,
+    "end": 5.403
    },
    {
     "w": "prices",
-    "start": 6.312,
-    "end": 6.825
+    "start": 5.484,
+    "end": 5.867
    },
    {
     "w": "may",
-    "start": 6.825,
-    "end": 7.037
+    "start": 5.925,
+    "end": 6.042
    },
    {
     "w": "break",
-    "start": 7.037,
-    "end": 7.4
+    "start": 6.088,
+    "end": 6.297
    },
    {
     "w": "before",
-    "start": 7.4,
-    "end": 7.812
+    "start": 6.343,
+    "end": 6.622
    },
    {
     "w": "winter.",
-    "start": 7.812,
-    "end": 8.36
+    "start": 6.657,
+    "end": 6.982
    },
    {
     "w": "I'll",
-    "start": 8.787,
-    "end": 8.975
+    "start": 7.481,
+    "end": 7.667
    },
    {
     "w": "believe",
-    "start": 8.975,
-    "end": 9.425
+    "start": 7.713,
+    "end": 7.98
    },
    {
     "w": "it",
-    "start": 9.425,
-    "end": 9.575
+    "start": 8.015,
+    "end": 8.073
    },
    {
     "w": "when",
-    "start": 9.575,
-    "end": 9.712
+    "start": 8.097,
+    "end": 8.213
    },
    {
     "w": "the",
-    "start": 9.712,
-    "end": 9.837
+    "start": 8.247,
+    "end": 8.317
    },
    {
     "w": "mills'",
-    "start": 9.837,
-    "end": 10.262
+    "start": 8.364,
+    "end": 8.607
    },
    {
     "w": "bills",
-    "start": 10.262,
-    "end": 10.687
+    "start": 8.665,
+    "end": 8.898
    },
    {
     "w": "say",
-    "start": 10.687,
-    "end": 11.0
+    "start": 8.932,
+    "end": 9.095
    },
    {
     "w": "so.",
-    "start": 11.0,
-    "end": 11.43
+    "start": 9.153,
+    "end": 9.362
    }
   ]
  },
  "owner": {
-  "duration_s": 18.42,
+  "duration_s": 15.771,
   "words": [
    {
-    "w": "Mr.",
-    "start": 0.097,
-    "end": 0.46
+    "w": "Since",
+    "start": 0.062,
+    "end": 0.329
    },
    {
-    "w": "Jacob",
-    "start": 0.46,
-    "end": 0.935
+    "w": "1895",
+    "start": 0.352,
+    "end": 1.223
    },
    {
-    "w": "Nevius.",
-    "start": 0.935,
-    "end": 1.65
-   },
-   {
-    "w": "He",
-    "start": 2.022,
-    "end": 2.172
-   },
-   {
-    "w": "opened",
-    "start": 2.172,
-    "end": 2.485
-   },
-   {
-    "w": "his",
-    "start": 2.485,
-    "end": 2.66
-   },
-   {
-    "w": "first",
-    "start": 2.66,
-    "end": 2.947
-   },
-   {
-    "w": "store",
-    "start": 2.947,
-    "end": 3.322
-   },
-   {
-    "w": "here",
-    "start": 3.322,
-    "end": 3.547
-   },
-   {
-    "w": "in",
-    "start": 3.547,
-    "end": 3.722
-   },
-   {
-    "w": "Flemington",
-    "start": 3.722,
-    "end": 4.322
-   },
-   {
-    "w": "in",
-    "start": 4.322,
-    "end": 4.485
-   },
-   {
-    "w": "1878,",
-    "start": 4.485,
-    "end": 6.097
-   },
-   {
-    "w": "and",
-    "start": 6.172,
-    "end": 6.285
-   },
-   {
-    "w": "he",
-    "start": 6.285,
-    "end": 6.397
-   },
-   {
-    "w": "has",
-    "start": 6.397,
-    "end": 6.647
-   },
-   {
-    "w": "the",
-    "start": 6.647,
-    "end": 6.785
-   },
-   {
-    "w": "store",
-    "start": 6.785,
-    "end": 7.21
-   },
-   {
-    "w": "over",
-    "start": 7.21,
-    "end": 7.622
-   },
-   {
-    "w": "in",
-    "start": 7.622,
-    "end": 7.797
-   },
-   {
-    "w": "Somerville",
-    "start": 7.797,
-    "end": 8.447
-   },
-   {
-    "w": "too.",
-    "start": 8.447,
-    "end": 8.91
+    "w": "—",
+    "start": 1.223,
+    "end": 1.223
    },
    {
     "w": "I",
-    "start": 9.485,
-    "end": 9.672
+    "start": 1.699,
+    "end": 1.745
    },
    {
     "w": "came",
-    "start": 9.672,
-    "end": 9.947
+    "start": 1.827,
+    "end": 2.012
    },
    {
-    "w": "to",
-    "start": 9.947,
-    "end": 10.072
-   },
-   {
-    "w": "work",
-    "start": 10.072,
-    "end": 10.347
-   },
-   {
-    "w": "for",
-    "start": 10.347,
-    "end": 10.472
-   },
-   {
-    "w": "him",
-    "start": 10.472,
-    "end": 10.697
-   },
-   {
-    "w": "in",
-    "start": 10.697,
-    "end": 10.847
-   },
-   {
-    "w": "1895,",
-    "start": 10.847,
-    "end": 12.33
+    "w": "as",
+    "start": 2.047,
+    "end": 2.129
    },
    {
     "w": "a",
-    "start": 12.66,
-    "end": 12.785
+    "start": 2.175,
+    "end": 2.21
    },
    {
     "w": "boy",
-    "start": 12.785,
-    "end": 13.197
+    "start": 2.256,
+    "end": 2.43
    },
    {
     "w": "of",
-    "start": 13.197,
-    "end": 13.385
+    "start": 2.477,
+    "end": 2.523
    },
    {
     "w": "sixteen,",
-    "start": 13.385,
-    "end": 14.222
+    "start": 2.57,
+    "end": 3.104
    },
    {
     "w": "rolling",
-    "start": 14.347,
-    "end": 14.91
+    "start": 3.533,
+    "end": 3.858
    },
    {
     "w": "bolts",
-    "start": 14.91,
-    "end": 15.26
+    "start": 3.917,
+    "end": 4.16
    },
    {
     "w": "of",
-    "start": 15.26,
-    "end": 15.385
+    "start": 4.195,
+    "end": 4.253
    },
    {
     "w": "cloth.",
-    "start": 15.385,
-    "end": 16.02
+    "start": 4.311,
+    "end": 4.706
    },
    {
     "w": "Twenty-five",
-    "start": 16.472,
-    "end": 17.235
+    "start": 5.182,
+    "end": 5.681
    },
    {
     "w": "years",
-    "start": 17.235,
-    "end": 17.647
+    "start": 5.716,
+    "end": 5.948
    },
    {
     "w": "this",
-    "start": 17.647,
-    "end": 17.91
+    "start": 5.995,
+    "end": 6.134
    },
    {
     "w": "year.",
-    "start": 17.91,
-    "end": 18.35
+    "start": 6.192,
+    "end": 6.413
+   },
+   {
+    "w": "The",
+    "start": 7.225,
+    "end": 7.341
+   },
+   {
+    "w": "store",
+    "start": 7.388,
+    "end": 7.597
+   },
+   {
+    "w": "is",
+    "start": 7.62,
+    "end": 7.678
+   },
+   {
+    "w": "Mr.",
+    "start": 7.725,
+    "end": 7.968
+   },
+   {
+    "w": "Jacob",
+    "start": 8.05,
+    "end": 8.352
+   },
+   {
+    "w": "Nevius's",
+    "start": 8.41,
+    "end": 8.944
+   },
+   {
+    "w": "and",
+    "start": 9.025,
+    "end": 9.153
+   },
+   {
+    "w": "his",
+    "start": 9.222,
+    "end": 9.327
+   },
+   {
+    "w": "sons';",
+    "start": 9.373,
+    "end": 9.71
+   },
+   {
+    "w": "he",
+    "start": 10.557,
+    "end": 10.627
+   },
+   {
+    "w": "opened",
+    "start": 10.685,
+    "end": 10.906
+   },
+   {
+    "w": "his",
+    "start": 10.929,
+    "end": 11.01
+   },
+   {
+    "w": "first",
+    "start": 11.068,
+    "end": 11.266
+   },
+   {
+    "w": "store",
+    "start": 11.3,
+    "end": 11.521
+   },
+   {
+    "w": "here",
+    "start": 11.556,
+    "end": 11.672
+   },
+   {
+    "w": "in",
+    "start": 11.707,
+    "end": 11.753
+   },
+   {
+    "w": "Flemington",
+    "start": 11.811,
+    "end": 12.252
+   },
+   {
+    "w": "in",
+    "start": 12.299,
+    "end": 12.369
+   },
+   {
+    "w": "1878,",
+    "start": 12.427,
+    "end": 13.321
+   },
+   {
+    "w": "and",
+    "start": 13.936,
+    "end": 14.064
+   },
+   {
+    "w": "he",
+    "start": 14.11,
+    "end": 14.157
+   },
+   {
+    "w": "has",
+    "start": 14.203,
+    "end": 14.307
+   },
+   {
+    "w": "the",
+    "start": 14.342,
+    "end": 14.412
+   },
+   {
+    "w": "store",
+    "start": 14.447,
+    "end": 14.667
+   },
+   {
+    "w": "over",
+    "start": 14.691,
+    "end": 14.83
+   },
+   {
+    "w": "in",
+    "start": 14.865,
+    "end": 14.911
+   },
+   {
+    "w": "Somerville",
+    "start": 14.981,
+    "end": 15.422
+   },
+   {
+    "w": "too.",
+    "start": 15.445,
+    "end": 15.689
    }
   ]
  },
  "building": {
-  "duration_s": 18.76,
+  "duration_s": 16.895,
   "words": [
    {
     "w": "There's",
-    "start": 0.07,
-    "end": 0.27
+    "start": 0.0,
+    "end": 0.258
    },
    {
     "w": "been",
-    "start": 0.27,
-    "end": 0.445
+    "start": 0.281,
+    "end": 0.397
    },
    {
     "w": "a",
-    "start": 0.445,
-    "end": 0.57
+    "start": 0.421,
+    "end": 0.444
    },
    {
     "w": "store",
-    "start": 0.57,
-    "end": 1.007
+    "start": 0.502,
+    "end": 0.815
    },
    {
     "w": "on",
-    "start": 1.007,
-    "end": 1.145
+    "start": 0.85,
+    "end": 0.92
    },
    {
     "w": "this",
-    "start": 1.145,
-    "end": 1.382
+    "start": 0.955,
+    "end": 1.082
    },
    {
     "w": "lot",
-    "start": 1.382,
-    "end": 1.732
+    "start": 1.164,
+    "end": 1.384
    },
    {
     "w": "since",
-    "start": 1.732,
-    "end": 1.97
+    "start": 1.431,
+    "end": 1.64
    },
    {
     "w": "before",
-    "start": 1.97,
-    "end": 2.395
+    "start": 1.686,
+    "end": 2.046
    },
    {
     "w": "the",
-    "start": 2.395,
-    "end": 2.532
+    "start": 2.092,
+    "end": 2.162
    },
    {
     "w": "Civil",
-    "start": 2.532,
-    "end": 2.907
+    "start": 2.209,
+    "end": 2.452
    },
    {
     "w": "War.",
-    "start": 2.907,
-    "end": 3.41
+    "start": 2.51,
+    "end": 2.812
    },
    {
-    "w": "Mr.",
-    "start": 3.92,
-    "end": 4.307
-   },
-   {
-    "w": "Fulper",
-    "start": 4.307,
-    "end": 4.732
-   },
-   {
-    "w": "had",
-    "start": 4.732,
-    "end": 4.932
-   },
-   {
-    "w": "it",
-    "start": 4.932,
-    "end": 5.045
-   },
-   {
-    "w": "before",
-    "start": 5.045,
-    "end": 5.545
-   },
-   {
-    "w": "us;",
-    "start": 5.545,
-    "end": 5.93
-   },
-   {
-    "w": "they",
-    "start": 6.307,
-    "end": 6.52
+    "w": "They",
+    "start": 3.683,
+    "end": 3.846
    },
    {
     "w": "say",
-    "start": 6.52,
-    "end": 6.87
+    "start": 3.904,
+    "end": 4.031
    },
    {
-    "w": "he",
-    "start": 6.87,
-    "end": 7.032
+    "w": "Mr.",
+    "start": 4.078,
+    "end": 4.298
+   },
+   {
+    "w": "Fulper",
+    "start": 4.345,
+    "end": 4.658
    },
    {
     "w": "gave",
-    "start": 7.032,
-    "end": 7.282
+    "start": 4.716,
+    "end": 4.879
    },
    {
     "w": "it",
-    "start": 7.282,
-    "end": 7.395
+    "start": 4.902,
+    "end": 4.972
    },
    {
     "w": "this",
-    "start": 7.395,
-    "end": 7.645
+    "start": 5.007,
+    "end": 5.169
    },
    {
     "w": "brick",
-    "start": 7.645,
-    "end": 7.957
+    "start": 5.227,
+    "end": 5.424
    },
    {
     "w": "front",
-    "start": 7.957,
-    "end": 8.27
+    "start": 5.483,
+    "end": 5.68
    },
    {
     "w": "about",
-    "start": 8.27,
-    "end": 8.64
+    "start": 5.715,
+    "end": 5.924
    },
    {
     "w": "1880.",
-    "start": 8.645,
-    "end": 9.71
+    "start": 5.982,
+    "end": 6.678
    },
    {
     "w": "Go",
-    "start": 10.195,
-    "end": 10.42
+    "start": 7.619,
+    "end": 7.77
    },
    {
     "w": "up",
-    "start": 10.42,
-    "end": 10.62
+    "start": 7.828,
+    "end": 7.909
    },
    {
     "w": "to",
-    "start": 10.62,
-    "end": 10.72
+    "start": 7.955,
+    "end": 8.002
    },
    {
     "w": "the",
-    "start": 10.72,
-    "end": 10.87
+    "start": 8.06,
+    "end": 8.13
    },
    {
     "w": "third",
-    "start": 10.87,
-    "end": 11.22
+    "start": 8.188,
+    "end": 8.42
    },
    {
     "w": "floor",
-    "start": 11.22,
-    "end": 11.745
+    "start": 8.466,
+    "end": 8.78
    },
    {
     "w": "and",
-    "start": 11.745,
-    "end": 11.857
+    "start": 9.163,
+    "end": 9.418
    },
    {
     "w": "you'll",
-    "start": 11.857,
-    "end": 12.032
+    "start": 9.453,
+    "end": 9.639
    },
    {
     "w": "find",
-    "start": 12.032,
-    "end": 12.37
+    "start": 9.697,
+    "end": 9.918
    },
    {
     "w": "my",
-    "start": 12.37,
-    "end": 12.57
+    "start": 9.999,
+    "end": 10.08
    },
    {
     "w": "name",
-    "start": 12.57,
-    "end": 12.982
+    "start": 10.15,
+    "end": 10.335
    },
    {
-    "w": "pencilled",
-    "start": 12.982,
-    "end": 13.482
+    "w": "penciled",
+    "start": 10.382,
+    "end": 10.788
    },
    {
     "w": "on",
-    "start": 13.482,
-    "end": 13.607
+    "start": 10.823,
+    "end": 10.893
    },
    {
     "w": "the",
-    "start": 13.607,
-    "end": 13.745
+    "start": 10.928,
+    "end": 10.997
    },
    {
     "w": "wall",
-    "start": 13.745,
-    "end": 14.27
+    "start": 11.044,
+    "end": 11.322
    },
    {
     "w": "—",
-    "start": 14.27,
-    "end": 14.27
+    "start": 11.322,
+    "end": 11.322
    },
    {
     "w": "January",
-    "start": 14.357,
-    "end": 15.107
+    "start": 12.414,
+    "end": 13.052
    },
    {
     "w": "1896.",
-    "start": 15.107,
-    "end": 16.32
+    "start": 13.11,
+    "end": 14.283
    },
    {
     "w": "Boys",
-    "start": 17.132,
-    "end": 17.645
+    "start": 15.514,
+    "end": 15.897
    },
    {
     "w": "will",
-    "start": 17.645,
-    "end": 17.795
+    "start": 15.943,
+    "end": 16.106
    },
    {
     "w": "be",
-    "start": 17.795,
-    "end": 17.957
+    "start": 16.152,
+    "end": 16.233
    },
    {
     "w": "boys.",
-    "start": 17.957,
-    "end": 18.69
+    "start": 16.291,
+    "end": 16.733
    }
   ]
  },
  "town": {
-  "duration_s": 16.841,
+  "duration_s": 13.756,
   "words": [
    {
     "w": "That's",
-    "start": 0.099,
-    "end": 0.349
+    "start": 0.008,
+    "end": 0.275
    },
    {
     "w": "the",
-    "start": 0.349,
-    "end": 0.486
+    "start": 0.321,
+    "end": 0.391
    },
    {
     "w": "Court",
-    "start": 0.486,
-    "end": 0.824
+    "start": 0.438,
+    "end": 0.635
    },
    {
     "w": "House,",
-    "start": 0.824,
-    "end": 1.41
+    "start": 0.681,
+    "end": 0.89
    },
    {
     "w": "built",
-    "start": 1.511,
-    "end": 1.824
+    "start": 0.948,
+    "end": 1.146
    },
    {
     "w": "in",
-    "start": 1.824,
-    "end": 1.999
+    "start": 1.192,
+    "end": 1.239
    },
    {
     "w": "1828.",
-    "start": 1.999,
-    "end": 3.27
+    "start": 1.262,
+    "end": 1.993
    },
    {
     "w": "The",
-    "start": 3.761,
-    "end": 3.911
+    "start": 2.62,
+    "end": 2.736
    },
    {
     "w": "county",
-    "start": 3.911,
-    "end": 4.374
+    "start": 2.771,
+    "end": 2.992
    },
    {
     "w": "jail",
-    "start": 4.374,
-    "end": 4.849
+    "start": 3.05,
+    "end": 3.259
    },
    {
     "w": "is",
-    "start": 4.849,
-    "end": 4.974
+    "start": 3.294,
+    "end": 3.34
    },
    {
     "w": "on",
-    "start": 4.974,
-    "end": 5.111
+    "start": 3.387,
+    "end": 3.445
    },
    {
     "w": "the",
-    "start": 5.111,
-    "end": 5.211
+    "start": 3.479,
+    "end": 3.549
    },
    {
     "w": "ground",
-    "start": 5.211,
-    "end": 5.724
+    "start": 3.584,
+    "end": 3.828
    },
    {
     "w": "floor,",
-    "start": 5.724,
-    "end": 6.199
+    "start": 3.886,
+    "end": 4.141
    },
    {
     "w": "under",
-    "start": 6.249,
-    "end": 6.461
+    "start": 4.199,
+    "end": 4.35
    },
    {
     "w": "the",
-    "start": 6.461,
-    "end": 6.586
+    "start": 4.385,
+    "end": 4.455
    },
    {
     "w": "courtroom.",
-    "start": 6.586,
-    "end": 7.3
+    "start": 4.501,
+    "end": 4.931
    },
    {
     "w": "The",
-    "start": 7.786,
-    "end": 7.936
+    "start": 5.65,
+    "end": 5.767
    },
    {
     "w": "county",
-    "start": 7.936,
-    "end": 8.399
+    "start": 5.813,
+    "end": 6.034
    },
    {
     "w": "offices",
-    "start": 8.399,
-    "end": 9.036
+    "start": 6.092,
+    "end": 6.51
    },
    {
-    "w": "stand",
-    "start": 9.036,
-    "end": 9.436
+    "w": "are",
+    "start": 6.556,
+    "end": 6.649
    },
    {
     "w": "just",
-    "start": 9.436,
-    "end": 9.699
+    "start": 6.684,
+    "end": 6.835
    },
    {
-    "w": "beyond",
-    "start": 9.699,
-    "end": 10.199
-   },
-   {
-    "w": "it.",
-    "start": 10.199,
-    "end": 10.38
-   },
-   {
-    "w": "And",
-    "start": 10.774,
-    "end": 10.949
-   },
-   {
-    "w": "next",
-    "start": 10.949,
-    "end": 11.249
-   },
-   {
-    "w": "door",
-    "start": 11.249,
-    "end": 11.511
-   },
-   {
-    "w": "to",
-    "start": 11.511,
-    "end": 11.699
-   },
-   {
-    "w": "us",
-    "start": 11.699,
-    "end": 11.974
-   },
-   {
-    "w": "is",
-    "start": 11.974,
-    "end": 12.124
+    "w": "up",
+    "start": 6.893,
+    "end": 6.974
    },
    {
     "w": "the",
-    "start": 12.124,
-    "end": 12.274
+    "start": 7.032,
+    "end": 7.102
+   },
+   {
+    "w": "street",
+    "start": 7.148,
+    "end": 7.415
+   },
+   {
+    "w": "from",
+    "start": 7.45,
+    "end": 7.589
+   },
+   {
+    "w": "it.",
+    "start": 7.636,
+    "end": 7.763
+   },
+   {
+    "w": "And",
+    "start": 8.46,
+    "end": 8.599
+   },
+   {
+    "w": "next",
+    "start": 8.657,
+    "end": 8.82
+   },
+   {
+    "w": "door",
+    "start": 8.843,
+    "end": 9.017
+   },
+   {
+    "w": "to",
+    "start": 9.052,
+    "end": 9.099
+   },
+   {
+    "w": "us",
+    "start": 9.168,
+    "end": 9.342
+   },
+   {
+    "w": "is",
+    "start": 9.517,
+    "end": 9.702
+   },
+   {
+    "w": "the",
+    "start": 9.772,
+    "end": 9.842
    },
    {
     "w": "Union",
-    "start": 12.274,
-    "end": 12.699
+    "start": 9.935,
+    "end": 10.178
    },
    {
     "w": "Hotel",
-    "start": 12.699,
-    "end": 13.611
+    "start": 10.236,
+    "end": 10.62
    },
    {
     "w": "—",
-    "start": 13.611,
-    "end": 13.611
+    "start": 10.62,
+    "end": 10.62
    },
    {
     "w": "on",
-    "start": 13.699,
-    "end": 13.911
+    "start": 11.281,
+    "end": 11.421
    },
    {
     "w": "court",
-    "start": 13.911,
-    "end": 14.236
+    "start": 11.502,
+    "end": 11.722
    },
    {
     "w": "days",
-    "start": 14.236,
-    "end": 14.699
+    "start": 11.769,
+    "end": 12.013
    },
    {
     "w": "it's",
-    "start": 14.699,
-    "end": 14.924
+    "start": 12.059,
+    "end": 12.21
    },
    {
     "w": "full",
-    "start": 14.924,
-    "end": 15.249
+    "start": 12.268,
+    "end": 12.442
    },
    {
     "w": "of",
-    "start": 15.249,
-    "end": 15.411
+    "start": 12.489,
+    "end": 12.547
    },
    {
     "w": "lawyers",
-    "start": 15.411,
-    "end": 15.999
+    "start": 12.663,
+    "end": 13.069
    },
    {
     "w": "and",
-    "start": 15.999,
-    "end": 16.149
+    "start": 13.116,
+    "end": 13.197
    },
    {
     "w": "jurymen.",
-    "start": 16.149,
-    "end": 16.77
+    "start": 13.267,
+    "end": 13.719
    }
   ]
  },
  "dry": {
-  "duration_s": 14.901,
+  "duration_s": 11.126,
   "words": [
    {
     "w": "Not",
-    "start": 0.128,
-    "end": 0.415
+    "start": 0.055,
+    "end": 0.299
    },
    {
     "w": "as",
-    "start": 0.415,
-    "end": 0.578
+    "start": 0.345,
+    "end": 0.427
    },
    {
     "w": "it",
-    "start": 0.578,
-    "end": 0.74
+    "start": 0.485,
+    "end": 0.554
    },
    {
     "w": "was.",
-    "start": 0.74,
-    "end": 1.34
+    "start": 0.601,
+    "end": 0.914
    },
    {
     "w": "The",
-    "start": 1.765,
-    "end": 1.878
+    "start": 1.413,
+    "end": 1.541
    },
    {
     "w": "whole",
-    "start": 1.878,
-    "end": 2.14
+    "start": 1.588,
+    "end": 1.75
    },
    {
     "w": "country",
-    "start": 2.14,
-    "end": 2.653
+    "start": 1.785,
+    "end": 2.04
    },
    {
     "w": "went",
-    "start": 2.653,
-    "end": 2.89
+    "start": 2.075,
+    "end": 2.191
    },
    {
     "w": "dry",
-    "start": 2.89,
-    "end": 3.303
+    "start": 2.226,
+    "end": 2.423
    },
    {
     "w": "in",
-    "start": 3.303,
-    "end": 3.465
+    "start": 2.458,
+    "end": 2.516
    },
    {
     "w": "January",
-    "start": 3.465,
-    "end": 4.41
+    "start": 2.574,
+    "end": 3.097
    },
    {
     "w": "—",
-    "start": 4.41,
-    "end": 4.41
+    "start": 3.097,
+    "end": 3.097
    },
    {
     "w": "it's",
-    "start": 4.503,
-    "end": 4.703
+    "start": 3.422,
+    "end": 3.55
    },
    {
     "w": "in",
-    "start": 4.703,
-    "end": 4.815
+    "start": 3.596,
+    "end": 3.642
    },
    {
     "w": "the",
-    "start": 4.815,
-    "end": 4.903
+    "start": 3.689,
+    "end": 3.759
    },
    {
     "w": "Constitution",
-    "start": 4.903,
-    "end": 5.753
+    "start": 3.805,
+    "end": 4.432
    },
    {
     "w": "now.",
-    "start": 5.753,
-    "end": 6.15
+    "start": 4.478,
+    "end": 4.653
    },
    {
     "w": "But",
-    "start": 6.64,
-    "end": 6.803
+    "start": 5.221,
+    "end": 5.372
    },
    {
     "w": "more",
-    "start": 6.803,
-    "end": 7.065
+    "start": 5.407,
+    "end": 5.558
    },
    {
     "w": "folks",
-    "start": 7.065,
-    "end": 7.503
+    "start": 5.605,
+    "end": 5.814
    },
    {
     "w": "come",
-    "start": 7.503,
-    "end": 7.79
+    "start": 5.848,
+    "end": 5.999
    },
    {
     "w": "through",
-    "start": 7.79,
-    "end": 8.053
+    "start": 6.034,
+    "end": 6.243
    },
    {
     "w": "by",
-    "start": 8.053,
-    "end": 8.265
+    "start": 6.278,
+    "end": 6.371
    },
    {
     "w": "motor",
-    "start": 8.265,
-    "end": 8.615
+    "start": 6.452,
+    "end": 6.673
    },
    {
     "w": "car",
-    "start": 8.615,
-    "end": 9.053
+    "start": 6.708,
+    "end": 6.858
    },
    {
     "w": "than",
-    "start": 9.053,
-    "end": 9.253
+    "start": 6.916,
+    "end": 7.033
    },
    {
     "w": "ever;",
-    "start": 9.253,
-    "end": 9.71
+    "start": 7.079,
+    "end": 7.323
    },
    {
     "w": "of",
-    "start": 10.115,
-    "end": 10.24
+    "start": 7.985,
+    "end": 8.089
    },
    {
     "w": "a",
-    "start": 10.24,
-    "end": 10.365
+    "start": 8.124,
+    "end": 8.147
    },
    {
     "w": "Saturday",
-    "start": 10.365,
-    "end": 11.003
+    "start": 8.194,
+    "end": 8.542
    },
    {
     "w": "evening",
-    "start": 11.003,
-    "end": 11.74
+    "start": 8.6,
+    "end": 8.879
    },
    {
     "w": "the",
-    "start": 11.74,
-    "end": 11.89
+    "start": 8.937,
+    "end": 9.006
    },
    {
     "w": "cars",
-    "start": 11.89,
-    "end": 12.403
+    "start": 9.064,
+    "end": 9.343
    },
    {
     "w": "are",
-    "start": 12.403,
-    "end": 12.565
+    "start": 9.378,
+    "end": 9.482
    },
    {
     "w": "lined",
-    "start": 12.565,
-    "end": 12.94
+    "start": 9.529,
+    "end": 9.749
    },
    {
     "w": "up",
-    "start": 12.94,
-    "end": 13.128
+    "start": 9.784,
+    "end": 9.865
    },
    {
     "w": "along",
-    "start": 13.128,
-    "end": 13.528
+    "start": 9.923,
+    "end": 10.121
    },
    {
     "w": "the",
-    "start": 13.528,
-    "end": 13.665
+    "start": 10.156,
+    "end": 10.225
    },
    {
     "w": "curb",
-    "start": 13.665,
-    "end": 14.028
+    "start": 10.26,
+    "end": 10.516
    },
    {
     "w": "out",
-    "start": 14.028,
-    "end": 14.303
+    "start": 10.574,
+    "end": 10.678
    },
    {
     "w": "front.",
-    "start": 14.303,
-    "end": 14.83
+    "start": 10.725,
+    "end": 11.026
    }
   ]
  },
  "sights": {
-  "duration_s": 17.217,
+  "duration_s": 14.154,
   "words": [
    {
-    "w": "Come",
-    "start": 0.063,
-    "end": 0.288
-   },
-   {
-    "w": "back",
-    "start": 0.288,
-    "end": 0.588
-   },
-   {
-    "w": "for",
-    "start": 0.588,
-    "end": 0.713
+    "w": "There's",
+    "start": 0.023,
+    "end": 0.348
    },
    {
     "w": "the",
-    "start": 0.713,
-    "end": 0.875
+    "start": 0.383,
+    "end": 0.453
    },
    {
     "w": "Fair",
-    "start": 0.875,
-    "end": 1.313
+    "start": 0.534,
+    "end": 0.824
+   },
+   {
+    "w": "every",
+    "start": 0.905,
+    "end": 1.149
+   },
+   {
+    "w": "year",
+    "start": 1.196,
+    "end": 1.381
    },
    {
     "w": "at",
-    "start": 1.313,
-    "end": 1.4
+    "start": 1.428,
+    "end": 1.497
    },
    {
-    "w": "the",
-    "start": 1.4,
-    "end": 1.55
+    "w": "summer's",
+    "start": 1.532,
+    "end": 1.834
    },
    {
-    "w": "end",
-    "start": 1.55,
-    "end": 1.775
-   },
-   {
-    "w": "of",
-    "start": 1.775,
-    "end": 1.913
-   },
-   {
-    "w": "summer",
-    "start": 1.913,
-    "end": 2.41
-   },
-   {
-    "w": "—",
-    "start": 2.41,
-    "end": 2.41
-   },
-   {
-    "w": "it's",
-    "start": 2.9,
-    "end": 3.113
-   },
-   {
-    "w": "been",
-    "start": 3.113,
-    "end": 3.326
-   },
-   {
-    "w": "held",
-    "start": 3.326,
-    "end": 3.663
+    "w": "end,",
+    "start": 1.881,
+    "end": 2.136
    },
    {
     "w": "out",
-    "start": 3.663,
-    "end": 3.888
+    "start": 2.333,
+    "end": 2.484
    },
    {
     "w": "at",
-    "start": 3.888,
-    "end": 3.988
+    "start": 2.519,
+    "end": 2.566
    },
    {
     "w": "the",
-    "start": 3.988,
-    "end": 4.138
+    "start": 2.6,
+    "end": 2.67
    },
    {
     "w": "fairgrounds",
-    "start": 4.138,
-    "end": 4.863
+    "start": 2.728,
+    "end": 3.274
    },
    {
     "w": "since",
-    "start": 4.863,
-    "end": 5.1
+    "start": 3.309,
+    "end": 3.622
    },
    {
     "w": "1856:",
-    "start": 5.1,
-    "end": 6.31
+    "start": 3.657,
+    "end": 4.713
    },
    {
     "w": "trotting",
-    "start": 6.876,
-    "end": 7.313
+    "start": 5.34,
+    "end": 5.723
    },
    {
     "w": "races,",
-    "start": 7.313,
-    "end": 8.238
+    "start": 5.77,
+    "end": 6.153
    },
    {
     "w": "and",
-    "start": 8.338,
-    "end": 8.513
+    "start": 6.548,
+    "end": 6.687
    },
    {
     "w": "automobile",
-    "start": 8.513,
-    "end": 9.2
+    "start": 6.734,
+    "end": 7.256
    },
    {
     "w": "races",
-    "start": 9.2,
-    "end": 9.688
+    "start": 7.302,
+    "end": 7.639
    },
    {
     "w": "these",
-    "start": 9.688,
-    "end": 9.95
+    "start": 7.686,
+    "end": 7.86
    },
    {
     "w": "last",
-    "start": 9.95,
-    "end": 10.388
+    "start": 7.906,
+    "end": 8.127
    },
    {
     "w": "few",
-    "start": 10.388,
-    "end": 10.651
+    "start": 8.185,
+    "end": 8.336
    },
    {
     "w": "years.",
-    "start": 10.651,
-    "end": 11.29
+    "start": 8.371,
+    "end": 8.707
    },
    {
     "w": "And",
-    "start": 11.813,
-    "end": 11.976
+    "start": 9.148,
+    "end": 9.299
    },
    {
     "w": "there's",
-    "start": 11.976,
-    "end": 12.2
+    "start": 9.346,
+    "end": 9.578
    },
    {
     "w": "Fulper's",
-    "start": 12.2,
-    "end": 12.676
+    "start": 9.659,
+    "end": 10.147
    },
    {
     "w": "pottery;",
-    "start": 12.676,
-    "end": 13.33
+    "start": 10.193,
+    "end": 10.658
    },
    {
     "w": "they've",
-    "start": 13.651,
-    "end": 13.913
+    "start": 11.157,
+    "end": 11.389
    },
    {
     "w": "made",
-    "start": 13.913,
-    "end": 14.151
+    "start": 11.424,
+    "end": 11.575
    },
    {
     "w": "pottery",
-    "start": 14.151,
-    "end": 14.663
+    "start": 11.621,
+    "end": 11.993
    },
    {
     "w": "in",
-    "start": 14.663,
-    "end": 14.838
+    "start": 12.028,
+    "end": 12.086
    },
    {
     "w": "Flemington",
-    "start": 14.838,
-    "end": 15.463
+    "start": 12.167,
+    "end": 12.631
    },
    {
     "w": "for",
-    "start": 15.463,
-    "end": 15.638
+    "start": 12.678,
+    "end": 12.782
    },
    {
     "w": "over",
-    "start": 15.638,
-    "end": 15.913
+    "start": 12.84,
+    "end": 13.026
    },
    {
     "w": "a",
-    "start": 15.913,
-    "end": 16.026
+    "start": 13.084,
+    "end": 13.107
    },
    {
     "w": "hundred",
-    "start": 16.026,
-    "end": 16.476
+    "start": 13.2,
+    "end": 13.525
    },
    {
     "w": "years.",
-    "start": 16.476,
-    "end": 17.15
+    "start": 13.583,
+    "end": 14.013
    }
   ]
  },
  "news": {
-  "duration_s": 14.813,
+  "duration_s": 13.951,
   "words": [
    {
     "w": "Why,",
-    "start": 0.119,
-    "end": 0.519
+    "start": 0.016,
+    "end": 0.364
    },
    {
     "w": "the",
-    "start": 0.594,
-    "end": 0.732
+    "start": 0.446,
+    "end": 0.527
    },
    {
     "w": "ladies",
-    "start": 0.732,
-    "end": 1.269
+    "start": 0.596,
+    "end": 0.852
    },
    {
     "w": "have",
-    "start": 1.269,
-    "end": 1.519
+    "start": 0.875,
+    "end": 1.003
    },
    {
     "w": "the",
-    "start": 1.519,
-    "end": 1.657
+    "start": 1.026,
+    "end": 1.096
    },
    {
     "w": "vote!",
-    "start": 1.657,
-    "end": 2.02
+    "start": 1.154,
+    "end": 1.607
    },
    {
     "w": "New",
-    "start": 2.644,
-    "end": 2.894
+    "start": 2.268,
+    "end": 2.442
    },
    {
     "w": "Jersey",
-    "start": 2.894,
-    "end": 3.407
+    "start": 2.501,
+    "end": 2.826
    },
    {
     "w": "ratified",
-    "start": 3.407,
-    "end": 4.032
+    "start": 2.884,
+    "end": 3.302
    },
    {
     "w": "the",
-    "start": 4.032,
-    "end": 4.169
+    "start": 3.325,
+    "end": 3.395
    },
    {
     "w": "amendment",
-    "start": 4.169,
-    "end": 4.669
+    "start": 3.429,
+    "end": 3.859
    },
    {
     "w": "back",
-    "start": 4.669,
-    "end": 4.994
+    "start": 3.905,
+    "end": 4.079
    },
    {
     "w": "in",
-    "start": 4.994,
-    "end": 5.169
+    "start": 4.126,
+    "end": 4.196
    },
    {
     "w": "February,",
-    "start": 5.169,
-    "end": 5.9
+    "start": 4.277,
+    "end": 4.869
    },
    {
     "w": "and",
-    "start": 6.232,
-    "end": 6.382
+    "start": 5.264,
+    "end": 5.426
    },
    {
     "w": "now",
-    "start": 6.382,
-    "end": 6.89
+    "start": 5.508,
+    "end": 5.786
    },
    {
     "w": "it's",
-    "start": 6.882,
-    "end": 7.094
+    "start": 5.995,
+    "end": 6.204
    },
    {
     "w": "the",
-    "start": 7.094,
-    "end": 7.232
+    "start": 6.262,
+    "end": 6.343
    },
    {
     "w": "law",
-    "start": 7.232,
-    "end": 7.594
+    "start": 6.413,
+    "end": 6.599
    },
    {
     "w": "of",
-    "start": 7.594,
-    "end": 7.719
+    "start": 6.634,
+    "end": 6.692
    },
    {
     "w": "the",
-    "start": 7.719,
-    "end": 7.857
+    "start": 6.738,
+    "end": 6.808
    },
    {
     "w": "land.",
-    "start": 7.857,
-    "end": 8.44
+    "start": 6.877,
+    "end": 7.307
    },
    {
     "w": "Come",
-    "start": 9.019,
-    "end": 9.294
+    "start": 7.946,
+    "end": 8.166
    },
    {
     "w": "November",
-    "start": 9.294,
-    "end": 9.94
+    "start": 8.201,
+    "end": 8.631
    },
    {
     "w": "every",
-    "start": 9.969,
-    "end": 10.369
+    "start": 8.723,
+    "end": 9.083
    },
    {
     "w": "woman",
-    "start": 10.369,
-    "end": 10.744
+    "start": 9.141,
+    "end": 9.42
    },
    {
     "w": "in",
-    "start": 10.744,
-    "end": 10.894
+    "start": 9.467,
+    "end": 9.525
    },
    {
     "w": "Hunterdon",
-    "start": 10.894,
-    "end": 11.407
+    "start": 9.594,
+    "end": 10.047
    },
    {
     "w": "County",
-    "start": 11.407,
-    "end": 11.869
+    "start": 10.128,
+    "end": 10.488
    },
    {
     "w": "can",
-    "start": 11.869,
-    "end": 12.082
+    "start": 10.732,
+    "end": 10.895
    },
    {
     "w": "vote",
-    "start": 12.082,
-    "end": 12.394
+    "start": 10.953,
+    "end": 11.162
    },
    {
     "w": "for",
-    "start": 12.394,
-    "end": 12.557
+    "start": 11.196,
+    "end": 11.301
    },
    {
     "w": "President",
-    "start": 12.557,
-    "end": 13.16
+    "start": 11.359,
+    "end": 11.858
    },
    {
     "w": "—",
-    "start": 13.16,
-    "end": 13.16
+    "start": 11.858,
+    "end": 11.858
    },
    {
     "w": "Harding",
-    "start": 13.307,
-    "end": 13.882
+    "start": 12.497,
+    "end": 12.915
    },
    {
     "w": "or",
-    "start": 13.882,
-    "end": 14.057
+    "start": 13.089,
+    "end": 13.298
    },
    {
     "w": "Cox.",
-    "start": 14.057,
-    "end": 14.47
+    "start": 13.391,
+    "end": 13.809
    }
   ]
  },
  "bye": {
-  "duration_s": 8.113,
+  "duration_s": 6.125,
   "words": [
    {
     "w": "Good",
-    "start": 0.112,
-    "end": 0.349
+    "start": 0.006,
+    "end": 0.238
    },
    {
     "w": "day",
-    "start": 0.349,
-    "end": 0.674
+    "start": 0.261,
+    "end": 0.401
    },
    {
     "w": "to",
-    "start": 0.674,
-    "end": 0.849
+    "start": 0.436,
+    "end": 0.482
    },
    {
     "w": "you.",
-    "start": 0.849,
-    "end": 1.17
+    "start": 0.54,
+    "end": 0.691
    },
    {
     "w": "And",
-    "start": 1.537,
-    "end": 1.712
+    "start": 1.167,
+    "end": 1.33
    },
    {
     "w": "mind",
-    "start": 1.712,
-    "end": 2.049
+    "start": 1.399,
+    "end": 1.573
    },
    {
     "w": "the",
-    "start": 2.049,
-    "end": 2.174
+    "start": 1.608,
+    "end": 1.678
    },
    {
     "w": "motor",
-    "start": 2.174,
-    "end": 2.574
+    "start": 1.713,
+    "end": 1.945
    },
    {
     "w": "cars",
-    "start": 2.574,
-    "end": 3.112
+    "start": 1.991,
+    "end": 2.224
    },
    {
     "w": "at",
-    "start": 3.112,
-    "end": 3.199
+    "start": 2.27,
+    "end": 2.328
    },
    {
     "w": "the",
-    "start": 3.199,
-    "end": 3.324
+    "start": 2.363,
+    "end": 2.432
    },
    {
     "w": "Court",
-    "start": 3.324,
-    "end": 3.637
+    "start": 2.467,
+    "end": 2.665
    },
    {
     "w": "Street",
-    "start": 3.637,
-    "end": 3.974
+    "start": 2.7,
+    "end": 2.908
    },
    {
     "w": "corner",
-    "start": 3.974,
-    "end": 4.5
+    "start": 2.955,
+    "end": 3.257
    },
    {
     "w": "—",
-    "start": 4.5,
-    "end": 4.5
+    "start": 3.257,
+    "end": 3.257
    },
    {
     "w": "some",
-    "start": 4.924,
-    "end": 5.124
+    "start": 3.919,
+    "end": 4.093
    },
    {
     "w": "of",
-    "start": 5.124,
-    "end": 5.212
+    "start": 4.128,
+    "end": 4.174
    },
    {
     "w": "these",
-    "start": 5.212,
-    "end": 5.524
+    "start": 4.197,
+    "end": 4.337
    },
    {
     "w": "fellows",
-    "start": 5.524,
-    "end": 6.012
+    "start": 4.371,
+    "end": 4.65
    },
    {
     "w": "drive",
-    "start": 6.012,
-    "end": 6.449
+    "start": 4.685,
+    "end": 4.905
    },
    {
     "w": "faster",
-    "start": 6.449,
-    "end": 7.012
+    "start": 4.94,
+    "end": 5.277
    },
    {
     "w": "than",
-    "start": 7.012,
-    "end": 7.162
+    "start": 5.312,
+    "end": 5.439
    },
    {
     "w": "any",
-    "start": 7.162,
-    "end": 7.424
+    "start": 5.486,
+    "end": 5.625
    },
    {
     "w": "horse.",
-    "start": 7.424,
-    "end": 8.04
+    "start": 5.683,
+    "end": 6.066
    }
   ]
  },
  "_meta": {
-  "model": "hexgrad/Kokoro-82M",
-  "voice": "am_michael",
-  "speed": 0.9,
+  "engine": "ElevenLabs",
+  "model": "eleven_multilingual_v2",
+  "voice": "Chris (ElevenLabs premade)",
+  "voice_id": "iP95p4xoKVk53GoZ742B",
+  "settings": {
+   "stability": 0.5,
+   "similarity_boost": 0.75,
+   "style": 0.0,
+   "use_speaker_boost": true
+  },
+  "seed": 1920,
   "sample_rate": 22050,
   "note": "words = on-screen tokens in order; times in seconds from clip start"
  }

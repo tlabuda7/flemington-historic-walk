@@ -448,101 +448,37 @@ CC0 / public-domain alternative turns up.
 | `shop-bell.ogg` | Freesound 479988 "R04-62-Shop Bell" by craigsmith, one jingle 3.3–5.6 s | https://freesound.org/s/479988/ (file https://cdn.freesound.org/previews/479/479988_2524442-hq.mp3) | CC0 (see note above) | Nevius shop door bell |
 | `train-whistle.ogg` | BigSoundBank #3013 "Hiss of steam train #4" (J. Sardin; steam whistle, Martel, France), whole | https://bigsoundbank.com/hiss-of-steam-train-4-s3013.html | CC0 | very distant train whistle (optional) |
 
-### Voice of Mr. Pickell (`assets/audio/voices/pickell/`)
+### Voices of the five townsfolk (`assets/audio/voices/<id>/`)
 
-**Current voice (since 2026-11-10): Kokoro-82M, voice `am_michael`** (the owner's pick).
-Synthetic speech, made offline by `tools/make_voice_pickell_kokoro.py` (11 clips
-`<node-id>.ogg` = his 11 dialogue lines, plus `timings.json` with per-word times). Mono OGG
-Vorbis, 22.05 kHz, 64 kbps, about −18 LUFS (true peak ≤ −1 dBFS). The voice model and the TTS
-program were used only on the PC; neither is stored in the repo.
+**Current voices (since 2026-11-16): ElevenLabs** text-to-speech, recorded with the owner's paid
+**Starter** plan (commercial use allowed, no attribution required), model `eleven_multilingual_v2`,
+stability 0.5, similarity 0.75, style 0, speaker boost on, seed 1920. Made by
+`tools/make_voices_elevenlabs.py record` (the `/v1/text-to-speech/<voice>/with-timestamps` endpoint;
+its character times give the per-word `timings.json`). Voices and settings: `data/voices-elevenlabs.json`.
+35 clips `<node-id>.ogg` (every dialogue line of the five people) + one `timings.json` per person;
+mono OGG Vorbis, 22.05 kHz, 64 kbps, −17.9 … −18.9 LUFS, true peak ≤ −1.5 dBFS. Respellings for the
+voice only (on-screen text unchanged): Nevius → "Neevius" (NEE-vee-us), Pickell → "Pickle",
+Sutphin → "Sutfin", Fulper → "Fullper", '98 / '95 → "ninety-eight" / "ninety-five".
 
-| File | Source | URL | Licence | Used for |
-|------|--------|-----|---------|----------|
-| `<node-id>.ogg` × 11, `timings.json` | **Kokoro-82M** v1.0 model weights and voice pack **`am_michael`** (hexgrad), downloaded automatically from Hugging Face by the `kokoro` package | https://huggingface.co/hexgrad/Kokoro-82M | **Apache-2.0** (no attribution required) | Mr. Pickell's spoken lines |
-| (tool, not shipped) | `kokoro` 0.9.4 + `misaki` 0.9.4 (hexgrad's TTS runtime and English G2P) from PyPI, in a throwaway virtual environment | https://github.com/hexgrad/kokoro , https://github.com/hexgrad/misaki | **Apache-2.0** | generating the clips |
-| (tool, not shipped) | spaCy 3.8 English model **`en_core_web_sm`** 3.8.0 (Explosion), used by misaki to split and tag the text | https://github.com/explosion/spacy-models/releases/tag/en_core_web_sm-3.8.0 | **MIT** | generating the clips |
-| (tool, not shipped) | espeak-ng via `espeakng-loader` 0.2.4, misaki's fallback for words not in its dictionary | https://github.com/espeak-ng/espeak-ng | **GPL-3.0** (applies to the program; the audio is not covered) | generating the clips |
+| Person | Voice | ElevenLabs voice id | Clips |
+|--------|-------|---------------------|-------|
+| Mr. Pickell | "Chris" (ElevenLabs premade voice) | `iP95p4xoKVk53GoZ742B` | 11 |
+| Mr. Rittenhouse | "Flemington - Rittenhouse" (Voice Design, sample rittenhouse-2) | `kJrC6Ce1DKYE05OMxjVh` | 7 |
+| the shopper | "Flemington - Shopper" (Voice Design, sample shopper-1) | `VXETo4fZIm6fD5khZeUn` | 5 |
+| the grocer's boy | "Flemington - Grocer-Boy" (Voice Design, sample grocer-boy-2) | `PsaR0UfekCqtNkkrOkyu` | 5 |
+| Mr. Williamson | "Flemington - Williamson" (Voice Design, sample williamson-2) | `Ggv7JcNthHGF8NGKVaK1` | 7 |
 
-**Previous voice (2026-11-04 to 2026-11-10, replaced; files only in git history):** Piper TTS,
-made by `tools/make_voice_pickell.py` (kept in the repo).
+Licence: ElevenLabs Terms of Service, paid plan: the output may be used commercially; no credit
+line is required (the scene credits ElevenLabs in `#credits` anyway). The designed voices were
+made from text descriptions only (no one's recording). The API key is never stored in this repo.
 
-**Attribution for the previous Piper voice (CC BY 4.0; shown in `index.html` `#credits`):**
-*"Mr. Pickell's voice: synthetic speech made with Piper TTS, voice model en_US-libritts-high
-(speaker 595), trained on the LibriTTS corpus by H. Zen, V. Dang, R. Clark, Y. Zhang, R. J. Weiss,
-Y. Jia, Z. Chen and Y. Wu (2019), CC BY 4.0, http://www.openslr.org/60/. Changes: new text."*
-
-| File | Source | URL | Licence | Used for |
-|------|--------|-----|---------|----------|
-| `<node-id>.ogg` × 11, `timings.json` | Piper voice model **`en_US-libritts-high`**, speaker index **595** (= LibriTTS reader 7241), from the official `rhasspy/piper-voices` repo; model card: dataset LibriTTS train-clean-360, "trained from scratch" | https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/libritts/high | Dataset **CC BY 4.0** (http://www.openslr.org/60/; LibriTTS is cut from LibriVox public-domain audiobook readings). Model repo: MIT | Mr. Pickell's spoken lines |
-| (tool, not shipped) | **Piper TTS** `piper-tts` 1.8.0 from PyPI (Open Home Foundation, https://github.com/OHF-Voice/piper1-gpl), installed only in a throwaway virtual environment | https://pypi.org/project/piper-tts/ | **GPL-3.0-or-later** (applies to the program; the audio it outputs is not covered by the GPL) | generating the clips |
-
-Why this model: the owner asked for a clearly permissive licence. `en_US-libritts_r-medium`
-(CC BY 4.0 data) was not used because its model card says it was fine-tuned from the `lessac`
-voice, whose Blizzard 2013 dataset licence is restrictive; `libritts-high` was trained from
-scratch on LibriTTS only. Rejected: `ryan` and `hfc_male` (CC BY-NC-SA data), `arctic` (no clear
-licence). Public-domain alternatives if ever needed: `en_US-norman-medium` (LibriVox, trained from
-scratch).
-
-### Voice of Mr. Rittenhouse (`assets/audio/voices/rittenhouse/`)
-
-Kokoro-82M, voice **`am_onyx`** (2026-11-12, chosen by the scene-integrator by pitch measurement:
-the lowest, steadiest male voice already cached, for an older, measured man; owner to judge by ear).
-Synthetic speech, made offline by `tools/make_voice_rittenhouse.py` (5 clips `<node-id>.ogg` = his
-5 dialogue lines, plus `timings.json`), speed 0.85. Same format and loudness as Mr. Pickell's clips:
-mono OGG Vorbis, 22.05 kHz, 64 kbps, about −18 to −19 LUFS (true peak ≤ −2 dBFS). Neither the model
-nor the TTS program is stored in the repo.
-
-| File | Source | URL | Licence | Used for |
-|------|--------|-----|---------|----------|
-| `<node-id>.ogg` × 5, `timings.json` | **Kokoro-82M** v1.0 model weights and voice pack **`am_onyx`** (hexgrad), from the Hugging Face cache (downloaded earlier by the `kokoro` package) | https://huggingface.co/hexgrad/Kokoro-82M | **Apache-2.0** (no attribution required; credited in `#credits` anyway) | Mr. Rittenhouse's spoken lines |
-| (tool, not shipped) | `kokoro` 0.9.4, `misaki` 0.9.4, spaCy `en_core_web_sm` 3.8.0 (re-installed automatically by misaki on this run), espeak-ng: the same tools as Mr. Pickell's voice above | see Mr. Pickell's table | Apache-2.0 / MIT / GPL-3.0 (program only) | generating the clips |
-
-### Voice of the woman shopping (`assets/audio/voices/shopper/`)
-
-Kokoro-82M, voice **`af_heart`** (2026-11-12, chosen by the scene-integrator by measurement among the 11
-American female voices, `tools/make_voice_shopper.py --audition`: mid pitch for an adult woman
-(median ≈ 203 Hz), a moderate, even 7.7-semitone range and an unhurried 2.65 words/s, and the
-top-graded voice of the pack; owner to judge by ear). The 11 `af_*` voice files (≈ 0.5 MB each) were
-downloaded on 2026-11-12 with the owner's OK into the user's Hugging Face cache (not the repo).
-4 clips `<node-id>.ogg` (her 4 lines) + `timings.json`, speed 0.92; same format and loudness as the
-other voices: mono OGG Vorbis, 22.05 kHz, 64 kbps, −18.0 … −18.1 LUFS, true peak ≤ −2.3 dBFS.
-
-| File | Source | URL | Licence | Used for |
-|------|--------|-----|---------|----------|
-| `<node-id>.ogg` × 4, `timings.json` | **Kokoro-82M** v1.0 model weights and voice pack **`af_heart`** (hexgrad), voice files `voices/af_*.pt` downloaded by the `kokoro` package | https://huggingface.co/hexgrad/Kokoro-82M | **Apache-2.0** (credited in `#credits`) | the shopper's spoken lines |
-| (tool, not shipped) | `kokoro` 0.9.4, `misaki` 0.9.4, spaCy `en_core_web_sm`, espeak-ng: the same tools as above | see Mr. Pickell's table | Apache-2.0 / MIT / GPL-3.0 (program only) | generating the clips |
-
-### Voice of the grocer's boy (`assets/audio/voices/grocer-boy/`)
-
-Kokoro-82M, voice **`am_fenrir`** (2026-11-12, chosen by the scene-integrator by measurement among the
-male voices already on this PC, `tools/make_voice_grocer_boy.py --audition`: the highest and liveliest
-(median ≈ 129 Hz, 13-semitone range, against am_michael ≈ 117 Hz / 8.6 st and am_onyx ≈ 85 Hz / 4 st),
-so he sounds young and distinct from Mr. Pickell and Mr. Rittenhouse; owner to judge by ear). No new
-download (voice file already in the Hugging Face cache; generated offline). 4 clips `<node-id>.ogg`
-(his 4 lines) + `timings.json`, speed 1.0; mono OGG Vorbis, 22.05 kHz, 64 kbps, −17.9 … −18.3 LUFS,
-true peak ≤ −1.9 dBFS.
-
-| File | Source | URL | Licence | Used for |
-|------|--------|-----|---------|----------|
-| `<node-id>.ogg` × 4, `timings.json` | **Kokoro-82M** v1.0 model weights and voice pack **`am_fenrir`** (hexgrad), from the Hugging Face cache | https://huggingface.co/hexgrad/Kokoro-82M | **Apache-2.0** (credited in `#credits`) | the grocer's boy's spoken lines |
-| (tool, not shipped) | the same tools as above | see Mr. Pickell's table | Apache-2.0 / MIT / GPL-3.0 (program only) | generating the clips |
-
-### Voice of Mr. Williamson (`assets/audio/voices/williamson/`)
-
-Kokoro-82M, voice **`am_puck`** (2026-11-12, chosen by the scene-integrator by measurement among the
-American and British male voices, `tools/make_voice_williamson.py --audition`: a mid-low, even voice
-(median ≈ 108 Hz, 7.1-semitone range) between am_onyx (Rittenhouse, ≈ 85 Hz / 3.8 st) and am_michael
-(Pickell, ≈ 115 Hz / 8.2 st), well below am_fenrir (grocer's boy, ≈ 132 Hz), and the best-graded of the
-remaining American male voices; slowed to speed 0.80 for a calm older man; owner to judge by ear).
-The 10 candidate voice files `voices/am_adam, am_echo, am_eric, am_liam, am_puck, am_santa, bm_daniel,
-bm_fable, bm_george, bm_lewis.pt` (≈ 0.5 MB each) were downloaded on 2026-11-12 with the owner's OK into
-the user's Hugging Face cache (not the repo). 5 clips `<node-id>.ogg` (his 5 lines) + `timings.json`;
-mono OGG Vorbis, 22.05 kHz, 64 kbps, −18.0 … −18.4 LUFS, true peak ≤ −2.1 dBFS.
-
-| File | Source | URL | Licence | Used for |
-|------|--------|-----|---------|----------|
-| `<node-id>.ogg` × 5, `timings.json` | **Kokoro-82M** v1.0 model weights and voice pack **`am_puck`** (hexgrad), voice files downloaded by the `kokoro` package | https://huggingface.co/hexgrad/Kokoro-82M | **Apache-2.0** (credited in `#credits`) | Mr. Williamson's spoken lines |
-| (tool, not shipped) | the same tools as above | see Mr. Pickell's table | Apache-2.0 / MIT / GPL-3.0 (program only) | generating the clips |
+**Previous voices (2026-11-04 to 2026-11-16, replaced; clips only in git history):** Kokoro-82M
+(hexgrad, Apache-2.0, https://huggingface.co/hexgrad/Kokoro-82M), voices `am_michael` (Pickell),
+`am_onyx` (Rittenhouse), `af_heart` (shopper), `am_fenrir` (grocer's boy), `am_puck` (Williamson),
+made offline by `tools/make_voice_pickell_kokoro.py`, `make_voice_rittenhouse.py`,
+`make_voice_shopper.py`, `make_voice_grocer_boy.py`, `make_voice_williamson.py` (kept in the repo);
+before 2026-11-10 Mr. Pickell used Piper TTS `en_US-libritts-high` speaker 595 (LibriTTS data,
+CC BY 4.0, http://www.openslr.org/60/; `tools/make_voice_pickell.py`).
 
 ## Code libraries (loaded from CDNs, not stored in the repo)
 

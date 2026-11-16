@@ -1,0 +1,43 @@
+{
+  "note": "ElevenLabs voices of the five townsfolk (tools/make_voices_elevenlabs.py record). Paid Starter plan: commercial use allowed, no attribution required.",
+  "model": "eleven_multilingual_v2",
+  "settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": true
+  },
+  "seed": 1920,
+  "respell": {
+    "Nevius": "Neevius",
+    "Nevius's": "Neevius's",
+    "Pickell": "Pickle",
+    "Sutphin": "Sutfin",
+    "Fulper": "Fullper",
+    "Fulper's": "Fullper's",
+    "'98": "ninety-eight",
+    "'95": "ninety-five"
+  },
+  "characters": {
+    "pickell": {
+      "voice_id": "iP95p4xoKVk53GoZ742B",
+      "name": "Chris (ElevenLabs premade)"
+    },
+    "rittenhouse": {
+      "voice_id": "kJrC6Ce1DKYE05OMxjVh",
+      "name": "Flemington - Rittenhouse (designed, sample rittenhouse-2)"
+    },
+    "shopper": {
+      "voice_id": "VXETo4fZIm6fD5khZeUn",
+      "name": "Flemington - Shopper (designed, sample shopper-1)"
+    },
+    "grocer-boy": {
+      "voice_id": "PsaR0UfekCqtNkkrOkyu",
+      "name": "Flemington - Grocer-Boy (designed, sample grocer-boy-2)"
+    },
+    "williamson": {
+      "voice_id": "Ggv7JcNthHGF8NGKVaK1",
+      "name": "Flemington - Williamson (designed, sample williamson-2)"
+    }
+  }
+}

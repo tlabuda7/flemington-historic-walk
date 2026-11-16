@@ -22,7 +22,8 @@
  * text appears word by word in step with `words[].start`, and the replies show when he has
  * finished. 1-3 / Space / Enter / a click / the right trigger during a line = show it all now
  * (the voice keeps going); picking a reply starts the next line. If a clip is missing or the
- * sound has not started yet, the line simply appears in full, as before.
+ * sound has not started yet, the line simply appears in full, as before. `voiceVersion: 2`
+ * adds ?v=2 to the voice URLs (bump it after re-recording; the dialogue URL can carry its own ?v=).
  *
  * Far away (npc `hideBeyond`, default 60 m) a person and their shadow are not drawn, to save
  * triangles in the long views; never while talking.
@@ -89,6 +90,9 @@ AFRAME.registerComponent('npc', {
     voice:       { default: '' },   // folder with <node-id>.ogg + timings.json ('' = text only)
     voiceHeight: { default: 1.65 }, // mouth height above the feet (m)
     voiceGain:   { default: 1.3 },
+    // Appended as ?v=<version> to timings.json and every clip URL: change it when the clips
+    // are re-recorded, so browsers (the Quest) don't play the old cached ones. '' = none.
+    voiceVersion: { default: '' },
     // Start the first Idle loop at a random point, so two people with the same Idle
     // clip don't breathe and glance in step.
     randomIdleStart: { default: false },
@@ -121,7 +125,7 @@ AFRAME.registerComponent('npc', {
     this.idleOffsetDone = !this.data.randomIdleStart;
 
     if (this.data.voice) {
-      fetch(this.data.voice + 'timings.json')
+      fetch(this.data.voice + 'timings.json' + this.voiceQuery())
         .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then((t) => { delete t._meta; this.timings = t; })
         .catch((e) => console.warn('npc: no voice timings, text only', e));
@@ -152,7 +156,8 @@ AFRAME.registerComponent('npc', {
 
   talkPanel() { return this.el.sceneEl.systems.dialogue; },
   ambience() { return this.el.sceneEl.components['street-ambience'] || null; },
-  clipUrl(nodeId) { return this.data.voice + nodeId + '.ogg'; },
+  voiceQuery() { return this.data.voiceVersion ? '?v=' + encodeURIComponent(this.data.voiceVersion) : ''; },
+  clipUrl(nodeId) { return this.data.voice + nodeId + '.ogg' + this.voiceQuery(); },
 
   // Once the mixer has started Idle: jump it to a random time within the clip.
   offsetIdle() {
