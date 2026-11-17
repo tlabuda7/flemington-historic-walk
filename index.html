@@ -12,13 +12,13 @@
   <script src="https://cdn.jsdelivr.net/npm/aframe-extras@7.7.0/dist/aframe-extras.loaders.min.js"></script>
   <!-- Our own code: shared components, the building kit, the modelled landmarks,
        the townspeople you can talk to, and the street sounds. -->
-  <script src="js/components.js?v=20261116b"></script>
-  <script src="js/ground.js?v=20261116b"></script>
-  <script src="js/kit.js?v=20261116b"></script>
-  <script src="js/landmarks.js?v=20261116b"></script>
-  <script src="js/people.js?v=20261116b"></script>
-  <script src="js/ambience.js?v=20261116b"></script>
-  <script src="js/minimap.js?v=20261116b"></script>
+  <script src="js/components.js?v=20261116c"></script>
+  <script src="js/ground.js?v=20261116c"></script>
+  <script src="js/kit.js?v=20261116c"></script>
+  <script src="js/landmarks.js?v=20261116c"></script>
+  <script src="js/people.js?v=20261116c"></script>
+  <script src="js/ambience.js?v=20261116c"></script>
+  <script src="js/minimap.js?v=20261116c"></script>
 
   <style>
     /* On-screen help for desktop. Not visible inside the headset. */
@@ -403,11 +403,16 @@
       glass-reflect></a-entity>
     <!-- Union Hotel: Blender model with Poly Haven textures and baked late-afternoon light.
          Built by tools/blender/union_hotel.py + union_hotel_bake.py.
-         The old code-built version is still available as kit-building="type: union-hotel". -->
+         The old code-built version is still available as kit-building="type: union-hotel".
+         Beyond 80 m the `lod` component swaps it for the low-poly far version (child entity,
+         1,126 tris, one baked atlas), built by tools/blender/union_hotel_far.py. -->
     <a-entity id="union-hotel" position="11.6 0.15 -30.75" rotation="0 -90 0"
       gltf-model="url(assets/models/union-hotel.glb)"
       baked-lighting="lightmap: assets/textures/union-hotel-lightmap.jpg; intensity: 1.214"
-      glass-reflect></a-entity>
+      glass-reflect lod="far: #union-hotel-far; distance: 80">
+      <a-entity id="union-hotel-far" gltf-model="url(assets/models/union-hotel-far.glb?v=1)"
+        baked-lighting="lightmap: assets/textures/union-hotel-far.jpg?v=1; intensity: 0.86"></a-entity>
+    </a-entity>
 
     <!-- ============================================================
          STREET TREES (tools/blender/street_tree.py → assets/models/street-tree.glb)

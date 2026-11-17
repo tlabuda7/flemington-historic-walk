@@ -275,6 +275,9 @@ boards), `polyhaven/sidewalk_concrete.jpg` (paving) (all listed above). Both fil
 
 `assets/textures/union-hotel-lightmap.jpg` is baked in Blender by
 `tools/blender/union_hotel_bake.py` (original work).
+Far version: `assets/models/union-hotel-far.glb` (low-poly shell) and its atlas `assets/textures/union-hotel-far.jpg`
+(colour and light baked from the near model, 1024²) are made by `tools/blender/union_hotel_far.py`
+(original work; no new downloads).
 `assets/textures/courthouse-lightmap.jpg` is baked in Blender by `tools/blender/courthouse_bake.py` (original work).
 `assets/textures/wurts-law-office-lightmap.jpg` is baked in Blender by `tools/blender/wurts_law_office_bake.py` (original work).
 `assets/textures/house-65-main-lightmap.jpg` is baked in Blender by `tools/blender/house_65_main_bake.py` (original work).
