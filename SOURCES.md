@@ -401,6 +401,19 @@ stockings are procedural.
 | `assets/models/npc-shopper.glb` | `tools/blender/npc_shopper.py` + `npc_shopper_bake.py` (original work on the CC0 UAL rig/clips, MakeHuman and Poly Haven sources above) | original work; sources CC0 |
 | `assets/textures/npc-shopper-atlas.jpg` (2048², also embedded in the GLB) | baked by `tools/blender/npc_shopper_bake.py` | original work; sources CC0 |
 
+Background extras, man kit (`extras-man.glb`, outfit `sweeper` = X1): no new downloads. Rig and the `Idle`
+clip from the Quaternius UAL Standard pack (CC0, above); `Sweep` keyed by script on the same rig. MakeHuman CC0
+items from the same system-asset pack: base mesh (male, age ≈ 0.5, 1.74 m) with the `game_engine` rig weights,
+skin `skins/young_caucasian_male` (`young_lightskinned_male_diffuse.png`), eye map `eyes/materials/brownlight_eye.png`, eyebrows
+`eyebrows/eyebrow001` (textures painted into the atlas). Cloth maps reused from `assets/textures/npc-pickell/`
+(Poly Haven CC0). Broom straw, wood and hair are procedural.
+
+| Output | Made by | Licence |
+|--------|---------|---------|
+| `assets/models/extras-man.glb` (no embedded texture) | `tools/blender/extras_kit.py` + `extras_kit_bake.py` (preview: `extras_kit_preview.py`; original work on the CC0 UAL rig/clips, MakeHuman and Poly Haven sources above) | original work; sources CC0 |
+| `assets/textures/extras-atlas.jpg` (2048², shared by every extra) | baked by `tools/blender/extras_kit_bake.py` | original work; sources CC0 |
+| `data/dialogue/sweeper.json` | X1's one line, written for this project | original work |
+
 A1, the grocer's boy (`npc-grocer-boy.glb`): no new downloads. MakeHuman CC0 items from the same
 system-asset pack: base mesh (male, age 0.36, height 0.627, weight 0.42, muscle 0.45, caucasian 1.0,
 a few head/nose/chin/cheek/mouth/ear targets) with the `game_engine` rig weights; skin
@@ -470,6 +483,7 @@ Sutphin → "Sutfin", Fulper → "Fullper", '98 / '95 → "ninety-eight" / "nine
 | the shopper | "Flemington - Shopper" (Voice Design, sample shopper-1) | `VXETo4fZIm6fD5khZeUn` | 5 |
 | the grocer's boy | "Flemington - Grocer-Boy" (Voice Design, sample grocer-boy-2) | `PsaR0UfekCqtNkkrOkyu` | 5 |
 | Mr. Williamson | "Flemington - Williamson" (Voice Design, sample williamson-2) | `Ggv7JcNthHGF8NGKVaK1` | 7 |
+| the store porter (extra X1, one bark, `assets/audio/voices/sweeper/bark.ogg`, recorded 2026-11-16 with `record --only sweeper`) | "Will" (ElevenLabs premade voice) | `bIHbv24MWmeRgasZH58o` | 1 |
 
 Licence: ElevenLabs Terms of Service, paid plan: the output may be used commercially; no credit
 line is required (the scene credits ElevenLabs in `#credits` anyway). The designed voices were

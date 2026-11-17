@@ -12,13 +12,13 @@
   <script src="https://cdn.jsdelivr.net/npm/aframe-extras@7.7.0/dist/aframe-extras.loaders.min.js"></script>
   <!-- Our own code: shared components, the building kit, the modelled landmarks,
        the townspeople you can talk to, and the street sounds. -->
-  <script src="js/components.js?v=20261116c"></script>
-  <script src="js/ground.js?v=20261116c"></script>
-  <script src="js/kit.js?v=20261116c"></script>
-  <script src="js/landmarks.js?v=20261116c"></script>
-  <script src="js/people.js?v=20261116c"></script>
-  <script src="js/ambience.js?v=20261116c"></script>
-  <script src="js/minimap.js?v=20261116c"></script>
+  <script src="js/components.js?v=20261116d"></script>
+  <script src="js/ground.js?v=20261116d"></script>
+  <script src="js/kit.js?v=20261116d"></script>
+  <script src="js/landmarks.js?v=20261116d"></script>
+  <script src="js/people.js?v=20261116d"></script>
+  <script src="js/ambience.js?v=20261116d"></script>
+  <script src="js/minimap.js?v=20261116d"></script>
 
   <style>
     /* On-screen help for desktop. Not visible inside the headset. */
@@ -62,7 +62,7 @@
     <b>Sound</b> starts with your first click or key press (or Enter VR); M mutes / unmutes.
   </div>
   <div id="credits">
-    Voices of Mr. Pickell, Mr. Rittenhouse, the shopper, the grocer's boy and Mr. Williamson: synthetic speech by
+    Voices of Mr. Pickell, Mr. Rittenhouse, the shopper, the grocer's boy, Mr. Williamson and the store porter: synthetic speech by
     <a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs</a> (paid plan, commercial use allowed).
   </div>
 
@@ -621,6 +621,19 @@
       animation-mixer="clip: Idle; crossFadeDuration: 0.4"
       npc="dialogue: data/dialogue/williamson.json?v=20261116a; voice: assets/audio/voices/williamson/; voiceVersion: 20261116a; radius: 2.5; closeRadius: 4; voiceHeight: 1.62; randomIdleStart: true"
       blob-shadow="width: 0.9; depth: 0.6; opacity: 0.6"></a-entity>
+
+    <!-- BACKGROUND EXTRAS (js/people.js `extra`; PLAN.md "Background extras"): silent people
+         doing one looping task. Each kit GLB (assets/models/extras-<kit>.glb) and the shared
+         atlas (assets/textures/extras-atlas.jpg) load once; every extra is a clone (1 draw call),
+         their blob shadows are one instanced mesh. Hidden beyond 40 m (back inside 40 m).
+         Built by tools/blender/extras_kit.py + extras_kit_bake.py (preview: extras_kit_preview.py). -->
+    <!-- X1, a store porter (about 20) sweeping the walk south of the Nevius door (entry
+         z -8.18 ... -6.58, 1.3 m north of him), facing the curb; crates G1 1.9 m SE, Pickell 3.3 m
+         NNE (outside his 2.5 m talk circle); 2 m of clear walk between him and the curb.
+         Within 2.5 m he says his one line (ElevenLabs "Will", tools/make_voices_elevenlabs.py
+         record --only sweeper; data/dialogue/sweeper.json). -->
+    <a-entity id="extra-x1" position="8.55 0.15 -5.3" rotation="0 -100 0"
+      extra="kit: man; outfit: sweeper; clip: Sweep; hideBeyond: 40; bark: Afternoon! Mind the dust.; barkVoice: assets/audio/voices/sweeper/bark.ogg?v=20261116a"></a-entity>
 
     <!-- ============================================================
          BEYOND THE STARTER BLOCK: simple placeholders.

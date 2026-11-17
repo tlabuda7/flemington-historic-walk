@@ -33,7 +33,8 @@ Usage (no third-party packages needed except for `stats`):
                                                              assets/audio/voices/<id>/<node>.ogg + timings.json
                                                              (mono Vorbis 64k, 22.05 kHz, -18 LUFS) and
                                                              data/voices-elevenlabs.json; cached, so a
-                                                             re-run bills only new or changed lines
+                                                             re-run bills only new or changed lines;
+                                                             --only sweeper[,id...] records just those ids
 """
 import base64
 import hashlib
@@ -298,6 +299,8 @@ LIVE_VOICES = {
     "shopper": {"voice_id": "VXETo4fZIm6fD5khZeUn", "name": "Flemington - Shopper (designed, sample shopper-1)"},
     "grocer-boy": {"voice_id": "PsaR0UfekCqtNkkrOkyu", "name": "Flemington - Grocer-Boy (designed, sample grocer-boy-2)"},
     "williamson": {"voice_id": "Ggv7JcNthHGF8NGKVaK1", "name": "Flemington - Williamson (designed, sample williamson-2)"},
+    # Background extras (one short "bark" each, data/dialogue/<id>.json with a single node "bark").
+    "sweeper": {"voice_id": "bIHbv24MWmeRgasZH58o", "name": "Will (ElevenLabs premade)"},   # X1, store porter ~20
 }
 LIVE_MODEL = "eleven_multilingual_v2"
 LIVE_SEED = 1920
@@ -329,9 +332,11 @@ def is_spoken(tok):
     return tok not in DASHES and any(c.isalnum() for c in tok)
 
 
-def live_jobs():
+def live_jobs(only=None):
     out = []
     for cid, v in LIVE_VOICES.items():
+        if only and cid not in only:
+            continue
         nodes = json.load(open(os.path.join(ROOT, "data", "dialogue", cid + ".json"), encoding="utf-8"))["nodes"]
         for nid, node in nodes.items():
             tokens = node["text"].split()
@@ -348,12 +353,13 @@ def live_jobs():
     return out
 
 
-def record(yes, ffmpeg):
-    """Every line of every person -> assets/audio/voices/<id>/<node>.ogg + timings.json (same format as before)."""
+def record(yes, ffmpeg, only=None):
+    """Every line of every person (or only the ids in `only`) -> assets/audio/voices/<id>/<node>.ogg
+    + timings.json (same format as before)."""
     import re
     import subprocess
     import numpy as np
-    js = live_jobs()
+    js = live_jobs(only)
     new = sum(len(j["text"]) for j in js if not cached(j["path"], j["body"]))
     print("%d lines, %d characters, not yet cached (billable): %d" % (len(js), sum(len(j["text"]) for j in js), new))
     if not yes:
@@ -454,7 +460,8 @@ def record(yes, ffmpeg):
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "plan"
     if cmd == "record":
-        record("--yes" in sys.argv, sys.argv[sys.argv.index("--ffmpeg") + 1] if "--ffmpeg" in sys.argv else "ffmpeg")
+        record("--yes" in sys.argv, sys.argv[sys.argv.index("--ffmpeg") + 1] if "--ffmpeg" in sys.argv else "ffmpeg",
+               sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None)
         sys.exit()
     if cmd == "account":
         account()

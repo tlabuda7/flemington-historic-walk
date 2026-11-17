@@ -1,0 +1,42 @@
+{
+ "bark": {
+  "duration_s": 1.653,
+  "words": [
+   {
+    "w": "Afternoon!",
+    "start": 0.1,
+    "end": 0.669
+   },
+   {
+    "w": "Mind",
+    "start": 0.773,
+    "end": 1.006
+   },
+   {
+    "w": "the",
+    "start": 1.04,
+    "end": 1.11
+   },
+   {
+    "w": "dust.",
+    "start": 1.145,
+    "end": 1.493
+   }
+  ]
+ },
+ "_meta": {
+  "engine": "ElevenLabs",
+  "model": "eleven_multilingual_v2",
+  "voice": "Will (ElevenLabs premade)",
+  "voice_id": "bIHbv24MWmeRgasZH58o",
+  "settings": {
+   "stability": 0.5,
+   "similarity_boost": 0.75,
+   "style": 0.0,
+   "use_speaker_boost": true
+  },
+  "seed": 1920,
+  "sample_rate": 22050,
+  "note": "words = on-screen tokens in order; times in seconds from clip start"
+ }
+}

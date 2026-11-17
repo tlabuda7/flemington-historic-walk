@@ -1,0 +1,9 @@
+{
+  "id": "sweeper",
+  "name": "Store porter (background extra X1)",
+  "note": "Background extra, not a townsperson: one bark, no panel (js/people.js `extra`). Spoken by tools/make_voices_elevenlabs.py record --only sweeper.",
+  "start": "bark",
+  "nodes": {
+    "bark": { "text": "Afternoon! Mind the dust.", "replies": [] }
+  }
+}

@@ -7,6 +7,8 @@
  *   dialogue     (system) The one shared speech panel, plus the controls that pick replies:
  *                  VR:      point the right controller's laser at a reply, pull the right trigger.
  *                  Desktop: click a reply with the mouse, or press 1, 2 or 3.
+ *   extra        A background person doing one looping task (shared body kit + atlas; see
+ *                "extras" near the end of this file).
  *
  * Usage (see index.html):
  *   <a-entity id="npc-pickell" position="9.5 0.15 -8.45" rotation="0 -60 0"
@@ -832,3 +834,383 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
+
+/* ------------------------------------------------------------------ */
+/* extras (system) + extra: silent background people                   */
+/* ------------------------------------------------------------------ */
+/*
+ * Background people doing one looping task (PLAN.md "Background extras"). Not `npc`s: no
+ * panel, no turning to face you. Cheap by design:
+ *   - each body kit GLB (assets/models/extras-<kit>.glb: one armature, one skinned mesh per
+ *     outfit, the kit's clips) is loaded ONCE; the shared atlas (assets/textures/extras-atlas.jpg)
+ *     is loaded ONCE into ONE material used by every extra (1 GPU texture however many);
+ *   - each extra is a clone (bones rebuilt, geometry + material shared) keeping only its outfit
+ *     mesh: 1 draw call each, one AnimationMixer each (random start time);
+ *   - all their blob shadows are ONE InstancedMesh (+1 draw call in total);
+ *   - hidden beyond `hideBeyond` (back inside it, gone past it + 10 %); hidden ones are not
+ *     animated; mixers run every frame within 15 m, every 2nd frame (summed dt) beyond.
+ *
+ *   <a-entity id="extra-x1" position="8.55 0.15 -5.3" rotation="0 -100 0"
+ *     extra="kit: man; outfit: sweeper; clip: Sweep; hideBeyond: 40;
+ *            bark: Afternoon! Mind the dust.; barkVoice: assets/audio/voices/sweeper/bark.ogg"></a-entity>
+ *
+ * Bark (optional): within `barkRadius` (2.5 m) he says his one line once (again only after you
+ * have walked `barkRearm` m away), never while a townsperson's panel is open: a positional voice
+ * clip through js/ambience.js (caption only if sound is off) plus a small caption above him
+ * for 3 s. Turn-taking pairs (later batches): clip + alt + turns (s) + phase (0|1).
+ * The bark text must not contain ';' (A-Frame's attribute separator).
+ */
+const EXTRAS = {
+  kitUrl: (kit) => 'assets/models/extras-' + kit + '.glb?v=1',
+  atlasUrl: 'assets/textures/extras-atlas.jpg?v=1',
+  maxShadows: 32,
+  fullRateWithin: 15        // m: mixers every frame inside this, every 2nd frame beyond
+};
+
+// Port of three.js SkeletonUtils.clone (examples/jsm/utils/SkeletonUtils.js, MIT): a deep copy
+// of a skinned hierarchy whose meshes point at the CLONED bones. Geometry and material shared.
+function cloneSkinned(source) {
+  const sourceLookup = new Map();
+  const cloneLookup = new Map();
+  const copy = source.clone();
+  (function walk(a, b) {
+    sourceLookup.set(b, a);
+    cloneLookup.set(a, b);
+    for (let i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i]);
+  })(source, copy);
+  copy.traverse((node) => {
+    if (!node.isSkinnedMesh) return;
+    const src = sourceLookup.get(node);
+    node.skeleton = src.skeleton.clone();
+    node.bindMatrix.copy(src.bindMatrix);
+    node.skeleton.bones = src.skeleton.bones.map((bone) => cloneLookup.get(bone));
+    node.bind(node.skeleton, node.bindMatrix);
+  });
+  return copy;
+}
+
+AFRAME.registerSystem('extras', {
+  init() {
+    this.kits = {};          // kit -> Promise<gltf>
+    this.members = [];       // extra components
+    this.frame = 0;
+    this.material = null;
+    this.shadowDirty = true;
+    this.tmpM = new THREE.Matrix4();
+    this.tmpP = new THREE.Vector3();
+    this.tmpQ = new THREE.Quaternion();
+    this.tmpS = new THREE.Vector3();
+  },
+
+  // The one material: atlas colour (with baked AO), lit by the scene lights like the townsfolk.
+  getMaterial() {
+    if (this.material) return this.material;
+    const tex = new THREE.TextureLoader().load(EXTRAS.atlasUrl, undefined, undefined,
+      (e) => console.error('extras: could not load the atlas', e));
+    tex.flipY = false;                       // glTF UV convention
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    this.material = new THREE.MeshStandardMaterial({
+      name: 'extras', map: tex, metalness: 0, roughness: 0.8, side: THREE.DoubleSide
+    });
+    return this.material;
+  },
+
+  loadKit(kit) {
+    if (!this.kits[kit]) {
+      this.kits[kit] = new Promise((resolve, reject) => {
+        new THREE.GLTFLoader().load(EXTRAS.kitUrl(kit), resolve, undefined, reject);
+      });
+      this.kits[kit].catch((e) => console.error('extras: could not load kit ' + kit, e));
+    }
+    return this.kits[kit];
+  },
+
+  add(c) { this.members.push(c); this.shadowDirty = true; },
+  remove(c) {
+    const i = this.members.indexOf(c);
+    if (i >= 0) this.members.splice(i, 1);
+    this.shadowDirty = true;
+  },
+
+  // One InstancedMesh of blob planes for every visible extra (+1 draw call in total).
+  shadows() {
+    if (this.shadowMesh) return this.shadowMesh;
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0x000000, alphaMap: getBlobTexture(), transparent: true, opacity: 0.6, depthWrite: false
+    });
+    this.shadowMesh = new THREE.InstancedMesh(geo, mat, EXTRAS.maxShadows);
+    this.shadowMesh.count = 0;
+    this.shadowMesh.renderOrder = 1;
+    this.shadowMesh.visible = false;
+    this.el.object3D.add(this.shadowMesh);
+    return this.shadowMesh;
+  },
+
+  updateShadows() {
+    const mesh = this.shadows();
+    let n = 0;
+    for (const c of this.members) {
+      if (!c.shown || !c.data.shadow || n >= EXTRAS.maxShadows) continue;
+      c.el.object3D.updateMatrixWorld();
+      c.el.object3D.matrixWorld.decompose(this.tmpP, this.tmpQ, this.tmpS);
+      this.tmpP.y += 0.002;
+      this.tmpS.set(c.data.shadowWidth, 1, c.data.shadowDepth);
+      mesh.setMatrixAt(n++, this.tmpM.compose(this.tmpP, this.tmpQ, this.tmpS));
+    }
+    mesh.count = n;
+    mesh.visible = n > 0;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (n) mesh.computeBoundingSphere();
+    this.shadowDirty = false;
+  },
+
+  tick(time, delta) {
+    if (!this.members.length || !this.el.camera) return;
+    this.frame++;
+    const dt = Math.min(delta, 100) / 1000;
+    for (const c of this.members) c.step(time, dt, this.frame);
+    if (this.shadowDirty) this.updateShadows();
+  }
+});
+
+AFRAME.registerComponent('extra', {
+  schema: {
+    kit:         { default: 'man' },      // assets/models/extras-<kit>.glb
+    outfit:      { default: '' },         // name of the skinned mesh to keep
+    clip:        { default: 'Idle' },
+    alt:         { default: '' },         // second clip for turn-taking ('' = none)
+    turns:       { default: 6 },          // seconds per turn (clip, alt, clip, ...)
+    phase:       { default: 0 },          // 1 = start with alt (the partner of a pair)
+    crossFade:   { default: 0.4 },
+    hideBeyond:  { default: 40 },
+    shadow:      { default: true },
+    shadowWidth: { default: 0.9 },
+    shadowDepth: { default: 0.6 },
+    cullRadius:  { default: 1.6 },        // m, bounding sphere around (0, 0.9, 0) for every pose
+    bark:        { default: '' },         // the one short line ('' = silent)
+    barkVoice:   { default: '' },         // clip URL ('' = caption only)
+    barkRadius:  { default: 2.5 },
+    barkRearm:   { default: 8 },
+    voiceHeight: { default: 1.62 },
+    voiceGain:   { default: 1.3 }
+  },
+
+  init() {
+    this.sys = this.el.sceneEl.systems.extras;
+    this.model = null;
+    this.mixer = null;
+    this.shown = false;
+    this.ready = false;
+    this.acc = 0;               // summed dt for the half-rate mixer updates
+    this.lastHideCheck = -1e9;
+    this.dist = Infinity;
+    this.barkArmed = true;
+    this.captionUntil = 0;
+    this.headPos = new THREE.Vector3();
+    this.myPos = new THREE.Vector3();
+    this.tmpC = new THREE.Vector3();
+    const material = this.sys.getMaterial();
+    this.sys.loadKit(this.data.kit).then((gltf) => {
+      if (!this.el.parentNode) return;    // removed meanwhile
+      this.build(gltf, material);
+    }, () => {});
+  },
+
+  build(gltf, material) {
+    const d = this.data;
+    const root = cloneSkinned(gltf.scene);
+    let keep = null;
+    const drop = [];
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      if (o.name === d.outfit && !keep) keep = o;
+      else drop.push(o);
+    });
+    if (!keep) { console.error('extra: no outfit "' + d.outfit + '" in kit ' + d.kit); return; }
+    drop.forEach((o) => o.parent.remove(o));
+    keep.material = material;
+    // By hand (spec): the rest pose (e.g. the broom behind him) is not where he is drawn.
+    // The spec's 1.3 m was too small for X1: his broom head reaches 1.46 m from (0, 0.9, 0).
+    keep.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), d.cullRadius);
+    this.mesh = keep;
+    this.model = root;
+    root.visible = false;
+    this.el.setObject3D('mesh', root);
+
+    this.mixer = new THREE.AnimationMixer(root);
+    this.actions = {};
+    [d.clip].concat(d.alt ? [d.alt] : []).forEach((name) => {
+      const clip = THREE.AnimationClip.findByName(gltf.animations, name);
+      if (!clip) { console.warn('extra: no clip ' + name + ' in kit ' + d.kit); return; }
+      this.actions[name] = this.mixer.clipAction(clip);
+    });
+    const first = d.alt && d.phase ? d.alt : d.clip;
+    const a = this.actions[first];
+    if (a) {
+      a.play();
+      a.time = Math.random() * a.getClip().duration;  // never two in step
+    }
+    this.current = first;
+    this.turnLeft = d.alt ? d.turns : Infinity;
+    this.mixer.update(0);
+    this.ready = true;
+    this.sys.add(this);
+  },
+
+  remove() {
+    this.sys.remove(this);
+    if (this.mixer) this.mixer.stopAllAction();
+    if (this.model) this.el.removeObject3D('mesh');
+    if (this.caption) {
+      this.el.object3D.remove(this.caption);
+      this.caption.material.map.dispose();
+      this.caption.material.dispose();
+      this.caption.geometry.dispose();
+    }
+    if (this.voice && this.voice.isPlaying) this.voice.stop();
+  },
+
+  // Called by the extras system every frame.
+  step(time, dt, frame) {
+    if (!this.ready) return;
+    this.el.sceneEl.camera.getWorldPosition(this.headPos);
+    this.el.object3D.getWorldPosition(this.myPos);
+    this.dist = Math.hypot(this.headPos.x - this.myPos.x, this.headPos.z - this.myPos.z);
+
+    // Distance hiding, four times a second (hysteresis: back at D, gone past D + 10 %).
+    if (time - this.lastHideCheck > 250) {
+      this.lastHideCheck = time;
+      const far = this.data.hideBeyond;
+      const limit = this.shown ? far + Math.max(3, 0.1 * far) : far;
+      const vis = !(far > 0) || this.dist <= limit;
+      if (vis !== this.shown) {
+        this.shown = vis;
+        this.model.visible = vis;
+        this.acc = 0;
+        this.sys.shadowDirty = true;
+        if (!vis) this.hideCaption();
+      }
+    }
+    if (!this.shown) return;           // hidden: no mixer time
+
+    // Turn-taking (pairs): swap clip and alt every `turns` seconds with a crossfade.
+    if (this.turnLeft !== Infinity) {
+      this.turnLeft -= dt;
+      if (this.turnLeft <= 0) {
+        this.turnLeft += this.data.turns;
+        const next = this.current === this.data.clip ? this.data.alt : this.data.clip;
+        const from = this.actions[this.current], to = this.actions[next];
+        if (from && to) { to.reset().play(); from.crossFadeTo(to, this.data.crossFade, false); }
+        this.current = next;
+      }
+    }
+
+    // Animation: every frame close by, every 2nd frame further out (time summed, no slow-down).
+    this.acc += dt;
+    if (this.dist <= EXTRAS.fullRateWithin || (frame & 1) === 0) {
+      this.mixer.update(this.acc);
+      this.acc = 0;
+    }
+
+    if (this.data.bark) this.updateBark(time);
+  },
+
+  /* ---- the one line ---- */
+
+  ambience() { return this.el.sceneEl.components['street-ambience'] || null; },
+
+  updateBark(time) {
+    const d = this.data;
+    const amb = this.ambience();
+    // Warm the clip: download within 25 m, decode once sound is on.
+    if (d.barkVoice && amb && this.dist <= 25) {
+      if (!this.prefetched) { this.prefetched = true; amb.prefetch(d.barkVoice); }
+      if (!this.predecoded && amb.audioReady()) {
+        this.predecoded = true;
+        amb.getBuffer(d.barkVoice).catch((e) => console.warn('extra: could not load ' + d.barkVoice, e));
+      }
+    }
+    if (this.dist > d.barkRearm) this.barkArmed = true;
+    const panel = this.el.sceneEl.systems.dialogue;
+    const busy = !!(panel && panel.active);
+    if (this.barkArmed && this.dist <= d.barkRadius && !busy) {
+      this.barkArmed = false;
+      this.sayBark(amb);
+    }
+    if (this.captionUntil) {
+      if (time > this.captionUntil || busy) this.hideCaption();
+      else this.faceCaption();
+    }
+  },
+
+  sayBark(amb) {
+    const d = this.data;
+    this.showCaption();
+    if (!d.barkVoice || !amb || !amb.audioReady()) return;
+    amb.getBuffer(d.barkVoice).then((buf) => {
+      if (!this.captionUntil) return;           // walked off / hidden meanwhile
+      if (!this.voice) {
+        this.voice = amb.makeVoice(this.el.object3D);
+        this.voice.position.set(0, d.voiceHeight, 0);
+        // Same fall-off as the townsfolk: full at 1.5 m, about -6 dB at 2.5 m.
+        this.voice.setDistanceModel('inverse');
+        this.voice.setRefDistance(1.5);
+        this.voice.setRolloffFactor(1.6);
+        this.voice.setMaxDistance(40);
+      }
+      const v = this.voice;
+      if (v.isPlaying) v.stop();
+      v.setBuffer(buf);
+      v.setLoop(false);
+      v.gain.gain.cancelScheduledValues(amb.ctx.currentTime);
+      v.gain.gain.setValueAtTime(d.voiceGain, amb.ctx.currentTime);
+      v.play();
+      amb.snapPanner(v);
+    }, (e) => console.warn('extra: could not play ' + d.barkVoice + ', caption only', e));
+  },
+
+  // A small paper caption above his head for 3 s (+1 draw call while shown).
+  showCaption() {
+    if (!this.caption) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 96;
+      const ctx = c.getContext('2d');
+      ctx.font = `italic 40px ${PANEL.font}`;
+      const tw = Math.min(500, ctx.measureText(this.data.bark).width + 44);
+      ctx.fillStyle = PANEL.paper;
+      roundRect(ctx, (512 - tw) / 2, 8, tw, 80, 18);
+      ctx.fill();
+      ctx.fillStyle = PANEL.ink;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(this.data.bark, 256, 50, 470);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      this.caption = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.8, 0.15),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+      );
+      this.caption.position.set(0, 2.05, 0);
+      this.caption.renderOrder = 2;
+      this.el.object3D.add(this.caption);
+    }
+    this.caption.visible = true;
+    this.captionUntil = this.el.sceneEl.time + 3000;
+    this.faceCaption();
+  },
+
+  hideCaption() {
+    this.captionUntil = 0;
+    if (this.caption) this.caption.visible = false;
+  },
+
+  // Turn the caption (yaw only) toward the visitor.
+  faceCaption() {
+    const p = this.caption.getWorldPosition(this.tmpC);
+    const yaw = Math.atan2(this.headPos.x - p.x, this.headPos.z - p.z);
+    this.caption.rotation.y = yaw - this.el.object3D.rotation.y;
+  }
+});

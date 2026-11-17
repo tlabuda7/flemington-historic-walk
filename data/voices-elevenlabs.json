@@ -38,6 +38,10 @@
     "williamson": {
       "voice_id": "Ggv7JcNthHGF8NGKVaK1",
       "name": "Flemington - Williamson (designed, sample williamson-2)"
+    },
+    "sweeper": {
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "name": "Will (ElevenLabs premade)"
     }
   }
 }
