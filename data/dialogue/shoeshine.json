@@ -1,0 +1,9 @@
+{
+  "id": "shoeshine",
+  "name": "Shoeshine boy waiting for a customer (background extra X8)",
+  "note": "Background extra, not a townsperson: one bark, no panel (js/people.js `extra`). Spoken by tools/make_voices_elevenlabs.py record --only shoeshine.",
+  "start": "bark",
+  "nodes": {
+    "bark": { "text": "Shine, mister?", "replies": [] }
+  }
+}

@@ -1,0 +1,32 @@
+{
+ "bark": {
+  "duration_s": 0.852,
+  "words": [
+   {
+    "w": "Shine,",
+    "start": 0.054,
+    "end": 0.379
+   },
+   {
+    "w": "mister?",
+    "start": 0.426,
+    "end": 0.727
+   }
+  ]
+ },
+ "_meta": {
+  "engine": "ElevenLabs",
+  "model": "eleven_multilingual_v2",
+  "voice": "Liam (ElevenLabs premade)",
+  "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+  "settings": {
+   "stability": 0.5,
+   "similarity_boost": 0.75,
+   "style": 0.0,
+   "use_speaker_boost": true
+  },
+  "seed": 1920,
+  "sample_rate": 22050,
+  "note": "words = on-screen tokens in order; times in seconds from clip start"
+ }
+}

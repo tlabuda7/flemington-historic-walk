@@ -46,6 +46,10 @@
     "motorist": {
       "voice_id": "cjVigY5qzO86Huf0OWal",
       "name": "Eric (ElevenLabs premade)"
+    },
+    "shoeshine": {
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "name": "Liam (ElevenLabs premade)"
     }
   }
 }

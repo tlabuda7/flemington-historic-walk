@@ -433,6 +433,19 @@ female base body made as for the shopper (`npc-shopper.glb`), skin `skins/young_
 | `assets/models/extras-woman.glb` (no embedded texture) | `tools/blender/extras_kit_woman.py` + `extras_kit_woman_bake.py` (preview: `extras_kit_woman_preview.py`; original work on the CC0 UAL rig/clips, MakeHuman and Poly Haven sources above) | original work; sources CC0 |
 | `assets/textures/extras-atlas.jpg` blocks skin_woman / basket / shirtwaist + the basket strip of props | baked by `tools/blender/extras_kit_woman_bake.py` | original work; sources CC0 |
 
+Background extras, boy kit (`extras-boy.glb`, outfits `knickers` = X5, `shoeshine` = X8; batch 4,
+2026-11-30): no new downloads. Rig and clips from the Quaternius UAL Standard pack (CC0, above: `Kneel` from
+`Fixing_Kneeling`, `Sit` from `Sitting_Idle_Loop`, `Idle` as the man kit). MakeHuman CC0 young male (the
+grocer's-boy settings) with skin `skins/young_caucasian_male` (`young_lightskinned_male_diffuse.png`) and
+eyebrows `eyebrows/eyebrow001` (painted into the atlas). Cloth maps reused from `assets/textures/npc-pickell/`
+(Poly Haven CC0). Shoeshine box, brush and rag are procedural.
+
+| Output | Made by | Licence |
+|--------|---------|---------|
+| `assets/models/extras-boy.glb` (no embedded texture) | `tools/blender/extras_kit_boy.py` + `extras_kit_boy_bake.py` (preview: `extras_kit_boy_preview.py`; original work on the CC0 UAL rig/clips, MakeHuman and Poly Haven sources above) | original work; sources CC0 |
+| `assets/textures/extras-atlas.jpg` blocks skin_boy / knickers / shoeshine / boyprops | baked by `tools/blender/extras_kit_boy_bake.py` | original work; sources CC0 |
+| `data/dialogue/shoeshine.json` | X8's one line, written for this project | original work |
+
 A1, the grocer's boy (`npc-grocer-boy.glb`): no new downloads. MakeHuman CC0 items from the same
 system-asset pack: base mesh (male, age 0.36, height 0.627, weight 0.42, muscle 0.45, caucasian 1.0,
 a few head/nose/chin/cheek/mouth/ear targets) with the `game_engine` rig weights; skin
@@ -504,6 +517,7 @@ Sutphin → "Sutfin", Fulper → "Fullper", '98 / '95 → "ninety-eight" / "nine
 | Mr. Williamson | "Flemington - Williamson" (Voice Design, sample williamson-2) | `Ggv7JcNthHGF8NGKVaK1` | 7 |
 | the store porter (extra X1, one bark, `assets/audio/voices/sweeper/bark.ogg`, recorded 2026-11-16 with `record --only sweeper`) | "Will" (ElevenLabs premade voice) | `bIHbv24MWmeRgasZH58o` | 1 |
 | the motorist (extra X9, one bark, `assets/audio/voices/motorist/bark.ogg`, recorded 2026-11-30 with `record --only motorist`) | "Eric" (ElevenLabs premade voice) | `cjVigY5qzO86Huf0OWal` | 1 |
+| the shoeshine boy (extra X8, one bark, `assets/audio/voices/shoeshine/bark.ogg`, recorded 2026-11-30 with `record --only shoeshine`) | "Liam" (ElevenLabs premade voice) | `TX3LPaxmHKxFdv7VOQHJ` | 1 |
 
 Licence: ElevenLabs Terms of Service, paid plan: the output may be used commercially; no credit
 line is required (the scene credits ElevenLabs in its About panel anyway). The designed voices were

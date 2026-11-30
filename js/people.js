@@ -865,9 +865,9 @@ function roundRect(ctx, x, y, w, h, r) {
  */
 const EXTRAS = {
   // Bump a kit's version when its GLB changes; ONE atlas URL for every kit (one GPU texture).
-  kitVersions: { man: 2, woman: 1 },
+  kitVersions: { man: 2, woman: 1, boy: 1 },
   kitUrl: (kit) => 'assets/models/extras-' + kit + '.glb?v=' + (EXTRAS.kitVersions[kit] || 1),
-  atlasUrl: 'assets/textures/extras-atlas.jpg?v=3',
+  atlasUrl: 'assets/textures/extras-atlas.jpg?v=4',
   maxShadows: 32,
   fullRateWithin: 15        // m: mixers every frame inside this, every 2nd frame beyond
 };
@@ -1000,6 +1000,7 @@ AFRAME.registerComponent('extra', {
     barkRadius:  { default: 2.5 },
     barkRearm:   { default: 8 },
     voiceHeight: { default: 1.62 },
+    captionHeight: { default: 2.05 },   // m above his feet (lower for a sitting boy)
     voiceGain:   { default: 1.3 }
   },
 
@@ -1205,7 +1206,7 @@ AFRAME.registerComponent('extra', {
         new THREE.PlaneGeometry(0.8, 0.15),
         new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
       );
-      this.caption.position.set(0, 2.05, 0);
+      this.caption.position.set(0, this.data.captionHeight, 0);
       this.caption.renderOrder = 2;
       this.el.object3D.add(this.caption);
     }

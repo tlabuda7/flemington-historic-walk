@@ -12,16 +12,16 @@
   <script src="https://cdn.jsdelivr.net/npm/aframe-extras@7.7.0/dist/aframe-extras.loaders.min.js"></script>
   <!-- Our own code: shared components, the building kit, the modelled landmarks,
        the townspeople you can talk to, and the street sounds. -->
-  <script src="js/components.js?v=20261130d"></script>
-  <script src="js/ground.js?v=20261130d"></script>
-  <script src="js/kit.js?v=20261130d"></script>
-  <script src="js/landmarks.js?v=20261130d"></script>
-  <script src="js/people.js?v=20261130d"></script>
-  <script src="js/ambience.js?v=20261130d"></script>
-  <script src="js/traffic.js?v=20261130d"></script>
-  <script src="js/minimap.js?v=20261130d"></script>
+  <script src="js/components.js?v=20261130e"></script>
+  <script src="js/ground.js?v=20261130e"></script>
+  <script src="js/kit.js?v=20261130e"></script>
+  <script src="js/landmarks.js?v=20261130e"></script>
+  <script src="js/people.js?v=20261130e"></script>
+  <script src="js/ambience.js?v=20261130e"></script>
+  <script src="js/traffic.js?v=20261130e"></script>
+  <script src="js/minimap.js?v=20261130e"></script>
   <!-- Start screen, help and About panel (page overlay; not shown inside VR). -->
-  <script src="js/ui.js?v=20261130d"></script>
+  <script src="js/ui.js?v=20261130e"></script>
 
   <style>
     /* ---- Page UI (js/ui.js): start screen, help, About. Not visible inside the headset. ---- */
@@ -796,6 +796,23 @@
       extra="kit: woman; outfit: basket; clip: IdleBasket; hideBeyond: 40"></a-entity>
     <a-entity id="extra-x7" position="7.85 0.15 -62.55" rotation="0 100 0"
       extra="kit: woman; outfit: shirtwaist; clip: Talk; alt: Idle; turns: 6; phase: 0; hideBeyond: 40"></a-entity>
+    <!-- X5 + X8, two boys. Boy kit (assets/models/extras-boy.glb, same shared atlas; built by
+         tools/blender/extras_kit_boy.py + extras_kit_boy_bake.py, preview extras_kit_boy_preview.py).
+         X5, a boy of about 12 (newsboy cap, knickerbockers), kneels at the 84 Main grocer's crates
+         goods-G3 sorting apples (Kneel), facing the crates: his hands work at the front of the low
+         crate (top 0.35 m; the second crate on it covers all but a 0.1 m strip, so his hands, which
+         dip to 0.21 m, would sink into it any closer). Shop door (z 12.4 ... 14.1) 1.4 m south of
+         him, 2.1 m of walk to the curb. Silent. -->
+    <a-entity id="extra-x5" position="9.11 0.15 10.73" rotation="0 90 0"
+      extra="kit: boy; outfit: knickers; clip: Kneel; hideBeyond: 40"></a-entity>
+    <!-- X8, a shoeshine boy of about 13 sitting on his box (part of his mesh) just south of the
+         44-46 Main "Shoe Shine & Fruits" door (door z -110.2 ... -109.3, 0.53 m north of him), at the
+         passage corner (the passage to the Rea Building stays open behind him), facing the street and
+         visitors from the south; 1.06 m of walk between him and the curb.
+         Within 2.5 m he says his one line (ElevenLabs premade "Liam", tools/make_voices_elevenlabs.py
+         record --only shoeshine; data/dialogue/shoeshine.json). -->
+    <a-entity id="extra-x8" position="7.9 0.15 -108.4" rotation="0 -60 0"
+      extra="kit: boy; outfit: shoeshine; clip: Sit; hideBeyond: 40; voiceHeight: 1.05; captionHeight: 1.55; bark: Shine, mister?; barkVoice: assets/audio/voices/shoeshine/bark.ogg?v=20261130a"></a-entity>
 
     <!-- ============================================================
          BEYOND THE STARTER BLOCK: simple placeholders.

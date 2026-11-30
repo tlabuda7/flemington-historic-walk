@@ -302,6 +302,7 @@ LIVE_VOICES = {
     # Background extras (one short "bark" each, data/dialogue/<id>.json with a single node "bark").
     "sweeper": {"voice_id": "bIHbv24MWmeRgasZH58o", "name": "Will (ElevenLabs premade)"},   # X1, store porter ~20
     "motorist": {"voice_id": "cjVigY5qzO86Huf0OWal", "name": "Eric (ElevenLabs premade)"},  # X9, motorist ~40
+    "shoeshine": {"voice_id": "TX3LPaxmHKxFdv7VOQHJ", "name": "Liam (ElevenLabs premade)"},  # X8, shoeshine boy ~13
 }
 LIVE_MODEL = "eleven_multilingual_v2"
 LIVE_SEED = 1920
