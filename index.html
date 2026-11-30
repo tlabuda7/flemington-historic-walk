@@ -12,16 +12,16 @@
   <script src="https://cdn.jsdelivr.net/npm/aframe-extras@7.7.0/dist/aframe-extras.loaders.min.js"></script>
   <!-- Our own code: shared components, the building kit, the modelled landmarks,
        the townspeople you can talk to, and the street sounds. -->
-  <script src="js/components.js?v=20261130e"></script>
-  <script src="js/ground.js?v=20261130e"></script>
-  <script src="js/kit.js?v=20261130e"></script>
-  <script src="js/landmarks.js?v=20261130e"></script>
-  <script src="js/people.js?v=20261130e"></script>
-  <script src="js/ambience.js?v=20261130e"></script>
-  <script src="js/traffic.js?v=20261130e"></script>
-  <script src="js/minimap.js?v=20261130e"></script>
+  <script src="js/components.js?v=20261130f"></script>
+  <script src="js/ground.js?v=20261130f"></script>
+  <script src="js/kit.js?v=20261130f"></script>
+  <script src="js/landmarks.js?v=20261130f"></script>
+  <script src="js/people.js?v=20261130f"></script>
+  <script src="js/ambience.js?v=20261130f"></script>
+  <script src="js/traffic.js?v=20261130f"></script>
+  <script src="js/minimap.js?v=20261130f"></script>
   <!-- Start screen, help and About panel (page overlay; not shown inside VR). -->
-  <script src="js/ui.js?v=20261130e"></script>
+  <script src="js/ui.js?v=20261130f"></script>
 
   <style>
     /* ---- Page UI (js/ui.js): start screen, help, About. Not visible inside the headset. ---- */
@@ -403,7 +403,8 @@
     </a-entity>
 
     <!-- Road, sidewalks, curbs, grass strips and lane mouths: `street-ground` (js/ground.js)
-         builds them from the 1921 Sanborn outlines as one mesh per texture (7 draw calls).
+         builds them from the 1921 Sanborn outlines as one mesh per texture (9 draw calls,
+         with the west lawn, grass strips and yards and the grass tufts).
          Road = oiled earth-and-stone with wheel tracks, crowned 10 cm; walks = concrete, or
          bluestone flags (east side north of the Rea Building; west side at 35-41 Main and the
          County Hotel), top at y 0.15; stone curbs (top 0.16) dropped at the lane mouths; a few
@@ -411,9 +412,10 @@
          -> assets/textures/ground/. -->
     <a-entity id="street-ground" street-ground></a-entity>
 
-    <!-- Lawns in front of the set-back buildings on the west side, with front paths. -->
-    <a-plane id="lawn-west" rotation="-90 0 0" position="-27.65 0.015 -38.7" width="34.7" height="77.4"
-      material="color: #6f8048; roughness: 1"></a-plane>
+    <!-- Lawns in front of the set-back buildings on the west side (County Offices, 65 Main,
+         Wurts office): now part of `street-ground` (its grass mesh, js/ground.js), with real
+         grass, dry patches, worn edges and grass tufts; it replaced the flat a-plane #lawn-west.
+         The front paths are below. -->
     <!-- (The courthouse has a paved forecourt instead: see #courthouse-grounds.) -->
     <!-- All front paths are one mesh (one draw call): "x z width depth" per path.
          County Offices: three 1.6 m walks from the sidewalk to its three stoops (they run

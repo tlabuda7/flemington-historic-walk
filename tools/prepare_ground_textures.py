@@ -17,7 +17,16 @@ Output (all used by the `street-ground` component in js/ground.js):
                              a vertex colour (one draw call for both).
     street_decals.png        512 px RGBA, four 256 px cells: horse droppings, flattened
                              droppings, paper scraps, a pair of turning wheel tracks.
+    grass_lawn.jpg           1024 px = 2.0 m. Mown late-summer town lawn (Poly Haven Leafy Grass,
+                             recoloured from its autumn browns to a muted olive green).
+    grass_worn.jpg           1024 px = 2.51 m. Dry, thin grass and bare earth (Poly Haven Grass
+                             Ground, a little darker): worn lawn edges, and blotches on the lawn.
+    grass_tuft.png           128 x 64 px RGBA: a clump of grass blades for the tuft cards.
+
+Only the grass maps (and the tuft):
+    python tools/prepare_ground_textures.py grass
 """
+import sys
 import math
 import random
 from pathlib import Path
@@ -270,7 +279,81 @@ def make_decals():
     sheet.save(OUT / "street_decals.png", optimize=True)
 
 
+# ---------------------------------------------------------------- grass
+def recolour(image, mean_rgb, keep_chroma=0.7):
+    """New mean colour per channel, keeping most of the image's own colour variation
+    (green blades stay greener than the dry bits); the rest is the plain tint()."""
+    stat = [sum(i * n for i, n in enumerate(ch.histogram())) / (image.width * image.height)
+            for ch in image.split()]
+    scaled = Image.merge("RGB", tuple(ch.point(lambda v, f=c / m: max(0, min(255, int(v * f))))
+                                      for ch, c, m in zip(image.split(), mean_rgb, stat)))
+    return Image.blend(tint(image, mean_rgb, 0.95), scaled, keep_chroma)
+
+
+def make_grass():
+    # Lawn: Leafy Grass is strewn with brown autumn leaves; scaling each channel to an olive
+    # mean turns the leaves into darker, warmer clover-like spots among green blades.
+    # Mean albedo #3E582D-ish: under the scene's warm sun and sky it renders a muted
+    # late-summer olive close to the baked backdrop grass (not the old yellow-green plane).
+    lawn = Image.open(TEX / "polyhaven" / "leafy_grass.jpg").convert("RGB")
+    lawn = recolour(lawn, (62, 88, 45), 0.72)
+    lawn.save(OUT / "grass_lawn.jpg", quality=80, optimize=True)
+
+    # Worn: Grass Ground, slightly darker and greyer: dry turf and trodden earth.
+    worn = Image.open(TEX / "polyhaven" / "grass_ground.jpg").convert("RGB")
+    worn = recolour(worn, (90, 84, 63), 0.75)
+    worn.save(OUT / "grass_worn.jpg", quality=80, optimize=True)
+
+
+def make_tuft():
+    """A clump of tall grass blades on a transparent ground, roots at the bottom edge."""
+    rnd = random.Random(1931)
+    W, H, SS = 128, 64, 4                      # drawn 4x larger, then scaled down (smooth)
+    rgb = Image.new("RGB", (W * SS, H * SS), (78, 92, 46))
+    a = Image.new("L", (W * SS, H * SS), 0)
+    dr, da = ImageDraw.Draw(rgb), ImageDraw.Draw(a)
+    blades = []
+    for _ in range(60):
+        x0 = rnd.gauss(W / 2, W * 0.17)
+        h = rnd.uniform(0.45, 0.97) * H
+        lean = rnd.uniform(-0.45, 0.45) * h + (x0 - W / 2) * 0.35
+        w0 = rnd.uniform(1.9, 3.0)
+        dry = rnd.random() < 0.15
+        blades.append((h, x0, lean, w0, dry))
+    blades.sort(key=lambda b: -b[0])           # tall ones behind
+    for h, x0, lean, w0, dry in blades:
+        base = (rnd.randint(40, 52), rnd.randint(58, 72), rnd.randint(24, 32))
+        tip = (rnd.randint(100, 116), rnd.randint(106, 120), rnd.randint(50, 60)) if dry else               (rnd.randint(66, 82), rnd.randint(96, 112), rnd.randint(38, 48))
+        n = 10
+        pts_l, pts_r = [], []
+        for k in range(n + 1):
+            t = k / n
+            x = x0 + lean * t * t
+            y = H - h * t
+            w = w0 * (1 - t) ** 0.8 + 0.15
+            pts_l.append(((x - w) * SS, y * SS))
+            pts_r.append(((x + w) * SS, y * SS))
+        poly = pts_l + pts_r[::-1]
+        da.polygon(poly, fill=255)
+        # colour bands from base to tip
+        for k in range(n):
+            t = (k + 0.5) / n
+            c = tuple(int(b + (u - b) * t) for b, u in zip(base, tip))
+            dr.polygon([pts_l[k], pts_l[k + 1], pts_r[k + 1], pts_r[k]], fill=c)
+    rgb = rgb.resize((W, H), Image.LANCZOS)
+    a = a.resize((W, H), Image.LANCZOS)
+    Image.merge("RGBA", (*rgb.split(), a)).save(OUT / "grass_tuft.png", optimize=True)
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["grass"]:
+        make_grass()
+        make_tuft()
+        for f in ("grass_lawn.jpg", "grass_worn.jpg", "grass_tuft.png"):
+            print(f, (OUT / f).stat().st_size // 1024, "KB")
+        sys.exit()
+    make_grass()
+    make_tuft()
     make_road()
     make_flags()
     make_brick()

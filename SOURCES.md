@@ -344,6 +344,11 @@ One new download (2026-11-11): `assets/textures/polyhaven/gravel_ground_01.jpg`,
 | `walk_brick.jpg` | `polyhaven/red_brick.jpg` (Red Brick), darkened and dirtied, 512 px | https://polyhaven.com/a/red_brick | CC0 | brick crossing at the Palace alley, brick patch by 38-40 Main (tile 1 m) |
 | `curb_stone.jpg` | `street-props/granite_dressed_light.jpg` (Granite Tile 03), greyed, with slab joints every 1.9-2.2 m, 1024 x 64 px | https://polyhaven.com/a/granite_tile_03 | CC0 | stone curbs (8 m per repeat) |
 | `ground_detail.jpg` | `gravel_ground_01`, greyscale, very pale, 256 px | https://polyhaven.com/a/gravel_ground_01 | CC0 | light mottling under the vertex colours of grass strips and earth lanes |
+| `polyhaven/leafy_grass.jpg` | Leafy Grass (`leafy_grass`), 2.0 m, 1K Diffuse, unmodified (downloaded 2026-11-30) | https://polyhaven.com/a/leafy_grass | CC0 | source only (not loaded by the scene) |
+| `polyhaven/grass_ground.jpg` | Grass Ground (`grass_ground`), 2.51 m, 1K Diffuse, unmodified (downloaded 2026-11-30) | https://polyhaven.com/a/grass_ground | CC0 | source only (not loaded by the scene) |
+| `grass_lawn.jpg` | `leafy_grass`, recoloured from its autumn browns to a muted olive green (mean about #3E582D), quality 80, 1024 px | https://polyhaven.com/a/leafy_grass | CC0 | west lawn, grass strip, 91-97 yards, Bloomfield Ave verge (tile 2.0 m) |
+| `grass_worn.jpg` | `grass_ground`, a little darker and greyer (mean about #5A543F), quality 80, 1024 px | https://polyhaven.com/a/grass_ground | CC0 | worn grass-and-earth edges next to walks, paths, buildings, trunks; also read at ~16 m as the lawn's dry-patch mask (tile 2.51 m) |
+| `grass_tuft.png` | drawn by the script (no source image), 128 x 64 px RGBA | — | own work | grass tuft cards along fences, walks and tree trunks |
 | `street_decals.png` | drawn by the script (no source image), 512 px RGBA | — | own work | horse droppings, paper scraps, curved wheel tracks at the junctions |
 
 ## Sky (`assets/textures/sky/`)
