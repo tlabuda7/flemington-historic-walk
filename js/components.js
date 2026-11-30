@@ -380,7 +380,7 @@ AFRAME.registerComponent('locomotion', {
     this.stick = { x: 0, y: 0 };          // left stick (walk)
     this.turnStick = 0;                   // right stick x (snap turn)
     this.sprint = false;                  // left trigger held (VR sprint)
-    this.inputSource = 'none';            // where the stick values came from (for stick-debug)
+    this.inputSource = 'none';            // where the stick values came from ('events' or 'gamepad')
     this.turnReady = true;
 
     this.camera = this.el.querySelector('[camera]');
@@ -1728,48 +1728,6 @@ AFRAME.registerComponent('street-props', {
     this.el.removeObject3D('mesh');
   }
 });
-
-/* ------------------------------------------------------------------ */
-/* stick-debug (temporary)                                             */
-/* ------------------------------------------------------------------ */
-/*
- * Shows the thumbstick values in VR, just below your view, so you can check
- * that controller input is arriving. Put it on the camera:
- *   <a-entity id="camera" camera ... stick-debug></a-entity>
- * To remove it later, delete `stick-debug` from the camera (and this block if you like).
- */
-AFRAME.registerComponent('stick-debug', {
-  init() {
-    this.rig = this.el.closest('[locomotion]');
-    this.label = document.createElement('a-entity');
-    this.label.setAttribute('position', '0 -0.32 -0.9');
-    this.label.setAttribute('text', 'value: sticks; align: center; width: 0.9; color: #fff8e6');
-    this.label.setAttribute('visible', false);  // only shown in VR
-    this.el.appendChild(this.label);
-    this.lastUpdate = 0;
-    this.onEnter = () => this.label.setAttribute('visible', true);
-    this.onExit = () => this.label.setAttribute('visible', false);
-    this.el.sceneEl.addEventListener('enter-vr', this.onEnter);
-    this.el.sceneEl.addEventListener('exit-vr', this.onExit);
-  },
-
-  remove() {
-    this.el.sceneEl.removeEventListener('enter-vr', this.onEnter);
-    this.el.sceneEl.removeEventListener('exit-vr', this.onExit);
-    this.label.remove();
-  },
-
-  tick(time) {
-    if (time - this.lastUpdate < 100 || !this.rig) return; // update ten times a second
-    this.lastUpdate = time;
-    const loco = this.rig.components.locomotion;
-    const f = (n) => (n >= 0 ? ' ' : '') + n.toFixed(2);
-    this.label.setAttribute('text', 'value',
-      `L  x ${f(loco.stick.x)}  y ${f(loco.stick.y)}    R  x ${f(loco.turnStick)}\n` +
-      `input: ${loco.inputSource}`);
-  }
-});
-
 
 /* ------------------------------------------------------------------
    follow-rig: moves this entity in x/z to `factor` × the player rig's

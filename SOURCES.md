@@ -486,7 +486,7 @@ Sutphin → "Sutfin", Fulper → "Fullper", '98 / '95 → "ninety-eight" / "nine
 | the store porter (extra X1, one bark, `assets/audio/voices/sweeper/bark.ogg`, recorded 2026-11-16 with `record --only sweeper`) | "Will" (ElevenLabs premade voice) | `bIHbv24MWmeRgasZH58o` | 1 |
 
 Licence: ElevenLabs Terms of Service, paid plan: the output may be used commercially; no credit
-line is required (the scene credits ElevenLabs in `#credits` anyway). The designed voices were
+line is required (the scene credits ElevenLabs in its About panel anyway). The designed voices were
 made from text descriptions only (no one's recording). The API key is never stored in this repo.
 
 **Previous voices (2026-11-04 to 2026-11-16, replaced; clips only in git history):** Kokoro-82M
