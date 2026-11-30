@@ -419,6 +419,20 @@ Batch 2 (2026-11-30, outfits `derby` = X2, `cap` = X3, `motorist` = X9, clips `T
 and `IdleHandsBack` (keyed on `Idle`)): no new downloads; same CC0 sources as above, written into the same
 `extras-man.glb` and `extras-atlas.jpg`.
 
+Background extras, woman kit (`extras-woman.glb`, outfits `basket` = X6, `shirtwaist` = X7; batch 3,
+2026-11-30): no new downloads. Rig and the `Idle` / `Talk` clips from the Quaternius UAL Standard pack (CC0,
+above; `IdleBasket` keyed on `Idle` by script). MakeHuman CC0 items from the same system-asset pack: the
+female base body made as for the shopper (`npc-shopper.glb`), skin `skins/young_caucasian_female`
+(`young_lightskinned_female_diffuse.png`), eye map `eyes/materials/brownlight_eye.png`, eyebrows
+`eyebrows/eyebrow004` (painted into the atlas). Cloth and leather maps reused from `assets/textures/npc-pickell/`
+(Poly Haven CC0: `shirt_white_poplin.jpg`, `poly_wool_herringbone.jpg`, `brown_leather.jpg`,
+`shoe_black_calf.jpg`). Hair, straw hats, basket wicker, check cloth and handbag are procedural.
+
+| Output | Made by | Licence |
+|--------|---------|---------|
+| `assets/models/extras-woman.glb` (no embedded texture) | `tools/blender/extras_kit_woman.py` + `extras_kit_woman_bake.py` (preview: `extras_kit_woman_preview.py`; original work on the CC0 UAL rig/clips, MakeHuman and Poly Haven sources above) | original work; sources CC0 |
+| `assets/textures/extras-atlas.jpg` blocks skin_woman / basket / shirtwaist + the basket strip of props | baked by `tools/blender/extras_kit_woman_bake.py` | original work; sources CC0 |
+
 A1, the grocer's boy (`npc-grocer-boy.glb`): no new downloads. MakeHuman CC0 items from the same
 system-asset pack: base mesh (male, age 0.36, height 0.627, weight 0.42, muscle 0.45, caucasian 1.0,
 a few head/nose/chin/cheek/mouth/ear targets) with the `game_engine` rig weights; skin

@@ -864,8 +864,10 @@ function roundRect(ctx, x, y, w, h, r) {
  * The bark text must not contain ';' (A-Frame's attribute separator).
  */
 const EXTRAS = {
-  kitUrl: (kit) => 'assets/models/extras-' + kit + '.glb?v=2',
-  atlasUrl: 'assets/textures/extras-atlas.jpg?v=2',
+  // Bump a kit's version when its GLB changes; ONE atlas URL for every kit (one GPU texture).
+  kitVersions: { man: 2, woman: 1 },
+  kitUrl: (kit) => 'assets/models/extras-' + kit + '.glb?v=' + (EXTRAS.kitVersions[kit] || 1),
+  atlasUrl: 'assets/textures/extras-atlas.jpg?v=3',
   maxShadows: 32,
   fullRateWithin: 15        // m: mixers every frame inside this, every 2nd frame beyond
 };
