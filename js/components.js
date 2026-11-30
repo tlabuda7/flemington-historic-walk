@@ -546,7 +546,11 @@ AFRAME.registerComponent('baked-lighting', {
     // are drawn only within nearDistance metres of them. Still one draw call when near.
     nearNodes:     { default: 0 },
     nearMaterials: { type: 'array', default: [] },
-    nearDistance:  { default: 30 }
+    nearDistance:  { default: 30 },
+    // share: names of top-level objects (e.g. "model-t") that another component may draw a
+    // second copy of (passing-car, js/traffic.js). Their meshes are kept in this.shared
+    // (same GPU buffers, material and lightmap: nothing is loaded twice).
+    share:         { type: 'array', default: [] }
   },
 
   init() {
@@ -572,6 +576,14 @@ AFRAME.registerComponent('baked-lighting', {
       else meshes.push(obj);
     });
     const parts = this.nearParts(root, meshes.concat(kept));   // before materials change
+    const shareOf = new Map();   // mesh -> its top-level object, for `share`
+    if (this.data.share.length) {
+      for (const m of meshes.concat(kept)) {
+        let top = m;
+        while (top.parent && top.parent !== root) top = top.parent;
+        if (this.data.share.includes(top.name)) shareOf.set(m, top);
+      }
+    }
 
     let merged = [];
     const skipped = [];
@@ -606,6 +618,7 @@ AFRAME.registerComponent('baked-lighting', {
       console.info(`baked-lighting ${name}: not merged` +
         (this.data.merge ? ` (${skipped.join(', ') || 'too few meshes'})` : ' (merge: false)') +
         (kept.length ? `; left as exported: ${kept.map((m) => m.material.name).join(', ')}` : ''));
+      this.collectShared(root, shareOf, null);
       this.startNearOnly(parts, null);
       return;
     }
@@ -615,10 +628,46 @@ AFRAME.registerComponent('baked-lighting', {
     const order = (m) => (parts.has(m) ? parts.get(m).order : -1);
     merged.sort((a, b) => order(a) - order(b));
     const ranges = this.mergeMeshes(root, merged, parts);
+    this.collectShared(root, shareOf, ranges);   // before near-only rewrites the index
     this.startNearOnly(parts, ranges);
     console.info(`baked-lighting ${name}: merged ${nMaterials} materials → 1 call` +
       (skipped.length ? `; kept separate: ${skipped.join(', ')}` : '') +
       (kept.length ? `; left as exported: ${kept.map((m) => m.material.name).join(', ')}` : ''));
+  },
+
+  // For `share`: this.shared[name] = { nodeMatrix (where the object stands in the model),
+  // parts: [{ mesh, matrix (model-root space) }] }. A merged object becomes one mesh that
+  // uses the merged geometry's own vertex buffers with just that object's triangles.
+  collectShared(root, shareOf, ranges) {
+    if (!shareOf.size) return;
+    root.updateMatrixWorld(true);
+    const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    const out = {};
+    for (const [m, top] of shareOf) {
+      const e = out[top.name] || (out[top.name] = { nodeMatrix: top.matrix.clone(), indices: [], parts: [] });
+      const r = ranges && ranges.get(m);
+      if (r) e.indices.push(this.merged.geometry.index.array.slice(r.start, r.start + r.count));
+      else e.parts.push({ mesh: m, matrix: new THREE.Matrix4().multiplyMatrices(toRoot, m.matrixWorld) });
+    }
+    for (const e of Object.values(out)) {
+      if (e.indices.length) {
+        const src = this.merged.geometry;
+        const n = e.indices.reduce((sum, a) => sum + a.length, 0);
+        const idx = new e.indices[0].constructor(n);
+        let o = 0;
+        e.indices.forEach((a) => { idx.set(a, o); o += a.length; });
+        const geo = new THREE.BufferGeometry();
+        for (const k in src.attributes) geo.setAttribute(k, src.attributes[k]);   // shared buffers
+        geo.setIndex(new THREE.BufferAttribute(idx, 1));
+        const box = new THREE.Box3(), v = new THREE.Vector3(), P = src.attributes.position;
+        for (let i = 0; i < n; i++) box.expandByPoint(v.fromBufferAttribute(P, idx[i]));
+        geo.boundingBox = box;
+        geo.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+        e.parts.unshift({ mesh: new THREE.Mesh(geo, this.merged.material), matrix: new THREE.Matrix4() });
+      }
+      delete e.indices;
+    }
+    this.shared = out;
   },
 
   // Which meshes are near-only, and in which part: Map mesh -> part.

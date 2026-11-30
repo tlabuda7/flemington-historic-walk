@@ -57,7 +57,10 @@
 
   AFRAME.registerComponent('street-ambience', {
     schema: {
-      enabled: { default: true }
+      enabled: { default: true },
+      // Unseen Model T passes (sound only). Off when the visible passing car (js/traffic.js)
+      // drives the street with its own engine sound; the wagon passes stay.
+      cars:    { default: true }
     },
 
     init() {
@@ -358,7 +361,7 @@
       if (this.t >= ev.horse) {
         ev.horse = this.t + (this.startHorsePass() ? rand(70, 150) : 15);
       }
-      if (this.t >= ev.car) {
+      if (this.data.cars && this.t >= ev.car) {
         ev.car = this.t + (this.startCarPass() ? rand(180, 360) : 15);
       }
       if (this.t >= ev.bell) {
