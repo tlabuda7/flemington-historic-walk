@@ -301,6 +301,7 @@ LIVE_VOICES = {
     "williamson": {"voice_id": "Ggv7JcNthHGF8NGKVaK1", "name": "Flemington - Williamson (designed, sample williamson-2)"},
     # Background extras (one short "bark" each, data/dialogue/<id>.json with a single node "bark").
     "sweeper": {"voice_id": "bIHbv24MWmeRgasZH58o", "name": "Will (ElevenLabs premade)"},   # X1, store porter ~20
+    "motorist": {"voice_id": "cjVigY5qzO86Huf0OWal", "name": "Eric (ElevenLabs premade)"},  # X9, motorist ~40
 }
 LIVE_MODEL = "eleven_multilingual_v2"
 LIVE_SEED = 1920

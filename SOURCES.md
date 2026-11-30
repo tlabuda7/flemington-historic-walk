@@ -413,6 +413,11 @@ skin `skins/young_caucasian_male` (`young_lightskinned_male_diffuse.png`), eye m
 | `assets/models/extras-man.glb` (no embedded texture) | `tools/blender/extras_kit.py` + `extras_kit_bake.py` (preview: `extras_kit_preview.py`; original work on the CC0 UAL rig/clips, MakeHuman and Poly Haven sources above) | original work; sources CC0 |
 | `assets/textures/extras-atlas.jpg` (2048², shared by every extra) | baked by `tools/blender/extras_kit_bake.py` | original work; sources CC0 |
 | `data/dialogue/sweeper.json` | X1's one line, written for this project | original work |
+| `data/dialogue/motorist.json` | X9's one line, written for this project | original work |
+
+Batch 2 (2026-11-30, outfits `derby` = X2, `cap` = X3, `motorist` = X9, clips `Talk` (UAL `Idle_Talking_Loop`)
+and `IdleHandsBack` (keyed on `Idle`)): no new downloads; same CC0 sources as above, written into the same
+`extras-man.glb` and `extras-atlas.jpg`.
 
 A1, the grocer's boy (`npc-grocer-boy.glb`): no new downloads. MakeHuman CC0 items from the same
 system-asset pack: base mesh (male, age 0.36, height 0.627, weight 0.42, muscle 0.45, caucasian 1.0,
@@ -484,6 +489,7 @@ Sutphin → "Sutfin", Fulper → "Fullper", '98 / '95 → "ninety-eight" / "nine
 | the grocer's boy | "Flemington - Grocer-Boy" (Voice Design, sample grocer-boy-2) | `PsaR0UfekCqtNkkrOkyu` | 5 |
 | Mr. Williamson | "Flemington - Williamson" (Voice Design, sample williamson-2) | `Ggv7JcNthHGF8NGKVaK1` | 7 |
 | the store porter (extra X1, one bark, `assets/audio/voices/sweeper/bark.ogg`, recorded 2026-11-16 with `record --only sweeper`) | "Will" (ElevenLabs premade voice) | `bIHbv24MWmeRgasZH58o` | 1 |
+| the motorist (extra X9, one bark, `assets/audio/voices/motorist/bark.ogg`, recorded 2026-11-30 with `record --only motorist`) | "Eric" (ElevenLabs premade voice) | `cjVigY5qzO86Huf0OWal` | 1 |
 
 Licence: ElevenLabs Terms of Service, paid plan: the output may be used commercially; no credit
 line is required (the scene credits ElevenLabs in its About panel anyway). The designed voices were

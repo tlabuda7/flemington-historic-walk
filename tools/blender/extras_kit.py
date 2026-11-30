@@ -1,5 +1,6 @@
 """
-Background extras - shared "body kit" build (batch 1: the MAN kit, outfit `sweeper`, X1).
+Background extras - shared "body kit" build: the MAN kit (batch 1: `sweeper` X1; batch 2: `derby` X2,
+`cap` X3, `motorist` X9 + clip `IdleHandsBack`, see the BATCH 2 section).
 
 Run inside Blender (MPFB 2.0.18 extension enabled, MakeHuman CC0 system-asset pack loaded):
     exec(open(r"<project>/tools/blender/extras_kit.py").read())
@@ -48,6 +49,10 @@ PROXIES = (("Eyes", r"eyes\low-poly\low-poly.mhclo"),
            ("Hair", r"hair\short02\short02.mhclo"))
 MATS = ["SKIN", "HAIR", "EYE", "VEST", "SHIRT", "TROUSERS", "APRON", "SHOE", "GARTER",
         "STRAW", "HANDLE", "WIRE"]
+# batch 2 slots (appended: the batch-1 indices stay as they were)
+MATS += ["SUIT_BROWN", "BOWTIE", "FELT", "HATBAND", "HAIR_GREY", "MOUST", "BUTTON",
+         "CHAMBRAY", "WC_DARK", "BRACES", "TWEED", "BOOT_BROWN",
+         "DUSTER", "SUIT_GREY", "TIE", "CHECK", "OXFORD", "GLASS", "BRASS", "LEATHER", "HAIR_DARK"]
 HEAD_TRIS = 820            # head + neck + ears (eye openings filled)
 HAIR_TRIS = 230
 HAND_TRIS = 760            # both hands + bare forearms
@@ -1056,7 +1061,7 @@ def build_broom(G_hand_r, mb_local, arm, c):
     return ob
 
 
-def setup_tracks(arm, names=("Idle", "Sweep")):
+def setup_tracks(arm, names=("Idle", "Sweep", "Talk", "IdleHandsBack")):
     arm.animation_data_create()
     for tr in list(arm.animation_data.nla_tracks):
         arm.animation_data.nla_tracks.remove(tr)
@@ -1126,6 +1131,909 @@ def apron_check(clips=("Sweep", "Idle"), step=4):
     return out
 
 
+# =============================================================================================
+# BATCH 2: outfits `derby` (X2), `cap` (X3), `motorist` (X9) on the same body and rig, and the
+# clip `IdleHandsBack` (Idle with both arms keyed behind the back, hands clasped).
+# Head + hands are NOT built here: the bake copies the sweeper's (shared skin_man block, same
+# UVs and weights); suit sleeves cut the hand copy at |x| > HAND_CUT (forearm inside the sleeve).
+# =============================================================================================
+OUTFITS_B2 = ("derby", "cap", "motorist")
+HAND_CUT = {"derby": 0.62, "motorist": 0.62}            # cap: rolled sleeves, full forearms
+
+
+def named(ob, outfit, part, block=None):
+    ob.name = ob.data.name = f"PART_{outfit}_{part}"
+    ob["block"] = block or outfit
+    ob["outfit"] = outfit
+    return ob
+
+
+def remap(ob, mp):
+    """Change material slots by MATS name, e.g. {"TROUSERS": "SUIT_GREY"}."""
+    idx = {MATS.index(a): MATS.index(b) for a, b in mp.items()}
+    mi = [idx.get(p.material_index, p.material_index) for p in ob.data.polygons]
+    ob.data.polygons.foreach_set("material_index", mi)
+    ob.data.update()
+
+
+def pf_of(p):
+    """0 at the front .. pi at the back."""
+    return abs(((p + math.pi) % TAU) - math.pi)
+
+
+# ------------------------------------------------------------------ coats (sack coat, duster)
+def coat_rows(J, zs, x_open, M, off_fn=None):
+    rows = []
+    phis = None
+    for z in zs:
+        xo = x_open(z)
+        pl = solve_phi_for_x(J, z, xo, +1) if xo > 1e-4 else 0.0
+        pr = solve_phi_for_x(J, z, xo, -1) if xo > 1e-4 else TAU
+        if pr <= pl:
+            pr += TAU
+        phis = np.linspace(pl, pr, M)
+        rows.append([J.surf(z, p, off_fn(z, p) if off_fn else 0.0) for p in phis])
+    return rows, phis
+
+
+def lapel(mb, J, side, x_open, b1, gorge, notch, mat, n=8):
+    """Lapel lying on the coat front: inner edge = the roll line (front edge), outer edge with
+    the notch; folded back over the coat (offsets as Pickell's)."""
+    x0 = x_open(b1)
+    inner = [(x0, b1)] + [(x_open(z), z) for z in np.linspace(b1 + 0.02, gorge, 6)]
+    outer = [(x0, b1), (x0 + 0.035, b1 + 0.045), (x0 + 0.072, b1 + 0.11), (max(x0 + 0.08, 0.108), notch - 0.035),
+             (max(x0 + 0.09, 0.118), notch), (max(x0 + 0.07, 0.096), notch + 0.036), (inner[-1][0] + 0.004, gorge)]
+    I = resample(inner, n); O = resample(outer, n)
+    rows = []
+    for t, off in ((0.0, 0.0085), (0.5, 0.0075), (1.0, 0.0065), (1.0, 0.0015)):
+        row = []
+        for k in range(n):
+            x, z = I[k] * (1 - t) + O[k] * t
+            phi = solve_phi_for_x(J, z, max(x, 0.0005), side)
+            row.append(J.surf(z, phi, off))
+        rows.append(row)
+    mb.grid(rows, mat)
+
+
+def build_coat(G, name, J, zh, x_open, mat, lapel_b1, M=22, z_mid=None, buttons=(), pockets=True, off_fn=None):
+    mb = MBX(name)
+    zs = list(np.linspace(zh, 1.20, z_mid or 9)) + [1.26, 1.32, 1.37]
+    rows, last_phis = coat_rows(J, zs, x_open, M, off_fn)
+    neck_row = [G.neckline(p) for p in last_phis]
+    mid = []
+    for a_, b_ in zip(rows[-1], neck_row):
+        q = a_.lerp(b_, 0.5); q.z += 0.010
+        mid.append(q)
+    rows += [mid, neck_row]
+    cy = -J.centre(zh)[0]
+    hem_in = []
+    n0 = len(rows[0])
+    for k, p in enumerate(rows[0]):
+        d = Vector((p.x, p.y - cy, 0.0)).normalized()
+        e = min(1.0, min(k, n0 - 1 - k) / 3.0)
+        hem_in.append(p - d * 0.005 * e + Vector((0, 0, 0.012 * e)))
+    mb.grid([hem_in] + rows, mat)
+    for side in (1, -1):
+        lapel(mb, J, side, x_open, lapel_b1, Z["gorge"], Z["notch"], mat)
+    for z in buttons:
+        p = J.surf(z, TAU - 0.05, 0.0015)
+        nrm = (p - Vector((0.0, -J.centre(z)[0], z))).normalized()
+        mb.disc(p, nrm, 0.0095, "BUTTON", n=6, depth=0.003)
+    if pockets:
+        for side in (1, -1):
+            z0 = 0.885
+            phis_p = [(p * side) % TAU for p in np.linspace(math.radians(42), math.radians(74), 4)]
+            mb.grid([[J.surf(z0, p, 0.0055) for p in phis_p], [J.surf(z0 + 0.052, p, 0.0035) for p in phis_p]], mat)
+    return mb.build(bpy.data.collections[COLL], orient=G.ref_torso())
+
+
+def build_coat_collar(G, J, mat, name="collar", n=14, coat=None):
+    """Pickell's coat collar (low poly); the fall is laid onto the built coat (nearest point +
+    7.5 mm) so it follows the real shoulder slope of any coat cut."""
+    from mathutils.bvhtree import BVHTree
+    cb = BVHTree.FromPolygons([v.co for v in coat.data.vertices], [tuple(p.vertices) for p in coat.data.polygons]) if coat else None
+    mb = MBX(name)
+    zb = lambda p: 1.428 + 0.028 * (0.5 - 0.5 * math.cos(p))
+    phis = np.linspace(math.radians(50), math.radians(310), n)
+    r0 = [G.neckline(p, 0.001) for p in phis]
+    r1 = [G.N.surf(zb(p) + 0.027, p, 0.0245) for p in phis]
+    r2 = [G.N.surf(zb(p) + 0.029, p, 0.0315) for p in phis]
+    r3 = []
+    for p in phis:
+        drop = 0.034 + 0.012 * max(0.0, 1 - pf_of(p) / math.radians(80))
+        # on the coat's shoulder bridge (row 1.37 -> neckline, as build_coat lofts it)
+        A = J.surf(1.37, p); Bn = G.neckline(p)
+        z = G.zneck(p) - drop
+        t = min(1.0, max(0.0, (z - A.z) / max(Bn.z - A.z, 1e-4)))
+        q = A.lerp(Bn, t); q.z += 0.020 * t * (1 - t)
+        out = Vector((q.x, q.y + G.N.centre(1.45)[0], 0.0))
+        out = out.normalized() if out.length > 1e-6 else Vector((0, -1, 0))
+        r3.append(q + (out + Vector((0, 0, 0.6))).normalized() * 0.0075)
+    mb.grid([r0, r1, r2, r3], mat)
+    return mb.build(bpy.data.collections[COLL], orient=lambda p: (0.0, -G.N.centre(1.45)[0], p.z - 0.12))
+
+
+def build_full_sleeves(G, mat, ease_add=0.0, K=10, name="sleeves"):
+    """Pickell's coat sleeve, low poly, + a 1 cm starched shirt cuff (separate part)."""
+    mb = MBX(name); cmb = MBX("cuffs")
+    B = G.B; co = B.co
+    for side, sg in (("l", 1), ("r", -1)):
+        sh = G.bones[f"upperarm_{side}"][0]
+        wr = G.bones[f"hand_{side}"][0]
+        w = B.ws([f"upperarm_{side}", f"lowerarm_{side}", f"hand_{side}"])
+        m = (w >= 0.5) & (co[:, 0] * sg > abs(sh.x) - 0.04) & (co[:, 0] * sg < abs(wr.x) + 0.005)
+        m &= np.hypot(co[:, 1] - sh.y, co[:, 2] - sh.z) < 0.075
+        F = Field(co[m], o=tuple(sh), a=(sg, 0, 0), e1=(0, 0, 1), e2=(0, -sg, 0),
+                  s0=-0.04, s1=abs(wr.x - sh.x) + 0.005, ds=0.015, half=0.01, K=48)
+        s_end = abs(wr.x - sh.x) - 0.012
+        ss = [-0.045, 0.0, 0.06, 0.13, 0.20, 0.25, 0.30, 0.37, 0.44, s_end]
+        phis = np.linspace(0, TAU, K, endpoint=False)
+
+        def rad(s, p):
+            r_min = lin([(-0.045, 0.057), (0.03, 0.060), (0.2, 0.058), (s_end, 0.051)], s) + ease_add
+            ease = lin([(-0.045, 0.013), (0.1, 0.018), (s_end, 0.014)], s) + ease_add
+            r = max(F.radius(s, p) + ease, r_min)
+            return r * lin([(-0.045, 0.5), (-0.01, 0.82), (0.02, 1.0)], s)
+        mb.grid([[F.point(s, p, rad(s, p)) for p in phis] for s in ss], mat, closed=True)
+        cr = [[F.point(s, p, F.radius(s, p) + dr) for p in phis]
+              for s, dr in ((s_end - 0.03, 0.0062), (s_end + 0.0115, 0.0055))]
+        cmb.grid(cr, "SHIRT", closed=True)
+    c = bpy.data.collections[COLL]
+    return (mb.build(c, orient=lambda p: (p.x, 0.063, 1.355)), cmb.build(c, orient=lambda p: (p.x, 0.063, 1.355)))
+
+
+def build_rolled_sleeves(G, mat):
+    """The sweeper's rolled shirt sleeve without the sleeve garters."""
+    mb = MBX("sleeves")
+    B = G.B; co = B.co
+    for side, sg in (("l", 1), ("r", -1)):
+        sh = G.bones[f"upperarm_{side}"][0]
+        el = G.bones[f"lowerarm_{side}"][0]
+        L = abs(el.x - sh.x)
+        w = B.ws([f"upperarm_{side}", f"lowerarm_{side}"])
+        m = (w >= 0.5) & (co[:, 0] * sg > abs(sh.x) - 0.04) & (co[:, 0] * sg < abs(el.x) + 0.07)
+        m &= np.hypot(co[:, 1] - sh.y, co[:, 2] - sh.z) < 0.075
+        F = Field(co[m], o=tuple(sh), a=(sg, 0, 0), e1=(0, 0, 1), e2=(0, -sg, 0),
+                  s0=-0.04, s1=L + 0.06, ds=0.015, half=0.01, K=40)
+        phis = np.linspace(0, TAU, 10, endpoint=False)
+        sr = L - 0.030
+
+        def rad(s, p, ease):
+            r_min = lin([(-0.045, 0.052), (0.05, 0.054), (0.2, 0.050), (L, 0.046)], s)
+            r = max(F.radius(s, p) + ease, r_min)
+            return r * lin([(-0.045, 0.55), (-0.01, 0.84), (0.02, 1.0)], s)
+        spec = [(-0.045, 0.012), (-0.005, 0.015), (0.045, 0.016), (0.11, 0.016), (0.17, 0.016),
+                (sr - 0.022, 0.016), (sr - 0.008, 0.024), (sr + 0.010, 0.026), (sr + 0.026, 0.020),
+                (sr + 0.031, 0.007)]
+        mb.grid([[F.point(s, p, rad(s, p, e)) for p in phis] for s, e in spec], mat, closed=True)
+    return mb.build(bpy.data.collections[COLL], orient=lambda p: (p.x, 0.062, 1.355))
+
+
+# ------------------------------------------------------------------ waistcoat / shirt / collar / ties
+def wc_panels(mb, G, mat, x_open_fn, zs, cols=5, p1_deg=105):
+    W = G.W
+    for side in (1, -1):
+        rows = []
+        for zi, z in enumerate(zs):
+            p0 = solve_phi_for_x(W, z, max(x_open_fn(z), 0.0004), side)
+            p1 = (math.radians(p1_deg) * side) % TAU
+            if side < 0 and p1 > p0:
+                p1 -= TAU
+            if side > 0 and p1 < p0:
+                p1 += TAU
+            row = []
+            for k in range(cols):
+                u = k / (cols - 1)
+                p = p0 + (p1 - p0) * u
+                zz = z
+                if zi == 0:      # waistcoat points: notch at the front edge, point, rising to the side
+                    zz = z + (0.022 * (1.0 - u / 0.25) if u < 0.25 else 0.05 * ((u - 0.25) / 0.75) ** 0.9)
+                zz = min(zz, lin([(0.0, 1.44), (0.6, 1.43), (1.0, 1.385), (1.85, 1.35)], pf_of(p)))
+                row.append(W.surf(zz, p % TAU))
+            rows.append(row)
+        mb.grid(rows, mat)
+
+
+def club_collar(mb, G, mat, n=14):
+    N = G.N
+    zb = lambda p: 1.428 + 0.028 * (0.5 - 0.5 * math.cos(p))
+    phis = np.linspace(math.radians(9), math.radians(351), n)
+    mb.grid([[N.surf(zb(p) - 0.016, p, 0.0065) for p in phis], [N.surf(zb(p), p, 0.004) for p in phis],
+             [N.surf(zb(p) + 0.04, p, 0.004) for p in phis]], mat)
+    fall = []
+    for t, dz, dr in ((0.0, 0.041, 0.0075), (0.5, 0.022, 0.0128), (1.0, -0.006, 0.0160)):
+        p0 = math.radians(11 + 16 * t ** 1.4)
+        row = []
+        for u in np.linspace(0.0, 1.0, n):
+            p = p0 + (TAU - 2 * p0) * u
+            corner = max(0.0, 1 - (pf_of(p) - p0) / math.radians(14)) if t > 0.9 else 0.0
+            row.append(N.surf(zb(p) + dz + 0.010 * corner ** 1.5, p, dr))
+        fall.append(row)
+    mb.grid(fall, mat)
+
+
+def soft_collar(mb, G, mat, n=15):
+    """The sweeper's soft turn-down collar."""
+    N = G.N
+    zb = lambda p: 1.425 + 0.024 * (0.5 - 0.5 * math.cos(p))
+    phis = np.linspace(math.radians(8), math.radians(352), n)
+    mb.grid([[N.surf(zb(p) - 0.014, p, 0.0062) for p in phis], [N.surf(zb(p) + 0.002, p, 0.0040) for p in phis],
+             [N.surf(zb(p) + 0.032, p, 0.0040) for p in phis]], mat)
+    fall = []
+    for t, dz, dr in ((0.0, 0.034, 0.0075), (1.0, -0.004, 0.0150)):
+        p0 = math.radians(10 + 18 * t)
+        fall.append([N.surf(zb(p0 + (TAU - 2 * p0) * u) + dz, p0 + (TAU - 2 * p0) * u, dr)
+                     for u in np.linspace(0.0, 1.0, n)])
+    mb.grid(fall, mat)
+
+
+def shirt_panel(mb, G, mat, z0, z1=1.435, n_rows=4, half=0.62, cols=5):
+    S = G.S
+    rows = [[S.surf(min(z, z1 - 0.03 * abs(p) / half), p % TAU) for p in np.linspace(-half, half, cols)]
+            for z in np.linspace(z0, z1, n_rows)]
+    mb.grid(rows, mat)
+
+
+def four_in_hand(mb, G, mat, z_bottom):
+    N, S = G.N, G.S
+    fz = 1.43
+    kc = N.surf(fz + 0.014, 0.0, 0.0175)
+    w0, w1 = 0.0165, 0.0105
+    knot = [kc + Vector((-w0, 0.002, 0.017)), kc + Vector((w0, 0.002, 0.017)),
+            kc + Vector((w1, -0.003, -0.016)), kc + Vector((-w1, -0.003, -0.016))]
+    back = [p + Vector((0, 0.016, 0)) for p in knot]
+    mb.poly(list(reversed(knot)), mat)
+    for i in range(4):
+        j = (i + 1) % 4
+        mb.poly([knot[i], knot[j], back[j], back[i]], mat)
+    blade = []
+    for z, w in ((fz - 0.004, 0.010), (1.33, 0.024), (z_bottom, 0.029)):
+        phw = w / 0.11
+        blade.append([S.surf(z, -phw % TAU, 0.0018), S.surf(z, 0.0, 0.0028), S.surf(z, phw, 0.0018)])
+    mb.grid(blade, mat)
+
+
+def bow_tie(mb, G, mat):
+    """Black bow tie (batwing) on the collar front: knot block + two lofted wings."""
+    N = G.N
+    fz = 1.442
+    kc = N.surf(fz, 0.0, 0.0185)
+    kw, kh, kd = 0.0065, 0.0075, 0.007
+    f = [kc + Vector((sx * kw, -0.001, sz * kh)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    b = [p + Vector((0, kd, 0)) for p in f]
+    mb.poly(f, mat)
+    for i in range(4):
+        j = (i + 1) % 4
+        mb.poly([f[j], f[i], b[i], b[j]], mat)
+    for sg in (1, -1):
+        rows = []
+        for u in np.linspace(0.0, 1.0, 4):
+            x = sg * (kw * 0.8 + 0.040 * u)
+            h = 0.0055 + 0.0105 * math.sin(math.pi * min(1.0, u * 1.25)) ** 0.7
+            h = max(h, 0.0095) if u > 0.9 else h
+            yb = N.surf(fz, (x / 0.055) % TAU, 0.0175).y
+            row = [Vector((x, yb - 0.0015, fz + h)), Vector((x, yb - 0.0045 - 0.002 * math.sin(math.pi * u), fz)),
+                   Vector((x, yb - 0.0015, fz - h))]
+            rows.append(row)
+        mb.grid(rows, mat)
+
+
+def close_crotch(tro, crotch):
+    """The sweeper's trousers are open between the legs under the hip tube (his apron hides it):
+    close it with a shallow cone from the hip tube's bottom ring down to the crotch."""
+    me = tro.data
+    ring = list(range(20))
+    c = Vector(np.mean([me.vertices[i].co[:] for i in ring], 0))
+    bm_ = bmesh.new(); bm_.from_mesh(me)
+    bm_.verts.ensure_lookup_table(); bm_.faces.ensure_lookup_table()
+    rv = [bm_.verts[i] for i in ring]
+    mi = bm_.faces[0].material_index
+    cv = bm_.verts.new(Vector((c.x, c.y + 0.004, crotch - 0.004)))
+    ng = bm_.faces.layers.bool.get("nogrid")
+    new = []
+    for j in range(20):
+        f = bm_.faces.new((rv[(j + 1) % 20], rv[j], cv))
+        f.material_index = mi; f.smooth = True
+        if ng is not None:
+            f[ng] = True
+        new.append(f)
+    bm_.normal_update()
+    if sum(f.normal.z for f in new) > 0:                 # the cone faces down / out
+        bmesh.ops.reverse_faces(bm_, faces=new)
+    bm_.to_mesh(me); bm_.free()
+    me.update()
+
+
+def seat_flare(tro, G):
+    """No coat over his hips (X3): widen the two lowest rings of the hip tube (build_legs: 4 rings
+    x 20, first in the mesh) so it laps over the tops of the leg tubes instead of leaving a step."""
+    me = tro.data
+    zs = np.linspace(G.crotch + 0.048, ZX["tr_top"], 4)
+    phis = np.linspace(0, TAU, 20, endpoint=False)
+    for j, p in enumerate(phis):
+        me.vertices[j].co = G.T.surf(G.crotch + 0.040, p, 0.020)
+        me.vertices[20 + j].co = G.T.surf(zs[1], p, 0.013)
+    me.update()
+
+
+# ------------------------------------------------------------------ hats
+def head_radii(objs, axis_y, band_fn, K, ease):
+    """Outermost hair / skin round a vertical axis at and just above the band (Williamson's)."""
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get()
+    trees = [BVHTree.FromObject(o, dg) for o in objs]
+    phis = np.linspace(0, TAU, K, endpoint=False)
+    rr = []
+    for p in phis:
+        d = Vector((math.sin(p), -math.cos(p), 0.0))
+        best = 0.0
+        for dz, k_ in ((-0.004, 1.0), (0.0, 1.0), (0.012, 1.0), (0.025, 0.99), (0.045, 0.97)):
+            o = Vector((0.0, axis_y, band_fn(p) + dz))
+            for t in trees:
+                h = t.ray_cast(o + d * 0.25, -d, 0.25)
+                if h[0] is not None:
+                    best = max(best, (h[0] - o).length * k_)
+        rr.append(best + ease)
+    rr = np.array(rr)
+    for _ in range(2):
+        rr = np.maximum(rr, 0.25 * np.roll(rr, 1) + 0.5 * rr + 0.25 * np.roll(rr, -1))
+    return phis, rr
+
+
+DERBY = dict(z_band=1.650, tip=0.008, axis_y=-0.016, ease=0.0045, K=14)
+
+
+def derby_band(p):
+    return DERBY["z_band"] + DERBY["tip"] * (0.5 - 0.5 * math.cos(p))
+
+
+def build_derby_hat(objs):
+    """Black felt derby (bowler): rounded crown on a straight band, black grosgrain band, narrow
+    brim curled up at the sides with a rolled edge. Rigid on Head."""
+    ax_y = DERBY["axis_y"]
+    phis, rr = head_radii(objs, ax_y, derby_band, DERBY["K"], DERBY["ease"])
+    K = len(phis)
+    mb = MBX("hat")
+
+    def P(k, dr, dz):
+        p = phis[k]
+        return Vector((0.0, ax_y, derby_band(p) + dz)) + Vector((math.sin(p), -math.cos(p), 0.0)) * (rr[k] + dr)
+
+    prof = [(0.0, -0.001), (0.0016, 0.024), (0.0008, 0.026), (0.004, 0.068), (-0.010, 0.100), (-0.036, 0.117)]
+    rows = [[P(k, dr, dz) for k in range(K)] for dr, dz in prof]
+    b0 = mb.grid_m(rows, ["HATBAND", "HATBAND", "FELT", "FELT", "FELT"], closed=True)
+    top = Vector((0.0, ax_y, DERBY["z_band"] + DERBY["tip"] * 0.5 + 0.122))
+    mb.fan(list(range(b0 + 5 * K, b0 + 6 * K)), top, "FELT")
+    W = lambda p: 0.037 + 0.010 * math.cos(p) ** 2
+    curl = lambda p: 0.016 * math.sin(p) ** 2 - 0.003 * math.cos(p) ** 2
+    brim = [[P(k, 0.0, 0.0) for k in range(K)],
+            [P(k, W(phis[k]), curl(phis[k])) for k in range(K)],
+            [P(k, W(phis[k]) - 0.003, curl(phis[k]) - 0.006) for k in range(K)],
+            [P(k, 0.0, -0.005) for k in range(K)]]
+    mb.grid(brim, "FELT", closed=True)
+
+    def orient(c_):
+        p = math.atan2(c_.x, -(c_.y - ax_y))
+        k = int(round((p % TAU) / TAU * K)) % K
+        rel = math.hypot(c_.x, c_.y - ax_y) - rr[k]
+        if rel > 0.004 and c_.z < derby_band(p) + 0.02:
+            u = min(1.0, rel / W(p))
+            d = Vector((math.sin(p), -math.cos(p), 0.0))
+            return tuple(Vector((0.0, ax_y, derby_band(p) + curl(p) * u - 0.0028)) + d * (rr[k] + rel - 0.004))
+        return (0.0, ax_y, min(c_.z, derby_band(p) + 0.06))
+    ob = mb.build(bpy.data.collections[COLL], orient=orient)
+    print("DERBY radius", round(float(rr.min()), 4), round(float(rr.max()), 4), "tris", tri_count(ob))
+    return ob
+
+
+FLAT = dict(z_band=1.646, tip=0.012, axis_y=-0.014, ease=0.0045, K=14)
+
+
+def flat_band(p):
+    return FLAT["z_band"] + FLAT["tip"] * (0.5 - 0.5 * math.cos(p))
+
+
+def build_flat_cap(objs, mat, goggles=False):
+    """Flat cap: band, a flat top panel pulled forward and down over a short stiff peak.
+    goggles: driving goggles pushed up on the crown front (leather cups, glass, strap)."""
+    ax_y = FLAT["axis_y"]
+    phis, rr = head_radii(objs, ax_y, flat_band, FLAT["K"], FLAT["ease"])
+    K = len(phis)
+    mb = MBX("hat")
+
+    def P(k, dr, dz, fwd=0.0):
+        p = phis[k]
+        return (Vector((0.0, ax_y - fwd, flat_band(p) + dz))
+                + Vector((math.sin(p), -math.cos(p), 0.0)) * (rr[k] + dr))
+    r0 = [P(k, 0.0, -0.001) for k in range(K)]
+    r1 = [P(k, 0.0012, 0.018) for k in range(K)]
+    r2, r3 = [], []
+    for k in range(K):
+        fr = (0.5 + 0.5 * math.cos(phis[k])) ** 1.5           # 1 front .. 0 back
+        # low crown: hardly wider than the head at the back and sides, the top panel pulled
+        # forward and down over the peak at the front
+        r2.append(P(k, 0.005 + 0.030 * fr, 0.034 - 0.012 * fr, fwd=0.014 * fr))
+        q = P(k, 0.0, 0.0)
+        d = Vector((math.sin(phis[k]), -math.cos(phis[k]), 0.0))
+        r3.append(Vector((0.0, ax_y - 0.016 * fr, 1.722 - 0.012 * fr)) + d * (0.78 * rr[k] + 0.022 * fr))
+    b0 = mb.grid([r0, r1, r2, r3], mat, closed=True)
+    top = Vector((0.0, ax_y - 0.012, 1.734))
+    mb.fan(list(range(b0 + 3 * K, b0 + 4 * K)), top, mat)
+    # peak: short, stiff, angled down
+    pk = np.linspace(math.radians(-72), math.radians(72), 7)
+
+    def pkp(p, out, dz):
+        d = Vector((math.sin(p), -math.cos(p), 0.0))
+        k = int(round((p % TAU) / TAU * K)) % K
+        L = 0.050 * max(0.0, math.cos(p)) ** 0.7
+        return Vector((0.0, ax_y, flat_band(p) + dz - 0.22 * L * out)) + d * (rr[k] + 0.002 + L * out)
+    mb.grid([[pkp(p, 0.0, 0.001) for p in pk], [pkp(p, 1.0, 0.001) for p in pk],
+             [pkp(p, 1.0, -0.003) for p in pk], [pkp(p, 0.0, -0.004) for p in pk]], mat)
+    if goggles:
+        for sg in (1, -1):
+            p = sg * 0.45
+            k = int(round((p % TAU) / TAU * K)) % K
+            ctr = 0.45 * r1[k] + 0.55 * r2[k]
+            d = Vector((math.sin(p), -math.cos(p), 0.0))
+            nrm = (d + Vector((0, 0, 0.9))).normalized()
+            t1 = nrm.cross(Vector((0, 0, 1))).normalized(); t2 = nrm.cross(t1)
+            ring = [ctr + 0.019 * (math.cos(TAU * j / 6) * t1 + math.sin(TAU * j / 6) * t2) for j in range(6)]
+            ring2 = [q + nrm * 0.012 for q in ring]
+            g0 = mb.grid([ring, ring2], "LEATHER", closed=True)
+            mb.fan(list(range(g0 + 6, g0 + 12)), ctr + nrm * 0.0135, "GLASS")
+        # strap round the band, from cup to cup behind the head
+        sp = np.linspace(0.62, TAU - 0.62, 9)
+        rows = []
+        for dz in (0.004, 0.017):
+            row = []
+            for p in sp:
+                k = int(round((p % TAU) / TAU * K)) % K
+                kk = (k + 1) % K
+                t = ((p % TAU) / TAU * K) - int((p % TAU) / TAU * K)
+                r = rr[k] * (1 - t) + rr[kk] * t + 0.0030
+                row.append(Vector((0.0, ax_y, flat_band(p) + dz)) + Vector((math.sin(p), -math.cos(p), 0)) * r)
+            rows.append(row)
+        mb.grid(rows, "LEATHER")
+
+    def orient(c_):
+        p = math.atan2(c_.x, -(c_.y - ax_y))
+        return (0.0, ax_y - 0.01, min(c_.z, flat_band(p) + 0.03) - (0.01 if c_.z < flat_band(p) + 0.003 else 0.0))
+    ob = mb.build(bpy.data.collections[COLL], orient=orient)
+    print("FLAT CAP radius", round(float(rr.min()), 4), round(float(rr.max()), 4), "tris", tri_count(ob))
+    return ob
+
+
+def trimmed_hair(src_hair, outfit, band_fn, mat, keep_above=0.010):
+    """Copy of the sweeper's (weighted) hair with the part inside the hat crown removed."""
+    ob = src_hair.copy(); ob.data = src_hair.data.copy()
+    bpy.data.collections[COLL].objects.link(ob)
+    bm_ = bmesh.new(); bm_.from_mesh(ob.data)
+    kill = [f for f in bm_.faces
+            if all(v.co.z > band_fn(math.atan2(v.co.x, -(v.co.y - FLAT["axis_y"]))) + keep_above for v in f.verts)]
+    bmesh.ops.delete(bm_, geom=kill, context="FACES")
+    bmesh.ops.delete(bm_, geom=[v for v in bm_.verts if not v.link_faces], context="VERTS")
+    bm_.to_mesh(ob.data); bm_.free()
+    ob.data.polygons.foreach_set("material_index", [MATS.index(mat)] * len(ob.data.polygons))
+    named(ob, outfit, "hair")
+    return ob
+
+
+MOUST_X = dict(half_w=0.029, T=0.0011)
+
+
+def build_moustache_decal(head):
+    """Grey clipped moustache 'painted' as a 1 mm decal over the upper lip of the shared head
+    (the face texture is shared by every man, so the paint lives in the outfit block)."""
+    from mathutils.bvhtree import BVHTree
+    tr = BVHTree.FromObject(head, bpy.context.evaluated_depsgraph_get())
+    top = lambda ax: lin([(0.0, 1.5565), (0.012, 1.5555), (0.020, 1.551), (0.025, 1.544), (0.029, 1.534)], ax)
+    bot = lambda ax: lin([(0.0, 1.5285), (0.012, 1.528), (0.022, 1.5262), (0.026, 1.524), (0.029, 1.522)], ax)
+    hw = MOUST_X["half_w"]
+    xs = [hw * math.sin(0.5 * math.pi * (-1 + 2 * k / 8)) for k in range(9)]
+    rows = []
+    for v in (0.0, 0.45, 1.0):
+        row = []
+        for x in xs:
+            ax = abs(x)
+            z = bot(ax) + (top(ax) - bot(ax)) * v
+            h = tr.ray_cast(Vector((x, -0.30, z)), Vector((0, 1, 0)), 0.4)
+            p, n = (h[0], h[1]) if h[0] is not None else (Vector((x, -0.11, z)), Vector((0, -1, 0)))
+            n = (n + Vector((0, -0.6, 0))).normalized()
+            row.append(p + n * (0.0005 + MOUST_X["T"] * (1 - (ax / hw) ** 2) * (1.0 if v < 0.9 else 0.4)))
+        rows.append(row)
+    mb = MBX("moust")
+    mb.grid(rows, "MOUST")
+    return mb.build(bpy.data.collections[COLL], orient=lambda q: (q.x, -0.06, q.z))
+
+
+# ------------------------------------------------------------------ outfit builders
+def build_derby(G, src_hair, head):
+    """X2: dark brown three-piece suit, white club collar, black bow tie, black derby, grey
+    moustache (decal), black boots."""
+    o = "derby"
+    parts = {}
+    parts["jacket"] = named(build_coat(G, "jacket", G.J, G.crotch - 0.035, G.x_open, "SUIT_BROWN", Z["jk_b1"],
+                                       buttons=(Z["jk_b1"], Z["jk_b2"]), pockets=False), o, "jacket")
+    parts["collar"] = named(build_coat_collar(G, G.J, "SUIT_BROWN", coat=parts["jacket"]), o, "collar")
+    sl, cf = build_full_sleeves(G, "SUIT_BROWN")
+    parts["sleeves"] = named(sl, o, "sleeves"); parts["cuffs"] = named(cf, o, "cuffs")
+    mb = MBX("front")
+    xo = lambda z: lin([(Z["wc_v"], 0.0), (1.36, 0.042), (1.44, 0.066)], z) if z > Z["wc_v"] else 0.0
+    wc_panels(mb, G, "SUIT_BROWN", xo, [Z["wc_bot"], 1.02, 1.11, 1.20, Z["wc_v"], 1.36, 1.44])
+    shirt_panel(mb, G, "SHIRT", Z["wc_v"] - 0.03)
+    club_collar(mb, G, "SHIRT")
+    bow_tie(mb, G, "BOWTIE")
+    parts["front"] = named(mb.build(bpy.data.collections[COLL], orient=G.ref_torso(0.02)), o, "front")
+    tro, sho = G.build_legs(bpy.data.collections[COLL])
+    close_crotch(tro, G.crotch)
+    remap(tro, {"TROUSERS": "SUIT_BROWN"})
+    parts["trousers"] = named(tro, o, "trousers"); parts["shoes"] = named(sho, o, "shoes")
+    parts["hat"] = named(build_derby_hat([src_hair, head]), o, "hat")
+    parts["hair"] = trimmed_hair(src_hair, o, derby_band, "HAIR_GREY")
+    parts["moust"] = named(build_moustache_decal(head), o, "moust")
+    return parts
+
+
+def build_cap(G, src_hair, head):
+    """X3: faded blue chambray shirt-sleeves (rolled), unbuttoned dark waistcoat, braces, dark
+    trousers, grey tweed flat cap, brown boots."""
+    o = "cap"
+    parts = {}
+    W, N = G.W, G.N
+    mb = MBX("vest")
+    xo = lambda z: lin([(ZX["wc_bot"], 0.062), (1.10, 0.050), (1.25, 0.050), (1.36, 0.064), (1.44, 0.076)], z)
+    zs = [ZX["wc_bot"], 0.975, 1.03, 1.09, 1.15, 1.21, 1.27, 1.33, 1.37]
+    M = 22
+    rows = []
+    for zi, z in enumerate(zs):
+        pl = solve_phi_for_x(W, z, xo(z), +1)
+        pr = solve_phi_for_x(W, z, xo(z), -1)
+        if pr <= pl:
+            pr += TAU
+        row = []
+        for k, p in enumerate(np.linspace(pl, pr, M)):
+            zz = z
+            if zi == 0:
+                u = min(k, M - 1 - k) / (M - 1)
+                zz = z - 0.030 * max(0.0, 1 - u / 0.10) + 0.012 * smooth01((u - 0.05) / 0.25)
+            row.append(W.surf(zz, p % TAU, 0.004 if zi == 0 else 0.002))       # hangs open, a little loose
+        rows.append(row)
+    last_phis = np.linspace(pl, pr, M)
+    neck_row = [N.surf(G.zneck_v(p), p % TAU, 0.0095) for p in last_phis]
+    mid = []
+    for a_, b_ in zip(rows[-1], neck_row):
+        q = a_.lerp(b_, 0.45); q.z += 0.006
+        mid.append(q)
+    rows += [mid, neck_row]
+    mb.grid(rows, "WC_DARK")
+    parts["vest"] = named(mb.build(bpy.data.collections[COLL], orient=G.ref_torso()), o, "vest")
+    mb = MBX("front")
+    shirt_panel(mb, G, "CHAMBRAY", 1.00, 1.425, n_rows=6, half=0.70, cols=5)
+    soft_collar(mb, G, "CHAMBRAY")
+    # braces: two dark straps from the waistband up under the waistcoat shoulders
+    S = G.S
+    for sg in (1, -1):
+        rows = []
+        for z in (1.02, 1.12, 1.22, 1.32, 1.39):
+            xc = lin([(1.02, 0.056), (1.39, 0.070)], z)
+            row = []
+            for dx in (-0.011, 0.011):
+                p = solve_phi_for_x(S, z, xc + dx, sg)
+                row.append(S.surf(z, p, 0.0035))
+            rows.append(row if sg > 0 else row[::-1])
+        mb.grid(rows, "BRACES")
+    parts["front"] = named(mb.build(bpy.data.collections[COLL], orient=G.ref_torso(0.02)), o, "front")
+    parts["sleeves"] = named(build_rolled_sleeves(G, "CHAMBRAY"), o, "sleeves")
+    tro, sho = G.build_legs(bpy.data.collections[COLL])
+    seat_flare(tro, G)
+    close_crotch(tro, G.crotch)
+    remap(sho, {"SHOE": "BOOT_BROWN"})
+    parts["trousers"] = named(tro, o, "trousers"); parts["shoes"] = named(sho, o, "shoes")
+    parts["hat"] = named(build_flat_cap([src_hair, head], "TWEED"), o, "hat")
+    parts["hair"] = trimmed_hair(src_hair, o, flat_band, "HAIR")
+    return parts
+
+
+def build_motorist(G, src_hair, head):
+    """X9: light tan linen duster, unbuttoned, over a grey suit (waistcoat + trousers), white
+    soft collar, dark tie, light check driving cap with goggles pushed up, brown oxfords."""
+    o = "motorist"
+    parts = {}
+    cr = G.crotch
+    back = lambda phis: 0.5 - 0.5 * np.cos(phis)
+    D = offset_field(G.T, lambda s, ph: 0.026 + 0.008 * back(ph)
+                     + 0.022 * min(1.0, max(0.0, (cr + 0.11 - s) / 0.12))
+                     + 0.022 * np.maximum(np.cos(ph), 0.0) * min(1.0, max(0.0, (cr + 0.16 - s) / 0.12)),
+                     hang_from=1.22, hang_rate=0.0020, smooth=10, floor=0.024)
+    G.D = D
+    xo = lambda z: lin([(0.48, 0.118), (0.70, 0.098), (0.90, 0.085), (1.05, 0.078), (1.10, 0.076),
+                        (Z["gorge"], 0.088), (1.44, 0.094), (1.6, 0.1)], z)
+    parts["duster"] = named(build_coat(G, "duster", D, 0.48, xo, "DUSTER", 1.10, z_mid=10, pockets=False,
+                                       off_fn=lambda z, p: 0.020 * smooth01((0.76 - z) / 0.28)), o, "duster")
+    parts["collar"] = named(build_coat_collar(G, D, "DUSTER", coat=parts["duster"]), o, "collar")
+    sl, cf = build_full_sleeves(G, "DUSTER", ease_add=0.005)
+    parts["sleeves"] = named(sl, o, "sleeves"); parts["cuffs"] = named(cf, o, "cuffs")
+    mb = MBX("front")
+    xw = lambda z: lin([(Z["wc_v"], 0.0), (1.36, 0.040), (1.44, 0.062)], z) if z > Z["wc_v"] else 0.0
+    wc_panels(mb, G, "SUIT_GREY", xw, [Z["wc_bot"], 1.02, 1.11, 1.20, Z["wc_v"], 1.36, 1.44], p1_deg=115)
+    shirt_panel(mb, G, "SHIRT", Z["wc_v"] - 0.03)
+    soft_collar(mb, G, "SHIRT")
+    four_in_hand(mb, G, "TIE", Z["wc_v"] - 0.02)
+    parts["front"] = named(mb.build(bpy.data.collections[COLL], orient=G.ref_torso(0.02)), o, "front")
+    tro, sho = G.build_legs(bpy.data.collections[COLL])
+    close_crotch(tro, G.crotch)
+    remap(tro, {"TROUSERS": "SUIT_GREY"}); remap(sho, {"SHOE": "OXFORD"})
+    parts["trousers"] = named(tro, o, "trousers"); parts["shoes"] = named(sho, o, "shoes")
+    parts["hat"] = named(build_flat_cap([src_hair, head], "CHECK", goggles=True), o, "hat")
+    parts["hair"] = trimmed_hair(src_hair, o, flat_band, "HAIR_DARK")
+    return parts
+
+
+# ------------------------------------------------------------------ batch-2 skinning
+def skirt_blend(ob, crotch, top, k_max=1.0, t_max=0.55):
+    """Long skirts / coat tails: below `top` blend toward pelvis + the two thighs (apron rule),
+    so the cloth neither splits between the legs nor lets the knees through."""
+    gs = {n: (ob.vertex_groups.get(n) or ob.vertex_groups.new(name=n)) for n in ("pelvis", "thigh_l", "thigh_r")}
+    names = {g.index: g.name for g in ob.vertex_groups}
+    for v in ob.data.vertices:
+        p = v.co
+        k = k_max * smooth01((top - p.z) / 0.14)
+        if k <= 0:
+            continue
+        tm = t_max + (0.30 if p.y < -0.02 else 0.0)            # front panels follow the thighs more
+        t = tm * smooth01((crotch + 0.05 - p.z) / 0.22)
+        sx = max(-1.0, min(1.0, p.x / 0.10))
+        tgt = {"pelvis": 1.0 - t, "thigh_l": t * (0.5 + 0.5 * sx), "thigh_r": t * (0.5 - 0.5 * sx)}
+        cur = {names[g.group]: g.weight for g in v.groups}
+        tot = sum(cur.values()) or 1.0
+        allk = set(cur) | set(tgt)
+        for n in allk:
+            w = (1 - k) * cur.get(n, 0.0) / tot + k * tgt.get(n, 0.0)
+            g = ob.vertex_groups.get(n) or ob.vertex_groups.new(name=n)
+            if w > 1e-4:
+                g.add([v.index], w, "REPLACE")
+            elif n in cur:
+                g.remove([v.index])
+
+
+def stage_weights_b2(parts, donor, arm, crotch, coat, hip_src):
+    """Layers that sit on the coat / waistcoat take their weights from it (they never cross it);
+    hat + moustache rigid on Head; the hair copy keeps the sweeper's weights."""
+    sh_x = abs(arm.data.bones["upperarm_l"].head_local.x)
+    from_layer = {"collar": coat, "front": coat if coat in ("jacket", "vest") else None}
+    order = [coat] + [k for k in parts if k != coat]
+    for name in order:
+        ob = parts[name]
+        if name == "hair":
+            continue
+        if name in ("hat", "moust"):
+            transfer_weights(ob, donor, arm, rigid="Head")
+            m = ob.modifiers.new("Armature", "ARMATURE"); m.object = arm
+            continue
+        src = parts[from_layer[name]] if from_layer.get(name) else donor
+        transfer_weights(ob, src, arm)
+        if name == "trousers":
+            mask = ob.vertex_groups.new(name="HIPMASK")
+            for v in ob.data.vertices:
+                t = min(1.0, max(0.0, (v.co.z - (crotch + 0.06)) / 0.08))
+                if t > 0:
+                    mask.add([v.index], t, "REPLACE")
+            m = ob.modifiers.new("DT2", "DATA_TRANSFER")
+            m.object = parts[hip_src]; m.use_vert_data = True
+            m.data_types_verts = {"VGROUP_WEIGHTS"}; m.vert_mapping = "POLYINTERP_NEAREST"
+            m.layers_vgroup_select_src = "ALL"; m.layers_vgroup_select_dst = "NAME"
+            m.vertex_group = "HIPMASK"; m.mix_mode = "REPLACE"; m.mix_factor = 1.0
+            for vg in parts[hip_src].vertex_groups:
+                if vg.name not in ob.vertex_groups:
+                    ob.vertex_groups.new(name=vg.name)
+            activate(ob)
+            bpy.ops.object.modifier_apply(modifier=m.name)
+            ob.vertex_groups.remove(ob.vertex_groups["HIPMASK"])
+            for side, sg in (("l", 1.0), ("r", -1.0)):
+                blend_to_bone(ob, f"thigh_{side}", lambda p, sg=sg: 0.0 if p.x * sg <= 0.0 else
+                              0.8 * min(1.0, max(0.0, (crotch + 0.07 - p.z) / 0.06))
+                              * min(1.0, max(0.0, (p.z - 0.45) / 0.15)))
+        if name == "front":
+            nz = lambda p: (p.z > 1.41 and math.hypot(p.x, p.y + 0.01) < 0.085)
+            blend_to_bone(ob, "neck_01", lambda p: (0.55 if p.y < 0.0 else 0.30) if nz(p) else 0.0)
+        if name == "collar":
+            blend_to_bone(ob, "spine_03", lambda p: 0.85)
+        if name == "sleeves":
+            for side, sg in (("l", 1.0), ("r", -1.0)):
+                blend_to_bone(ob, f"clavicle_{side}",
+                              lambda p, sg=sg: 0.0 if p.x * sg < 0 else
+                              0.85 * min(1.0, max(0.0, (sh_x + 0.05 - p.x * sg) / 0.09)))
+        if name in ("jacket", "duster", "vest"):
+            def collar_f(p):
+                rr = math.hypot(p.x, p.y + 0.005)
+                return 0.85 * min(1.0, max(0.0, (p.z - 1.37) / 0.03)) * min(1.0, max(0.0, (0.15 - rr) / 0.04))
+            blend_to_bone(ob, "spine_03", collar_f)
+        if name == "vest":
+            blend_to_bone(ob, "pelvis", lambda p: 0.85 * smooth01((ZX["band_lo"] + 0.03 - p.z) / 0.08))
+        if name == "jacket":
+            blend_to_bone(ob, "pelvis", lambda p: min(1.0, max(0.0, (crotch + 0.12 - p.z) / 0.14)) * 0.85)
+
+            def front_f(p):
+                if p.y > -0.03 or p.z > 1.07:
+                    return 0.0
+                return 0.75 * min(1.0, (1.07 - p.z) / 0.07) * min(1.0, (-0.03 - p.y) / 0.04)
+            blend_to_bone(ob, "spine_01", lambda p: 0.5 * front_f(p) if p.z > 0.95 else 0.0)
+            blend_to_bone(ob, "pelvis", front_f)
+        if name == "duster":
+            skirt_blend(ob, crotch, crotch + 0.16)
+        finish_weights(ob, smooth=0 if name in ("hat", "moust") else (4 if name in ("jacket", "duster") else 2))
+        m = ob.modifiers.new("Armature", "ARMATURE"); m.object = arm
+    for ob in parts.values():
+        ob.parent = arm
+        ob.matrix_parent_inverse = arm.matrix_world.inverted()
+
+
+# ------------------------------------------------------------------ clip IdleHandsBack
+HB_FRAMES = 144
+HB_CURL = {"l": {"01": 0.25, "02": 0.35, "03": 0.25}, "r": {"01": 0.60, "02": 0.75, "03": 0.45}}
+HB_THUMB = {"l": {"01": 0.05, "02": 0.15, "03": 0.15}, "r": {"01": 0.25, "02": 0.45, "03": 0.35}}
+
+
+def hb_targets(yb):
+    """Rest-frame (pelvis-relative) wrist targets: left hand against the small of the back, palm
+    out, fingers to his right; the right hand cups it from behind, fingers to his left."""
+    W = {"l": Vector((0.080, yb + 0.020, 1.010)), "r": Vector((-0.078, yb + 0.054, 0.995))}
+    F = {"l": Vector((-1.0, 0.10, -0.45)).normalized(), "r": Vector((1.0, 0.10, -0.40)).normalized()}
+    N = {"l": Vector((0.0, 1.0, 0.0)), "r": Vector((0.0, -1.0, 0.0))}
+    POLE_ = {"l": Vector((1.0, 0.55, -0.15)), "r": Vector((-1.0, 0.55, -0.15))}
+    return W, F, N, POLE_
+
+
+def build_hands_back(arm, yb):
+    sc = bpy.context.scene
+    SP = SweepPose(arm)
+    R = SP.R
+    idle = bpy.data.actions["Idle"]
+    act = bpy.data.actions.get("IdleHandsBack")
+    if act:
+        bpy.data.actions.remove(act)
+    arm.animation_data_create()
+    arm.animation_data.action = idle
+    if hasattr(arm.animation_data, "action_slot") and len(getattr(idle, "slots", [])):
+        arm.animation_data.action_slot = idle.slots[0]
+    P = arm.pose.bones
+    rec = []
+    for f in range(HB_FRAMES + 1):
+        sc.frame_set(f)
+        rec.append({n: P[n].matrix.copy() for n in SP.order})
+    act = bpy.data.actions.new("IdleHandsBack"); act.use_fake_user = True
+    arm.animation_data.action = act
+    for pb in P:
+        pb.rotation_mode = "QUATERNION"
+    Wt, Fd, Nd, PL = hb_targets(yb)
+    prev_q = {}
+    reach = []
+    hand_desc = {}
+    for n in SP.order:
+        b = arm.data.bones[n]
+        while b.parent and b.parent.name not in ("hand_l", "hand_r"):
+            b = b.parent
+        if b.parent:
+            hand_desc[n] = b.parent.name[-1]
+    for f, pose0 in enumerate(rec):
+        pose = dict(pose0)
+        Mp = pose["pelvis"] @ R["pelvis"].inverted()
+        M3 = Mp.to_3x3()
+        for side in ("l", "r"):
+            palm_l, thumb_l, _g = SP.hand_loc[side]
+            H3 = _map(palm_l, Vector((0, 1, 0)), M3 @ Nd[side], M3 @ Fd[side])
+            S = SP.fk(pose, f"upperarm_{side}").translation
+            a, b = SP.len[f"arm_{side}"]
+            Wp = Mp @ Wt[side]
+            reach.append(round((Wp - S).length / (a + b), 3))
+            Wr = SP.chain(pose, f"upperarm_{side}", f"lowerarm_{side}", f"hand_{side}", S, Wp,
+                          (M3 @ PL[side]).normalized(), (a, b))
+            SP.twist_split(pose, f"lowerarm_{side}", H3, 0.5)
+            pose[f"hand_{side}"] = Matrix.Translation(Wr) @ H3.to_4x4()
+        for n in SP.order:
+            if n not in hand_desc:
+                continue
+            side = hand_desc[n]
+            p = SP.par[n]
+            base = pose[p] @ R[p].inverted() @ R[n]
+            parts_ = n.split("_")
+            ang = 0.0
+            if parts_[0] in ("index", "middle", "ring", "pinky") and parts_[1] in HB_CURL[side]:
+                ang = HB_CURL[side][parts_[1]] * (1.0 if parts_[0] != "pinky" else 1.1)
+            elif parts_[0] == "thumb" and parts_[1] in HB_THUMB[side]:
+                ang = HB_THUMB[side][parts_[1]]
+            if ang:
+                ang *= CURL_SIGNS.get(parts_[0] + "_" + side, 1.0)
+                base = base @ Matrix.Rotation(ang, 4, "X")
+            pose[n] = base
+        for n in SP.order:
+            p = SP.par[n]
+            ref = (pose[p] @ R[p].inverted() @ R[n]) if p else R[n]
+            loc, qn, _s = (ref.inverted() @ pose[n]).decompose()
+            if n in prev_q and prev_q[n].dot(qn) < 0:
+                qn = -qn
+            prev_q[n] = qn
+            pb = P[n]
+            pb.location = loc; pb.rotation_quaternion = qn; pb.scale = (1, 1, 1)
+            pb.keyframe_insert("location", frame=f, group=n)
+            pb.keyframe_insert("rotation_quaternion", frame=f, group=n)
+    for fc in iter_fcurves(act):
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
+    act.use_frame_range = True
+    act.frame_start, act.frame_end = 0, HB_FRAMES
+    arm.animation_data.action = None
+    print("HANDSBACK reach", min(reach), max(reach))
+
+
+# ------------------------------------------------------------------ layer check (all clips)
+def poke_check(pairs, clips, step=8, tol=0.0015, reach=0.03, inside=False):
+    """Count inner-layer vertices that end up outside the outer layer (nearest point on the
+    outer shell within `reach`, on its outward side by more than `tol`), worst frame per clip."""
+    from mathutils.bvhtree import BVHTree
+    arm = arm_global()
+    sc = bpy.context.scene
+    out = {}
+    for clip in clips:
+        act = bpy.data.actions[clip]
+        arm.animation_data.action = act
+        if hasattr(arm.animation_data, "action_slot") and len(getattr(act, "slots", [])):
+            arm.animation_data.action_slot = act.slots[0]
+        for inner, outer, zlo, zhi in pairs:
+            worst = 0
+            for f in range(int(act.frame_range[0]), int(act.frame_range[1]) + 1, step):
+                sc.frame_set(f)
+                oc, ot = _eval_world(bpy.data.objects[outer])
+                bvh = BVHTree.FromPolygons(oc, ot)
+                ic, _t = _eval_world(bpy.data.objects[inner])
+                bad = 0
+                for p in ic:
+                    if not (zlo < p.z < zhi):
+                        continue
+                    loc, nrm, idx, d = bvh.find_nearest(p, reach)
+                    if loc is not None and ((p - loc).dot(nrm) < -tol if inside else (p - loc).dot(nrm) > tol):
+                        bad += 1
+                worst = max(worst, bad)
+            out[(clip, inner.split("_", 2)[2], outer.split("_", 2)[2])] = worst
+    arm.animation_data.action = None
+    print("POKE", {f"{k[0]}:{k[1]}>{k[2]}": v for k, v in out.items()})
+    return out
+
+
+def build_batch2(G, sweeper_parts, arm):
+    src_hair = sweeper_parts["hair"]; head = sweeper_parts["head"]
+    # build_sweep leaves its last frame on the pose bones: everything below works in the rest pose
+    arm.data.pose_position = "REST"
+    bpy.context.view_layer.update()
+    outfits = {}
+    outfits["derby"] = build_derby(G, src_hair, head)
+    outfits["cap"] = build_cap(G, src_hair, head)
+    outfits["motorist"] = build_motorist(G, src_hair, head)
+    donor = bpy.data.objects["SRC_Body"]
+    stage_weights_b2(outfits["derby"], donor, arm, G.crotch, "jacket", "jacket")
+    stage_weights_b2(outfits["cap"], donor, arm, G.crotch, "vest", "vest")
+    stage_weights_b2(outfits["motorist"], donor, arm, G.crotch, "duster", "front")
+    arm.data.pose_position = "POSE"
+    yb = G.D.surf(1.0, math.pi).y
+    build_hands_back(arm, yb)
+    poke_check([("PART_derby_trousers", "PART_derby_jacket", 0.77, 1.0),
+                ("PART_derby_front", "PART_derby_jacket", 0.95, 1.40)], ("Idle", "Talk"))
+    poke_check([("PART_cap_front", "PART_cap_vest", 1.0, 1.36),
+                ("PART_cap_trousers", "PART_cap_vest", 0.94, 1.0)], ("Idle", "Talk"))
+    poke_check([("PART_motorist_trousers", "PART_motorist_duster", 0.48, 1.0),
+                ("PART_motorist_front", "PART_motorist_duster", 0.95, 1.36)], ("IdleHandsBack", "Idle"))
+    poke_check([("PART_sweeper_hands", "PART_motorist_duster", 0.80, 1.20)], ("IdleHandsBack",), inside=True)
+    for o, parts in outfits.items():
+        tot = 0
+        for k, ob in parts.items():
+            t = tri_count(ob); tot += t
+            print("PART", o, k, t)
+        sk = tri_count(head) + (tri_count(sweeper_parts["hands"]) if o not in HAND_CUT else 0)
+        print("OUTFIT", o, "clothes", tot, "+ head/hands (copied in the bake) ~", sk,
+              "(cut hands counted in the bake)")
+    return outfits
+
+
 # ---------------------------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------------------------
@@ -1155,9 +2063,6 @@ def build_all():
         SweepPose.curl_sign = CURL_SIGNS
         Gr, mbl = build_sweep(arm)
         parts["broom"] = build_broom(Gr, mbl, arm, main)
-        setup_tracks(arm)
-        for o in bpy.data.collections[WORK].objects:
-            o.hide_set(True)
         for k, ob in parts.items():
             tag(ob, "skin_man" if k in ("head", "hands") else ("props" if k == "broom" else OUTFIT))
         tot = 0
@@ -1165,6 +2070,12 @@ def build_all():
             t = tri_count(ob); tot += t
             print("PART", k, t)
         print("TOTAL TRIS", tot)
+        # batch 2 (after the sweeper, so his build is unchanged)
+        global OUTFITS2
+        OUTFITS2 = build_batch2(G, parts, arm)
+        setup_tracks(arm)
+        for o in bpy.data.collections[WORK].objects:
+            o.hide_set(True)
         apron_check()
         bpy.ops.wm.save_mainfile()
     return parts

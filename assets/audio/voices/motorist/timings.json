@@ -1,0 +1,47 @@
+{
+ "bark": {
+  "duration_s": 1.317,
+  "words": [
+   {
+    "w": "Fine",
+    "start": 0.037,
+    "end": 0.316
+   },
+   {
+    "w": "afternoon",
+    "start": 0.35,
+    "end": 0.676
+   },
+   {
+    "w": "for",
+    "start": 0.722,
+    "end": 0.815
+   },
+   {
+    "w": "a",
+    "start": 0.85,
+    "end": 0.873
+   },
+   {
+    "w": "drive.",
+    "start": 0.908,
+    "end": 1.21
+   }
+  ]
+ },
+ "_meta": {
+  "engine": "ElevenLabs",
+  "model": "eleven_multilingual_v2",
+  "voice": "Eric (ElevenLabs premade)",
+  "voice_id": "cjVigY5qzO86Huf0OWal",
+  "settings": {
+   "stability": 0.5,
+   "similarity_boost": 0.75,
+   "style": 0.0,
+   "use_speaker_boost": true
+  },
+  "seed": 1920,
+  "sample_rate": 22050,
+  "note": "words = on-screen tokens in order; times in seconds from clip start"
+ }
+}

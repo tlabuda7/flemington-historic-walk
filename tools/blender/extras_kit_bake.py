@@ -1,5 +1,6 @@
 """
-Background extras - shared atlas (colour x baked AO) + kit GLB export (batch 1: man kit, `sweeper`).
+Background extras - shared atlas (colour x baked AO) + kit GLB export (man kit: `sweeper`, `derby`, `cap`,
+`motorist`; batch-2 outfits get copies of the sweeper's head + hands, AO baked one outfit at a time).
 
 Run in Blender after tools/blender/extras_kit.py (same session, or open
 assets/models/source/extras-kit.blend):
@@ -29,7 +30,7 @@ atlas file, so re-running all kit bakes rebuilds the whole atlas.
    ONE material `extras` (metallic 0, roughness 0.8; double-sided because the apron, rolled
    sleeves and trouser hems are open shells seen from inside), UV "UVMap" into the atlas.
    Rig + mesh scaled uniformly to 1.74 m; exports assets/models/extras-man.glb with NO embedded
-   texture and the clips Idle / Sweep.
+   texture and the clips Idle / Sweep / Talk / IdleHandsBack.
 """
 import bpy, bmesh, os, math
 import numpy as np
@@ -50,19 +51,25 @@ SIZE = 2048
 BLOCK = 512
 INSET = 10                       # px kept free inside each block edge (bake margin + mip bleed)
 FINAL_H = 1.74
-OUTFITS = ("sweeper",)
-OWN_BLOCKS = ("skin_man", "sweeper", "props")
+OUTFITS = ("sweeper", "derby", "cap", "motorist")
+OWN_BLOCKS = ("skin_man", "sweeper", "props", "derby", "cap", "motorist")
+MAIN_PART = {"sweeper": "vest", "derby": "jacket", "cap": "vest", "motorist": "duster"}
+HAND_CUT = {"derby": 0.62, "motorist": 0.62}      # |x| kept of the shared hands copy (inside the sleeve)
 LAYOUT = {"skin_man": (0, 0), "skin_woman": (1, 0), "skin_boy": (2, 0), "props": (3, 0),
           "sweeper": (0, 1), "derby": (1, 1), "cap": (2, 1), "delivery": (3, 1),
           "knickers": (0, 2), "basket": (1, 2), "shirtwaist": (2, 2), "shoeshine": (3, 2),
           "motorist": (0, 3), "boater": (1, 3)}
 SRC_SLOTS = ("SKIN", "HAIR", "EYE", "VEST", "SHIRT", "TROUSERS", "APRON", "SHOE", "GARTER",
-             "STRAW", "HANDLE", "WIRE")
+             "STRAW", "HANDLE", "WIRE",
+             "SUIT_BROWN", "BOWTIE", "FELT", "HATBAND", "HAIR_GREY", "MOUST", "BUTTON",
+             "CHAMBRAY", "WC_DARK", "BRACES", "TWEED", "BOOT_BROWN",
+             "DUSTER", "SUIT_GREY", "TIE", "CHECK", "OXFORD", "GLASS", "BRASS", "LEATHER", "HAIR_DARK")
 PART_WEIGHT = {   # share inside its own block
     "head": 0.70, "hands": 0.30,
     "hair": 0.07, "vest": 0.24, "front": 0.05, "sleeves": 0.15, "trousers": 0.24, "apron": 0.15,
     "shoes": 0.08,
     "broom": 1.0,
+    "jacket": 0.30, "duster": 0.34, "collar": 0.03, "cuffs": 0.015, "hat": 0.07, "moust": 0.006,
 }
 
 
@@ -92,7 +99,7 @@ def pname(ob):
 HAIR_BROWN = hexlin("4A3423")
 
 
-def hair_colour_x(g):
+def hair_colour_x(g, base=None):
     x, y, z = g.xyz()
     s1 = g.noise((60.0, 700.0, 60.0), detail=3)
     s2 = g.noise((700.0, 60.0, 60.0), detail=3)
@@ -100,7 +107,7 @@ def hair_colour_x(g):
     ny = g.m("ABSOLUTE", sep.outputs[1])
     st = g.mix(g.maprange(ny, 0.4, 0.8, 0, 1), s1, s2)
     v = g.maprange(g.m("ADD", st, 0.0), 0.35, 0.75, 0.78, 1.30)
-    return g.mix(1.0, g.rgb(HAIR_BROWN), v, "MULTIPLY")
+    return g.mix(1.0, g.rgb(base or HAIR_BROWN), v, "MULTIPLY")
 
 
 def skin_material_x(name, with_face):
@@ -218,6 +225,83 @@ def build_source_materials():
     wood_or_straw("SRC_STRAW", "B08E48", "D8BC74", 0.18, stretch=700.0)
     wood_or_straw("SRC_HANDLE", "A7835A", "C9A77C", 0.10, stretch=220.0)
     mat = bpy.data.materials.get("SRC_WIRE"); g = G(mat); g.base(hexlin("6B2A22"))   # red stitching
+    build_source_materials_b2()
+
+
+def flat(name, hexcol, noise_amt=0.0, scale=80.0):
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    g = G(mat)
+    c = g.rgb(hexlin(hexcol))
+    if noise_amt:
+        v = g.maprange(g.noise((scale, scale, scale), detail=3), 0.3, 0.7, 1.0 - noise_amt, 1.0 + noise_amt)
+        c = g.mix(1.0, c, v, "MULTIPLY")
+    g.base(c)
+    return mat
+
+
+def build_source_materials_b2():
+    """Batch 2 slots: X2 derby (brown suit), X3 cap (chambray, tweed), X9 motorist (duster)."""
+    def tint(f):
+        return lambda g, c: g.mix(1.0, c, tuple(f) + (1.0,), "MULTIPLY")
+
+    def hem_dust(g, c, z0=0.20, z1=0.06, k=0.35, col="5E574C"):
+        x, y, z = g.xyz()
+        d = g.m("MULTIPLY", g.maprange(z, z0, z1, 0, 1), g.maprange(g.noise((50.0, 50.0, 50.0)), 0.3, 0.7, 0.4, 1.0))
+        return g.mix(g.m("MULTIPLY", d, k), c, g.rgb(hexlin(col)))
+    HERR = os.path.join(TEX, "suit_charcoal_herringbone.jpg")
+    WOOL = os.path.join(TEX, "poly_wool_herringbone.jpg")
+    POP = os.path.join(TEX, "shirt_white_poplin.jpg")
+    LEA = os.path.join(TEX, "brown_leather.jpg")
+    # dark brown three-piece suit (X2)
+    cloth("SRC_SUIT_BROWN", HERR, 0.27,
+          lambda g, c: hem_dust(g, g.mix(1.0, c, (1.75, 1.00, 0.58, 1.0), "MULTIPLY"), k=0.22))
+    flat("SRC_BOWTIE", "151414", 0.15)
+    flat("SRC_FELT", "1E1C1B", 0.12, 40.0)
+    flat("SRC_HATBAND", "0D0D0D")
+    mat = bpy.data.materials.get("SRC_HAIR_GREY"); g = G(mat); g.base(hair_colour_x(g, hexlin("948C85")))
+    mat = bpy.data.materials.get("SRC_HAIR_DARK"); g = G(mat); g.base(hair_colour_x(g, hexlin("33251A")))
+    flat("SRC_MOUST", "807870", 0.25, 400.0)
+    flat("SRC_BUTTON", "2A2420")
+
+    # faded blue chambray work shirt (X3): white poplin tinted, slub noise, a little dust
+    def chambray(g, c):
+        c = g.mix(1.0, c, (0.24, 0.34, 0.50, 1.0), "MULTIPLY")
+        v = g.maprange(g.noise((400.0, 400.0, 30.0), detail=2), 0.3, 0.7, 0.85, 1.15)
+        c = g.mix(1.0, c, v, "MULTIPLY")
+        dust = g.maprange(g.noise((25.0, 25.0, 25.0)), 0.45, 0.75, 0.0, 0.12)
+        return g.mix(dust, c, g.rgb(hexlin("9C9484")))
+    cloth("SRC_CHAMBRAY", POP, 0.29, chambray)
+    cloth("SRC_WC_DARK", HERR, 0.27, tint((1.25, 1.15, 1.02)))
+    flat("SRC_BRACES", "3A2E26", 0.1)
+    cloth("SRC_TWEED", WOOL, 0.12, tint((0.80, 0.78, 0.74)))
+    cloth("SRC_BOOT_BROWN", LEA, 0.30,
+          lambda g, c: hem_dust(g, g.mix(1.0, c, (0.85, 0.85, 0.85, 1.0), "MULTIPLY"), 0.07, 0.02, 0.45, "7A6E5E"))
+
+    # light tan linen duster (X9), a little soiled toward the hem
+    def duster(g, c):
+        x, y, z = g.xyz()
+        c = g.mix(1.0, c, (0.72, 0.58, 0.36, 1.0), "MULTIPLY")
+        blot = g.maprange(g.noise((8.0, 8.0, 8.0), detail=4), 0.52, 0.72, 0.0, 0.18)
+        hem = g.maprange(z, 0.70, 0.50, 0.0, 0.22)
+        return g.mix(g.m("MINIMUM", g.m("ADD", blot, hem), 0.4), c, g.rgb(hexlin("7A6A52")))
+    cloth("SRC_DUSTER", POP, 0.22, duster)
+    cloth("SRC_SUIT_GREY", WOOL, 0.25, tint((0.70, 0.70, 0.72)))
+    flat("SRC_TIE", "2E1C1E", 0.1)
+
+    # light check driving cap: wool tinted light, darker check lines in object space
+    def check(g, c):
+        x, y, z = g.xyz()
+        c = g.mix(1.0, c, (1.55, 1.40, 1.12, 1.0), "MULTIPLY")
+        lx = g.maprange(g.m("ABSOLUTE", g.m("SUBTRACT", g.m("FRACT", g.m("DIVIDE", x, 0.016)), 0.5)), 0.38, 0.47, 0, 1)
+        ly = g.maprange(g.m("ABSOLUTE", g.m("SUBTRACT", g.m("FRACT", g.m("DIVIDE", g.m("ADD", y, z), 0.016)), 0.5)),
+                        0.38, 0.47, 0, 1)
+        k = g.m("MULTIPLY", g.m("MAXIMUM", lx, ly), 0.45)
+        return g.mix(k, c, g.rgb(hexlin("6E6252")))
+    cloth("SRC_CHECK", WOOL, 0.12, check)
+    cloth("SRC_OXFORD", LEA, 0.30, tint((1.10, 1.05, 1.0)))
+    flat("SRC_GLASS", "8FA4AE")
+    flat("SRC_BRASS", "A8854E")
+    cloth("SRC_LEATHER", LEA, 0.20, tint((0.7, 0.7, 0.7)))
 
 
 # ----------------------------------------------------------------------------------------------
@@ -377,9 +461,7 @@ def bake_all():
     if sc.world is None:
         sc.world = bpy.data.worlds.new("World")
     sc.world.light_settings.distance = 0.12
-    select_only(P, P[0])
     sc.cycles.samples = 128
-    bpy.ops.object.bake(type="AO", use_selected_to_active=False, use_clear=True, margin=6)
 
     def rebake(target, hide):
         obs = [bpy.data.objects[h] for h in hide]
@@ -390,14 +472,32 @@ def bake_all():
         bpy.ops.object.bake(type="AO", use_selected_to_active=False, use_clear=False, margin=4)
         for o in obs:
             o.hide_render = False
-    # parts that show from under other parts in motion are re-baked without them
-    rebake("PART_sweeper_trousers", ["PART_sweeper_apron", "PART_sweeper_vest"])
-    rebake("PART_sweeper_vest", ["PART_sweeper_apron", "PART_sweeper_sleeves"])
-    rebake("PART_sweeper_hands", ["PART_sweeper_sleeves", "PART_sweeper_broom"])
-    rebake("PART_sweeper_sleeves", ["PART_sweeper_vest", "PART_sweeper_hands"])
-    rebake("PART_sweeper_broom", ["PART_sweeper_hands"])
+    # every outfit stands in the same spot: bake each with only its own parts (+ the shared head
+    # and hands) renderable, so no outfit darkens another
+    shared = (head, hands)
+    for i, outfit in enumerate(OUTFITS):
+        mine = [o for o in P if o.get("outfit") == outfit and o not in shared]
+        for o in P:
+            o.hide_render = not (o in mine or o in shared)
+        sel = mine + (list(shared) if outfit == "sweeper" else [])
+        select_only(sel, sel[0])
+        bpy.ops.object.bake(type="AO", use_selected_to_active=False, use_clear=(i == 0), margin=6)
+        # parts that show from under other parts in motion are re-baked without them
+        for tgt, hide in REBAKE.get(outfit, ()):
+            rebake(f"PART_{outfit}_{tgt}", [f"PART_{outfit}_{h}" for h in hide])
+    for o in P:
+        o.hide_render = False
     arm.data.pose_position = "POSE"
     return col, ao
+
+
+REBAKE = {
+    "sweeper": (("trousers", ("apron", "vest")), ("vest", ("apron", "sleeves")), ("hands", ("sleeves", "broom")),
+                ("sleeves", ("vest", "hands")), ("broom", ("hands",))),
+    "derby": (("trousers", ("jacket",)), ("front", ("jacket", "collar")), ("sleeves", ("jacket", "cuffs"))),
+    "cap": (("trousers", ("vest",)), ("front", ("vest",)), ("sleeves", ("vest",))),
+    "motorist": (("trousers", ("duster",)), ("front", ("duster", "collar")), ("sleeves", ("duster", "cuffs"))),
+}
 
 
 def push_pull(img, valid):
@@ -495,7 +595,7 @@ def rest_height(arm, obs):
 
 
 def rescale(arm, bodies):
-    z0, z1 = rest_height(arm, bodies)
+    z0, z1 = rest_height(arm, [b for b in bodies if b.name == "sweeper"])     # bareheaded: crown height
     k = FINAL_H / z1
     if abs(k - 1.0) < 1e-4:
         return 1.0
@@ -508,7 +608,9 @@ def rescale(arm, bodies):
             if fc.data_path.endswith(".location"):
                 for kp in fc.keyframe_points:
                     kp.co.y *= k; kp.handle_left.y *= k; kp.handle_right.y *= k
-    z0n, z1n = rest_height(arm, bodies)
+    z0n, z1n = rest_height(arm, [b for b in bodies if b.name == "sweeper"])
+    for b in bodies:
+        print("HEIGHT", b.name, [round(v, 4) for v in rest_height(arm, [b])])
     print("RESCALE", round(k, 5), "height", round(z1, 4), "->", round(z1n, 4), "soles", round(z0n, 4))
     return k
 
@@ -525,8 +627,33 @@ def iter_fcurves(act):
             yield fc
 
 
+def skin_copies():
+    """Every batch-2 outfit gets its own copy of the sweeper's head + hands (same Atlas UVs in the
+    shared skin_man block, same weights); in coat sleeves the forearms are cut off at HAND_CUT."""
+    head = bpy.data.objects["PART_sweeper_head"]; hands = bpy.data.objects["PART_sweeper_hands"]
+    for outfit in OUTFITS[1:]:
+        for src in (head, hands):
+            nm = f"PART_{outfit}_{pname(src)}"
+            old = bpy.data.objects.get(nm)
+            if old:
+                bpy.data.objects.remove(old)
+            ob = src.copy(); ob.data = src.data.copy()
+            ob.name = ob.data.name = nm
+            ob["outfit"] = outfit
+            for c in src.users_collection:
+                c.objects.link(ob)
+            if src is hands and outfit in HAND_CUT:
+                bm_ = bmesh.new(); bm_.from_mesh(ob.data)
+                kill = [f for f in bm_.faces if all(abs(v.co.x) < HAND_CUT[outfit] for v in f.verts)]
+                bmesh.ops.delete(bm_, geom=kill, context="FACES")
+                bmesh.ops.delete(bm_, geom=[v for v in bm_.verts if not v.link_faces], context="VERTS")
+                bm_.to_mesh(ob.data); bm_.free()
+            print("SKIN COPY", nm, sum(len(p.vertices) - 2 for p in ob.data.polygons), "tris")
+
+
 def join_outfits(atlas):
     clear_targets()
+    skin_copies()
     arm = bpy.data.objects[RIG]
     mat = final_material(atlas)
     bones = {b.name for b in arm.data.bones}
@@ -539,7 +666,7 @@ def join_outfits(atlas):
                 me.uv_layers.remove(lay)
             for vg in [g for g in ob.vertex_groups if g.name not in bones]:
                 ob.vertex_groups.remove(vg)
-        main = next(o for o in P if pname(o) == "vest")
+        main = next(o for o in P if pname(o) == MAIN_PART[outfit])
         select_only(P, main)
         bpy.ops.object.join()
         body = bpy.context.view_layer.objects.active

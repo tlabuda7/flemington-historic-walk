@@ -1,5 +1,6 @@
 """
-Preview renders of the background-extras kit for the reviewer (batch 1: X1, the sweeper).
+Preview renders of the background-extras kit for the reviewer (X1 sweeper; batch 2: X2 derby, X3 cap,
+X9 motorist, the X2/X3 pair, lineup of all four).
 
 Run in Blender after extras_kit_bake.py:
     exec(open(r"<project>/tools/blender/extras_kit_preview.py").read())
@@ -117,23 +118,53 @@ def run():
     render("extras-sweeper-sweep.png", cam, (-3.9, -0.9, 1.0), (0.0, -0.40, 0.75), 50, (1280, 1280), "Sweep", 7)
     render("extras-sweeper-closeup.png", cam, (0.35, -1.35, 1.45), (-0.02, -0.30, 1.33), 60, (1280, 1024), "Sweep", 14)
     render("extras-sweeper-broom.png", cam, (0.9, -2.2, 0.55), (-0.10, -0.75, 0.15), 55, (1280, 960), "Sweep", 12)
-    # lineup: Sweep + the kit's Idle (a linked duplicate of rig + mesh) + height pole
-    arm2 = arm.copy(); arm2.animation_data_clear()
-    c.objects.link(arm2)
-    body2 = body.copy(); c.objects.link(body2)
-    body2.parent = arm2
-    for m in body2.modifiers:
-        if m.type == "ARMATURE":
-            m.object = arm2
-    arm2.location = (-1.1, 0.0, 0.0)
-    arm2.animation_data_create()
-    idle = bpy.data.actions["Idle"]
-    arm2.animation_data.action = idle
-    if hasattr(arm2.animation_data, "action_slot") and len(getattr(idle, "slots", [])):
-        arm2.animation_data.action_slot = idle.slots[0]
-    render("extras-lineup.png", cam, (-0.2, -5.6, 1.0), (-0.2, 0.0, 0.85), 50, (1280, 960), "Sweep", 10,
+    # batch 2: X2 derby (Talk), X3 cap (Idle), X9 motorist (IdleHandsBack), front + three-quarter
+    body.hide_render = True
+    for outfit, clip, fr in (("derby", "Talk", 30), ("cap", "Idle", 40), ("motorist", "IdleHandsBack", 60)):
+        ob = bpy.data.objects[outfit]
+        ob.hide_render = False
+        render(f"extras-{outfit}-front.png", cam, (0.0, -4.0, 1.05), (0.0, 0.0, 0.88), 50, full, clip, fr)
+        render(f"extras-{outfit}-three-quarter.png", cam, (2.5, -3.2, 1.3), (0.0, 0.0, 0.88), 50, full, clip, fr)
+        render(f"extras-{outfit}-closeup.png", cam, (0.45, -1.45, 1.55), (0.0, 0.0, 1.38), 60, (1280, 1024), clip, fr)
+        if outfit == "motorist":       # hands clasped behind the back
+            render("extras-motorist-back.png", cam, (-2.2, 3.4, 1.3), (0.0, 0.0, 0.9), 50, full, clip, fr)
+        ob.hide_render = True
+    body.hide_render = False
+
+    def twin(outfit, x, y, yaw, clip, frame_off):
+        """A duplicate of rig + one outfit mesh, placed and playing its own clip."""
+        a2 = arm.copy(); a2.animation_data_clear(); c.objects.link(a2)
+        b2 = bpy.data.objects[outfit].copy(); c.objects.link(b2)
+        b2.hide_render = False
+        b2.parent = a2
+        for m in b2.modifiers:
+            if m.type == "ARMATURE":
+                m.object = a2
+        a2.location = (x, y, 0.0); a2.rotation_mode = "XYZ"; a2.rotation_euler = (0, 0, math.radians(yaw))
+        a2.animation_data_create()
+        act = bpy.data.actions[clip]
+        a2.animation_data.action = act
+        if hasattr(a2.animation_data, "action_slot") and len(getattr(act, "slots", [])):
+            a2.animation_data.action_slot = act.slots[0]
+        a2.animation_data.action_extrapolation = "HOLD"
+        return [a2, b2]
+    # lineup: sweeper (Sweep) | derby (Talk) | cap (Idle) | motorist (IdleHandsBack) + height pole
+    tmp = twin("derby", -1.1, 0.0, 0, "Talk", 0) + twin("cap", 1.1, 0.0, 0, "Idle", 0) \
+        + twin("motorist", 2.2, 0.0, 0, "IdleHandsBack", 0)
+    for o in bpy.data.objects:
+        if o.name.startswith("EX_Ref_"):
+            o.location.x = -2.0
+    render("extras-lineup.png", cam, (0.1, -7.4, 1.0), (0.1, 0.0, 0.85), 50, (1280, 800), "Sweep", 10,
            show_ref=True)
-    bpy.data.objects.remove(body2); bpy.data.objects.remove(arm2)
+    for o in tmp:
+        bpy.data.objects.remove(o)
+    # the X2 / X3 pair as placed in the scene: 1.1 m apart, facing each other (X2 talks, X3 listens)
+    body.hide_render = True
+    tmp = twin("derby", -0.55, 0.0, 90, "Talk", 0) + twin("cap", 0.55, 0.0, -90, "Idle", 0)
+    render("extras-pair-x2-x3.png", cam, (0.6, -4.2, 1.35), (0.0, 0.0, 0.9), 45, (1280, 960), "Sweep", 30)
+    for o in tmp:
+        bpy.data.objects.remove(o)
+    body.hide_render = False
     # restore
     arm.animation_data.action = None
     for pb in arm.pose.bones:

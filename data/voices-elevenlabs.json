@@ -42,6 +42,10 @@
     "sweeper": {
       "voice_id": "bIHbv24MWmeRgasZH58o",
       "name": "Will (ElevenLabs premade)"
+    },
+    "motorist": {
+      "voice_id": "cjVigY5qzO86Huf0OWal",
+      "name": "Eric (ElevenLabs premade)"
     }
   }
 }

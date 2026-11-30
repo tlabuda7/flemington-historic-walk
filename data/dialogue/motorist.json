@@ -1,0 +1,9 @@
+{
+  "id": "motorist",
+  "name": "Motorist admiring his Ford (background extra X9)",
+  "note": "Background extra, not a townsperson: one bark, no panel (js/people.js `extra`). Spoken by tools/make_voices_elevenlabs.py record --only motorist.",
+  "start": "bark",
+  "nodes": {
+    "bark": { "text": "Fine afternoon for a drive.", "replies": [] }
+  }
+}

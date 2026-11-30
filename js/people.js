@@ -422,10 +422,13 @@ function getBlobTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const ctx = c.getContext('2d');
+  // An opaque GREY gradient (white centre, black edge): three.js reads an alphaMap's GREEN
+  // channel, so a black gradient with canvas alpha (as before 2026-11-30) drew nothing.
+  // Same approach as the passing car's shadow (js/traffic.js).
   const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, 'rgba(0,0,0,1)');
-  g.addColorStop(0.45, 'rgba(0,0,0,0.75)');
-  g.addColorStop(1, 'rgba(0,0,0,0)');
+  g.addColorStop(0, '#fff');
+  g.addColorStop(0.45, '#bfbfbf');
+  g.addColorStop(1, '#000');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
   blobTexture = new THREE.CanvasTexture(c);
@@ -861,8 +864,8 @@ function roundRect(ctx, x, y, w, h, r) {
  * The bark text must not contain ';' (A-Frame's attribute separator).
  */
 const EXTRAS = {
-  kitUrl: (kit) => 'assets/models/extras-' + kit + '.glb?v=1',
-  atlasUrl: 'assets/textures/extras-atlas.jpg?v=1',
+  kitUrl: (kit) => 'assets/models/extras-' + kit + '.glb?v=2',
+  atlasUrl: 'assets/textures/extras-atlas.jpg?v=2',
   maxShadows: 32,
   fullRateWithin: 15        // m: mixers every frame inside this, every 2nd frame beyond
 };
@@ -1047,14 +1050,13 @@ AFRAME.registerComponent('extra', {
       if (!clip) { console.warn('extra: no clip ' + name + ' in kit ' + d.kit); return; }
       this.actions[name] = this.mixer.clipAction(clip);
     });
-    const first = d.alt && d.phase ? d.alt : d.clip;
+    const first = this.turnClip(this.el.sceneEl.time || 0);
     const a = this.actions[first];
     if (a) {
       a.play();
       a.time = Math.random() * a.getClip().duration;  // never two in step
     }
     this.current = first;
-    this.turnLeft = d.alt ? d.turns : Infinity;
     this.mixer.update(0);
     this.ready = true;
     this.sys.add(this);
@@ -1096,12 +1098,12 @@ AFRAME.registerComponent('extra', {
     }
     if (!this.shown) return;           // hidden: no mixer time
 
-    // Turn-taking (pairs): swap clip and alt every `turns` seconds with a crossfade.
-    if (this.turnLeft !== Infinity) {
-      this.turnLeft -= dt;
-      if (this.turnLeft <= 0) {
-        this.turnLeft += this.data.turns;
-        const next = this.current === this.data.clip ? this.data.alt : this.data.clip;
+    // Turn-taking (pairs): clip and alt swap every `turns` seconds with a crossfade. The turn
+    // comes from the scene clock, not a per-extra countdown, so the two of a pair (phase 0 and
+    // 1) stay in opposite turns even if one was hidden for a moment at the 40 m edge.
+    if (this.data.alt) {
+      const next = this.turnClip(time);
+      if (next !== this.current) {
         const from = this.actions[this.current], to = this.actions[next];
         if (from && to) { to.reset().play(); from.crossFadeTo(to, this.data.crossFade, false); }
         this.current = next;
@@ -1116,6 +1118,14 @@ AFRAME.registerComponent('extra', {
     }
 
     if (this.data.bark) this.updateBark(time);
+  },
+
+  // Which clip this extra plays at scene time `time` (ms): `clip`, or for a pair whose turn it is.
+  turnClip(time) {
+    const d = this.data;
+    if (!d.alt) return d.clip;
+    const n = Math.floor(time / 1000 / Math.max(0.5, d.turns)) + (d.phase ? 1 : 0);
+    return (n & 1) ? d.alt : d.clip;
   },
 
   /* ---- the one line ---- */
