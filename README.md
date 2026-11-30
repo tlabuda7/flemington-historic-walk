@@ -31,6 +31,7 @@ first visit can take a minute or two. Later visits may be faster, because the br
 These are the same instructions the page shows in its top-left corner.
 
 **On a computer**
+- Wait for the loading bar on the start screen, then press **Start**. The **?** button (or **H**) shows the controls again.
 - Click the scene to look around with the mouse. Press **Esc** to get the mouse back.
 - **W A S D** or the **arrow keys** walk. Hold **Shift** to walk faster.
 - **N** shows or hides the map (top right).

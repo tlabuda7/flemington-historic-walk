@@ -12,8 +12,8 @@ Made by Tarik Labuda, 2026.
 ## 1. Showing it on a laptop or desktop computer
 
 1. Open **Chrome** or **Edge** (Firefox also works). Type the link and press Enter.
-2. Wait until the street appears. The first time this can take a minute or two, because the walk
-   is about 100 MB.
+2. A start screen appears with a loading bar. The first time, loading can take a minute or two, because the walk
+   is about 100 MB. When it says "Ready", press **Start**. (The **?** button or **H** shows the controls again.)
 3. Click once on the picture. Now the mouse turns your view. (Press **Esc** to get the mouse
    pointer back.)
 4. Walk with **W A S D** or the **arrow keys**. Hold **Shift** to walk faster.
@@ -29,7 +29,7 @@ has not been tested.
 
 1. Put on the headset and open the **Browser** app (Meta Quest Browser).
 2. Type the link in the address bar and press Enter.
-3. Wait until the street has loaded on the flat page.
+3. Wait until the start screen says "Ready" on the flat page.
 4. Press the **VR** button (goggles icon) in the bottom-right corner of the page.
 5. Controls:
    - **Left stick**: walk. Hold the **left trigger** to walk faster.
