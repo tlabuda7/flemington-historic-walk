@@ -23,7 +23,8 @@ Under 1,000 triangles:
   the tree at y = 0.175. (Until 2026-11-11 it was a square pit with granite edging; that
   version is kept locally as assets/models/source/street-tree-before-pits.glb.)
 Vertex colours ("Col") darken bark near the ground and the inside of the crown.
-Materials are plain Principled (lit in the scene, no lightmap).
+Materials are plain Principled (lit in the scene, no lightmap). The leaf material has its
+specular highlight switched off (KHR_materials_specular, specularFactor 0; see "Leaves" below).
 
 Backdrop variant (for lawns and yards, e.g. the big Court St maples scaled 2.1-2.35):
     TREE_BACKDROP = True
@@ -58,6 +59,7 @@ OLD = bool(globals().get("TREE_OLD", False))             # True: the mature old 
 BACKDROP = bool(globals().get("TREE_BACKDROP", False)) or OLD   # True: no pit, trunk sunk 0.3 m
 OUT = PROJECT + (r"\assets\models\old-maple.glb" if OLD else
                  r"\assets\models\backdrop-tree.glb" if BACKDROP else r"\assets\models\street-tree.glb")
+OUT = globals().get("TREE_OUT") or OUT      # TREE_OUT = "<path>.glb": export somewhere else first, check, then copy
 NAME = "OldMaple" if OLD else "BackdropTree" if BACKDROP else "StreetTree"
 TEX = PROJECT + r"\assets\textures"
 LEAF_TEX = TEX + r"\leaf_cluster.png"
@@ -97,8 +99,10 @@ else:
     bpy.context.scene.collection.children.link(col)
 
 
-def material(name, image=None, alpha=False, roughness=0.85):
-    """Principled material; colour map x vertex colour (the web multiplies COLOR_0 too)."""
+def material(name, image=None, alpha=False, roughness=0.85, specular=None):
+    """Principled material; colour map x vertex colour (the web multiplies COLOR_0 too).
+    specular: Principled "Specular IOR Level" (0 = no highlight; exported as
+    KHR_materials_specular specularFactor)."""
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -107,6 +111,9 @@ def material(name, image=None, alpha=False, roughness=0.85):
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     bsdf.inputs["Roughness"].default_value = roughness
+    if specular is not None:
+        spec_in = bsdf.inputs.get("Specular IOR Level") or bsdf.inputs.get("Specular")
+        spec_in.default_value = specular
     vc = nt.nodes.new("ShaderNodeVertexColor")
     vc.layer_name = "Col"
     tex = nt.nodes.new("ShaderNodeTexImage")
@@ -164,7 +171,15 @@ for _ in range(CARDS):
 leaf_mesh = bpy.data.meshes.new(NAME + "_Leaves")
 bm.to_mesh(leaf_mesh)
 bm.free()
-leaf_mesh.materials.append(material("Tree_Leaves", LEAF_TEX, alpha=True))
+# No specular highlight on the leaves (2026-12-01, "pale straw streaks"): the cards are shaded
+# with the crown's outward normals, not their own, so on cards near the crown's outline (and on
+# far-side cards seen through gaps) the normal is at right angles to, or points away from, the
+# viewer. three.js clamps N.V to 0 there and its GGX visibility term then returns its maximum,
+# whatever the roughness: a flat sun-coloured highlight (the scene's sun is 1.8 x pi with
+# A-Frame's legacy lights) that drew those cards as pale yellow-beige streaks against the sky.
+# Specular IOR Level 0 is exported as KHR_materials_specular {specularFactor: 0}; three.js then
+# loads the leaves as a MeshPhysicalMaterial with specularIntensity 0 (diffuse light only).
+leaf_mesh.materials.append(material("Tree_Leaves", LEAF_TEX, alpha=True, specular=0.0))
 
 loop_normals = []
 for poly in leaf_mesh.polygons:
@@ -471,6 +486,7 @@ for o in TREE:
 for o in bpy.context.scene.objects:
     o.select_set(o in TREE)
 vc_modes = [i.identifier for i in bpy.ops.export_scene.gltf.get_rna_type().properties["export_vertex_color"].enum_items]
+bpy.context.view_layer.objects.active = TREE[0]
 bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", use_selection=True, export_yup=True,
                           export_vertex_color="ACTIVE" if "ACTIVE" in vc_modes else vc_modes[0])
 for o in TREE:

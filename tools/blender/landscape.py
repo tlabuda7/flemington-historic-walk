@@ -23,6 +23,8 @@ TEX = os.path.join(ROOT, "assets", "textures", "landscape", "tree_silhouettes.pn
 BLEND = os.path.join(ROOT, "assets", "models", "source", "landscape.blend")
 GLB = os.path.join(ROOT, "assets", "models", "landscape.glb")
 PREV = os.path.join(ROOT, "assets", "models", "previews")
+GLB = globals().get("LANDSCAPE_OUT") or GLB           # export somewhere else first, check, then copy
+RENDER = bool(globals().get("LANDSCAPE_RENDER", True))  # False: skip the two Blender previews
 
 EXAG = 1.0          # vertical exaggeration knob (spec: 1.0; reviewer may allow <= 1.5 beyond 6 km)
 EXAG_MIN_KM = 6.0   # exaggeration only applies beyond this true distance
@@ -52,6 +54,7 @@ def sstep(a, b, x):
 
 SKY_H = hexc("#ebe4cb"); HAZE = hexc("#bfc6c2")
 SEAM = mix(hexc("#6f6a45"), SKY_H, 0.93)
+NEAR_FIELDS = ("#5f7038", "#6c7a3e", "#566a36", "#74803f", "#627436")   # near meadows / crops (patchwork)
 
 # ---------------------------------------------------------------- DEM
 meta = json.load(open(DEM_JSON))
@@ -171,13 +174,23 @@ def build_terrain(coll, parent):
             dE = (elev(X + g, Y) - elev(X - g, Y)) / (2 * g); dN = (elev(X, Y + g) - elev(X, Y - g)) / (2 * g)
             nrm = np.array([-dE, -dN, 1.0]); nrm /= np.linalg.norm(nrm)
             slope = math.hypot(dE, dN)
-            if el > 120 or slope > 0.08: base = hexc("#47512f")
+            nz_field = not (el > 120 or slope > 0.08)
+            if not nz_field: base = hexc("#47512f")
             else:
                 nz = noise(X, Y)
                 base = hexc("#5a6236") if nz > 0.75 else hexc("#8a8752") if nz > -0.1 else hexc("#6f7a3e")
-            c = base * (0.78 + 0.22 * max(0.0, float(nrm @ SUN)))
+            # 2026-12-01 ("pale lake-like band on the west horizon"): the nearest fields (true
+            # 0.7-4 km) are meadow green, darker close in, instead of dry khaki ...
+            near = 1.0 - sstep(1500, 4000, r)
+            base = mix(base, hexc(NEAR_FIELDS[int((noise(X * 1.7 + 300, Y * 1.3) + 2) * 2.5) % len(NEAR_FIELDS)] if nz_field else "#465430"),
+                       0.70 * near)
+            c = base * (0.78 + 0.22 * max(0.0, float(nrm @ SUN))) * (1.0 - 0.10 * near)
             c = mix(c, haze_col(r), haze_h(r))
-            c = mix(SEAM, c, sstep(330, 400, rp))
+            # ... and the near-sky "seam" colour, which used to fade out over the ring's first
+            # 70 m (rp 330-400: a flat pale strip wherever the land rises above eye level, as it
+            # does to the west and north-west), now only tints the sunk inner edge (ring 0, 0.30 m
+            # below the ground disc), where it meets the fogged rim of the scene's ground.
+            if i == 0: c = mix(c, SEAM, 0.40)
             cols.append(lin(c))
     n = len(verts)
     for j in range(AZ_SEG):  # outer skirt
@@ -227,8 +240,23 @@ def build_trees(coll, parent):
         for k in (-1, 1):
             add(d * random.uniform(0.97, 1.0), phi0 + math.radians(1.25 * k), d * 0.06, random.uniform(18, 22), 0, "#3f4a2c", 8)
 
+    # Band N (2026-12-01): near hedgerows and tree lines at true 0.72-1.6 km, the first thing
+    # beyond the scene's ground: long low strips that break up the foot of the hills where the
+    # pale band was. Own random generator and fixed U offsets, so every older quad (and the Town
+    # silhouettes built afterwards) keeps its place and shape.
+    rn = random.Random(1204)
+    fixed_u = {}
+    for _ in range(84):
+        hedge = rn.random() < 0.7
+        r, phi = rn.uniform(720, 1600), rn.uniform(0, 2 * math.pi)
+        w, h = (rn.uniform(110, 240), rn.uniform(9, 14)) if hedge else (rn.uniform(70, 130), rn.uniform(15, 21))
+        yaw = phi + math.radians(rn.uniform(-35, 35))
+        span = min(1.0, (w / h) / 4)
+        fixed_u[len(quads)] = rn.uniform(0, 1 - span)
+        quads.append((r * math.sin(phi), r * math.cos(phi), yaw, w, h, 1 if hedge else 0, "#39462a"))
+
     verts, faces, uvs, cols = [], [], [], []
-    for (X, Y, yaw, w, h, kind, colhex) in quads:
+    for qi, (X, Y, yaw, w, h, kind, colhex) in enumerate(quads):
         tx, ty = math.cos(yaw), -math.sin(yaw)  # tangent (perpendicular to the radial dir)
         corners = []
         for s in (-0.5, 0.5):
@@ -238,7 +266,8 @@ def build_trees(coll, parent):
         if kind >= 10:  # building cell
             cell = kind - 10; u0, u1 = cell / 4, (cell + 1) / 4; row = 3
         else:
-            row = kind; span = min(1.0, (w / h) / 4); u0 = random.uniform(0, 1 - span); u1 = u0 + span
+            row = kind; span = min(1.0, (w / h) / 4)
+            u0 = fixed_u[qi] if qi in fixed_u else random.uniform(0, 1 - span); u1 = u0 + span
         v0, v1 = 1 - (row + 1) / 4 + 0.002, 1 - row / 4 - 0.002
         r = math.hypot(X, Y)
         col = lin(mix(hexc(colhex), haze_col(r), min(1.0, haze_h(r) + 0.05)))
@@ -459,7 +488,7 @@ def main(render=True):
     for ob in (t, tr, tw): print("TRIS", ob.name, tri_count(ob))
     print("TRIS total", sum(tri_count(o) for o in (t, tr, tw)))
     export(coll); print("GLB", GLB, os.path.getsize(GLB), "bytes")
-    if render:
+    if render and RENDER:
         vt = bpy.context.scene.view_settings.view_transform
         g = setup_preview_scene()
         preview("north", 0); preview("west-ridge", -55)
