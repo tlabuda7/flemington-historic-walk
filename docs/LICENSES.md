@@ -93,6 +93,12 @@ A few signs (for example the carved bank name on the Masonic Hall and the "DEMOC
 drawn with fonts installed on the maker's Windows computer (Times New Roman Bold, Rockwell Bold).
 Only the finished pictures are in the project; no font files are included.
 
+## Thanks
+
+With thanks to **Amanda Flatin**, a Flemington resident whose idea this project was and who provided
+guidance and insight throughout. The West Jersey History Project's Flemington gallery provided most of the
+reference photographs (see the list below and the README's "Thanks and credits").
+
 ## Reference photos that are NOT in the project
 
 Many old postcards and photos were used **only for looking at** while modelling. They are **not

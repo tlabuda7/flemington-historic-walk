@@ -66,7 +66,10 @@ the walk needs it to stay under 1.5 m/s). Peak walking speed 1.47 m/s (shot 3), 
 
 Title card 0:00–0:02.5 ("Flemington Main Street, c. 1920" / "A virtual walk"); tour fades to black
 over its last 3 s; closing card 3:41.4–3:44.4 ("Made by Tarik Labuda, 2026" /
-"tlabuda7.github.io/flemington-historic-walk"). The passing Model T (southbound, with its driver)
+"tlabuda7.github.io/flemington-historic-walk"), then a thanks card 3:44.4–3:47.9 ("With thanks to
+Amanda Flatin, whose idea this project was" / "Reference photographs: West Jersey History Project,
+Hunterdon County Historical Society, Library of Congress"; added 2026-12-01, `THANKS_S` = 3.5 s;
+assembly re-run from the existing frames, no new narration). The passing Model T (southbound, with its driver)
 passes the camera at 3:22.9, during "as a Model T goes by", and drives away down the frame.
 Exact camera keyframes: `SHOTS` in `tools/make_video_tour.py`; the full schedule:
 `media/video-tour/timeline.json`.

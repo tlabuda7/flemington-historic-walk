@@ -1856,7 +1856,10 @@ AFRAME.registerComponent('street-props', {
    rig has moved.
    ------------------------------------------------------------------ */
 AFRAME.registerComponent('follow-rig', {
-  schema: { factor: { default: 0.85 }, rig: { default: '#rig' } },
+  // pinTexture: for a flat disc (a-circle turned -90 about X) with a repeating map: shift
+  // the map as the disc moves, so the ground texture stays put in the world instead of
+  // sliding along with you.
+  schema: { factor: { default: 0.85 }, rig: { default: '#rig' }, pinTexture: { default: false } },
   init: function () { this.lastX = NaN; this.lastZ = NaN; },
   tick: function () {
     var rig = document.querySelector(this.data.rig);
@@ -1864,8 +1867,18 @@ AFRAME.registerComponent('follow-rig', {
     var p = rig.object3D.position;
     if (p.x === this.lastX && p.z === this.lastZ) return;
     this.lastX = p.x; this.lastZ = p.z;
-    this.el.object3D.position.x = p.x * this.data.factor;
-    this.el.object3D.position.z = p.z * this.data.factor;
+    var cx = p.x * this.data.factor, cz = p.z * this.data.factor;
+    this.el.object3D.position.x = cx;
+    this.el.object3D.position.z = cz;
+    if (!this.data.pinTexture) return;
+    var mesh = this.el.getObject3D('mesh');
+    var map = mesh && mesh.material && mesh.material.map;
+    var r = mesh && mesh.geometry.parameters && mesh.geometry.parameters.radius;
+    if (!map || !r) return;
+    // CircleGeometry: u = (x / r + 1) / 2, v = (y / r + 1) / 2; local y = world -z.
+    var k = 1 / (2 * r);
+    var u = cx * k * map.repeat.x, v = -cz * k * map.repeat.y;
+    map.offset.set(u - Math.floor(u), v - Math.floor(v));
   }
 });
 

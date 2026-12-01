@@ -449,7 +449,10 @@ AFRAME.registerComponent('blob-shadow', {
       new THREE.PlaneGeometry(d.width, d.depth),
       new THREE.MeshBasicMaterial({
         color: 0x000000, alphaMap: getBlobTexture(), transparent: true,
-        opacity: d.opacity, depthWrite: false
+        opacity: d.opacity, depthWrite: false,
+        // 2 mm is too little at 30 m and more: pull the patch towards the camera in the depth
+        // test as well, so it never flickers against the walk under it.
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
       })
     );
     this.mesh.rotation.x = -Math.PI / 2;
@@ -944,7 +947,8 @@ AFRAME.registerSystem('extras', {
     const geo = new THREE.PlaneGeometry(1, 1);
     geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({
-      color: 0x000000, alphaMap: getBlobTexture(), transparent: true, opacity: 0.6, depthWrite: false
+      color: 0x000000, alphaMap: getBlobTexture(), transparent: true, opacity: 0.6, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2      // no flicker at a distance
     });
     this.shadowMesh = new THREE.InstancedMesh(geo, mat, EXTRAS.maxShadows);
     this.shadowMesh.count = 0;

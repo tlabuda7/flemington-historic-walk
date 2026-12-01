@@ -33,6 +33,7 @@ FPS = 30
 W, H = 1280, 720
 TITLE_S = 2.5
 CLOSE_S = 3.0
+THANKS_S = 3.5          # second closing card: thanks and photo credits
 BREATH = 1.2
 FADE_END_S = 3.0          # fade to black over the end of shot 11
 
@@ -159,10 +160,10 @@ def path():
                "shots": [{"n": s["n"], "frames": s["frames"]} for s in shots],
                "car": {"dir": "S", "pass_frame": int(round(car * FPS))}},
               open(os.path.join(FR, "poses.json"), "w"), separators=(",", ":"))
-    json.dump({"fps": FPS, "title_s": TITLE_S, "close_s": CLOSE_S, "tour_s": round(nf / FPS, 3),
+    json.dump({"fps": FPS, "title_s": TITLE_S, "close_s": CLOSE_S, "thanks_s": THANKS_S, "tour_s": round(nf / FPS, 3),
                "shots": shots, "keyframes": K, "car_pass_s": round(car, 3)},
               open(os.path.join(VT, "timeline.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-    print("tour %.2f s, %d frames; video with cards %.2f s" % (nf / FPS, nf, nf / FPS + TITLE_S + CLOSE_S))
+    print("tour %.2f s, %d frames; video with cards %.2f s" % (nf / FPS, nf, nf / FPS + TITLE_S + CLOSE_S + THANKS_S))
 
 
 # ---------------------------------------------------------------- cards and captions (Pillow)
@@ -224,6 +225,12 @@ def cards():
           ("A virtual walk", 36, True, BROWN, 0)], os.path.join(out, "title.jpg"))
     card([("Made by Tarik Labuda, 2026", 46, False, INK, 28),
           ("tlabuda7.github.io/flemington-historic-walk", 30, True, BROWN, 0)], os.path.join(out, "closing.jpg"))
+    card([("With thanks to Amanda Flatin,", 46, False, INK, 14),
+          ("whose idea this project was", 36, True, INK, 44),
+          ("Reference photographs:", 30, True, BROWN, 18),
+          ("West Jersey History Project", 32, False, INK, 12),
+          ("Hunterdon County Historical Society", 32, False, INK, 12),
+          ("Library of Congress", 32, False, INK, 0)], os.path.join(out, "thanks.jpg"))
     shots, _ = timeline()
     for s in shots:
         if s["caption"]:
@@ -257,7 +264,7 @@ def assemble(ffmpeg):
     clips = load_clips()
     b = os.path.join(VT, "build")
     tour = tl["tour_s"]
-    total = TITLE_S + tour + CLOSE_S
+    total = TITLE_S + tour + CLOSE_S + THANKS_S
     nf = int(round(tour * FPS))
     # 1. picture: frames (one folder per shot) -> concat list
     lst = os.path.join(b, "frames.txt")
@@ -270,12 +277,13 @@ def assemble(ffmpeg):
                     sys.exit("missing frame " + p)
                 f.write("file '%s'\nduration %.6f\n" % (p.replace("\\", "/"), 1 / FPS))
         f.write("file '%s'\n" % p.replace("\\", "/"))
-    # 2. video filter: tour frames + captions + fade, title and closing cards with fades
+    # 2. video filter: tour frames + captions + fade, title, closing and thanks cards with fades
     inputs = ["-f", "concat", "-safe", "0", "-i", lst,
               "-loop", "1", "-framerate", str(FPS), "-t", str(TITLE_S), "-i", os.path.join(b, "title.jpg"),
-              "-loop", "1", "-framerate", str(FPS), "-t", str(CLOSE_S), "-i", os.path.join(b, "closing.jpg")]
+              "-loop", "1", "-framerate", str(FPS), "-t", str(CLOSE_S), "-i", os.path.join(b, "closing.jpg"),
+              "-loop", "1", "-framerate", str(FPS), "-t", str(THANKS_S), "-i", os.path.join(b, "thanks.jpg")]
     fc = ["[0:v]fps=%d,trim=end_frame=%d,setpts=PTS-STARTPTS,format=yuv420p[t0]" % (FPS, nf)]
-    cur, idx = "t0", 3
+    cur, idx = "t0", 4
     for s in shots:
         if not s["caption"]:
             continue
@@ -291,7 +299,9 @@ def assemble(ffmpeg):
               % (FPS, TITLE_S - 0.6))
     fc.append("[2:v]fps=%d,format=yuv420p,fade=t=in:st=0:d=0.8,fade=t=out:st=%.3f:d=0.8,setsar=1[close]"
               % (FPS, CLOSE_S - 0.8))
-    fc.append("[title][tour][close]concat=n=3:v=1:a=0,scale=in_range=pc:out_range=tv,format=yuv420p[vout]")
+    fc.append("[3:v]fps=%d,format=yuv420p,fade=t=in:st=0:d=0.6,fade=t=out:st=%.3f:d=0.8,setsar=1[thanks]"
+              % (FPS, THANKS_S - 0.8))
+    fc.append("[title][tour][close][thanks]concat=n=4:v=1:a=0,scale=in_range=pc:out_range=tv,format=yuv420p[vout]")
     # 3. audio: narration clips at their times; under them a quiet bed made of the walk's own
     #    street sounds (assets/audio, SOURCES.md): the crowd murmur, birdsong one-shots, one unseen
     #    horse-and-wagon pass and the passing Model T's engine in shot 11; about -26 LUFS, ducked

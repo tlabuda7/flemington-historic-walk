@@ -12,22 +12,22 @@
        the file names A-Frame asks for; see js/vendor/README.md). -->
   <script>window.AFRAME_CDN_ROOT = 'js/vendor/webxr-input-profiles-assets-1.0.20/';</script>
   <!-- A-Frame 1.6.0 (WebXR framework). -->
-  <script src="js/vendor/aframe-1.6.0.min.js?v=20261130i"></script>
+  <script src="js/vendor/aframe-1.6.0.min.js?v=20261201a"></script>
   <!-- aframe-extras 7.7.0, loaders bundle only: provides `animation-mixer`,
        which plays the people's animation clips (Idle, Talk). -->
-  <script src="js/vendor/aframe-extras-7.7.0.loaders.min.js?v=20261130i"></script>
+  <script src="js/vendor/aframe-extras-7.7.0.loaders.min.js?v=20261201a"></script>
   <!-- Our own code: shared components, the building kit, the modelled landmarks,
        the townspeople you can talk to, and the street sounds. -->
-  <script src="js/components.js?v=20261130i"></script>
-  <script src="js/ground.js?v=20261130i"></script>
-  <script src="js/kit.js?v=20261130i"></script>
-  <script src="js/landmarks.js?v=20261130i"></script>
-  <script src="js/people.js?v=20261130i"></script>
-  <script src="js/ambience.js?v=20261130i"></script>
-  <script src="js/traffic.js?v=20261130i"></script>
-  <script src="js/minimap.js?v=20261130i"></script>
+  <script src="js/components.js?v=20261201a"></script>
+  <script src="js/ground.js?v=20261201a"></script>
+  <script src="js/kit.js?v=20261201a"></script>
+  <script src="js/landmarks.js?v=20261201a"></script>
+  <script src="js/people.js?v=20261201a"></script>
+  <script src="js/ambience.js?v=20261201a"></script>
+  <script src="js/traffic.js?v=20261201a"></script>
+  <script src="js/minimap.js?v=20261201a"></script>
   <!-- Start screen, help and About panel (page overlay; not shown inside VR). -->
-  <script src="js/ui.js?v=20261130i"></script>
+  <script src="js/ui.js?v=20261201a"></script>
 
   <style>
     /* ---- Page UI (js/ui.js): start screen, help, About. Not visible inside the headset. ---- */
@@ -77,6 +77,8 @@
     }
     .ui-maker { margin: 12px 0 0 !important; font-size: 12px; color: #7a6450; }
     #about .ui-card { max-width: 640px; font-size: 14px; }
+    #about .ui-credits { margin: 0.3em 0 0.6em; padding-left: 1.2em; }
+    #about .ui-credits li { margin-bottom: 0.3em; }
     /* Help: small "?" button top-left; H or the button opens the help card. */
     #help-btn {
       position: fixed; top: 12px; left: 12px; z-index: 11;
@@ -177,10 +179,33 @@
       <p>Full notes on what is documented and what is guessed:
         <a href="https://github.com/tlabuda7/flemington-historic-walk/blob/main/docs/ACCURACY.md"
            target="_blank" rel="noopener">docs/ACCURACY.md</a></p>
-      <h3>Sources</h3>
-      <p>Library of Congress: Historic American Buildings Survey (HABS) photographs and the 1921
-        Sanborn maps, both public domain. Reference photographs courtesy of West Jersey History
-        (westjerseyhistory.org). Textures from Poly Haven (CC0). People built from MakeHuman and
+      <h3>Thanks</h3>
+      <p>With thanks to Amanda Flatin, a Flemington resident whose idea this
+        project was and who provided guidance and insight throughout.</p>
+      <h3>Photographs and maps consulted</h3>
+      <ul class="ui-credits">
+        <li>The <a href="https://westjerseyhistory.org/images/hunterdon/flemington/"
+          target="_blank" rel="noopener">West Jersey History Project</a> (westjerseyhistory.org),
+          Flemington gallery: most of the old postcards and photographs the buildings were
+          modelled from.</li>
+        <li>The Hunterdon County Historical Society: the Asher Stryker glass plate of Main Street
+          (c. 1906&ndash;10).</li>
+        <li>The <a href="https://www.loc.gov/" target="_blank" rel="noopener">Library of
+          Congress</a>: Historic American Buildings Survey (HABS) photographs, the 1910 and 1921
+          Sanborn fire-insurance maps, and two Flemington booklets (1898, 1910) scanned for the
+          <a href="https://archive.org/details/flemingtonwheret00flem" target="_blank"
+          rel="noopener">Internet Archive</a>, all public domain.</li>
+        <li><a href="https://goodspeedhistories.com/" target="_blank" rel="noopener">Goodspeed
+          Histories</a>, <a href="https://cinematreasures.org/theaters/15430" target="_blank"
+          rel="noopener">Cinema Treasures</a> (the Palace Theatre) and the
+          <a href="https://78main.wordpress.com/" target="_blank" rel="noopener">78main.wordpress.com</a>
+          history blog.</li>
+        <li>U.S. Geological Survey, 3D Elevation Program (the shape of the distant hills).</li>
+      </ul>
+      <p>The West Jersey History, Historical Society, Goodspeed and Cinema Treasures pictures
+        were used for reference only, to model from; they are not reproduced in the walk.</p>
+      <h3>Other sources</h3>
+      <p>Textures from Poly Haven (CC0). People built from MakeHuman and
         Quaternius assets (CC0). Street sounds from BigSoundBank, Wikimedia Commons and Freesound
         (CC0 / public domain). Made with A-Frame and aframe-extras (MIT licence, copies included in js/vendor/).</p>
       <p>Voices of Mr. Pickell, Mr. Rittenhouse, the shopper, the grocer&rsquo;s boy,
@@ -253,9 +278,12 @@
 
     <!-- Ground beyond the street (yards, lots): a 335 m disc that follows the player rig
          at 0.85 (follow-rig, js/components.js), like the distant landscape ring, so its
-         edge always meets the ring's inner edge (330 m, sunk to y -0.30) without a gap. -->
+         edge always meets the ring's inner edge (330 m, sunk to y -0.30) without a gap.
+         Dry turf and earth (grass_worn.jpg, 2.51 m tile: 670 m / 267) instead of a flat
+         colour; pinTexture keeps the pattern fixed in the world while the disc moves. -->
     <a-circle id="ground" rotation="-90 0 0" radius="335" segments="64"
-      material="color: #6f6a45; roughness: 1" follow-rig="factor: 0.85"></a-circle>
+      material="src: assets/textures/ground/grass_worn.jpg; repeat: 267 267; color: #b4c894; roughness: 1"
+      follow-rig="factor: 0.85; pinTexture: true"></a-circle>
 
     <!-- Distant landscape (assets/models/landscape.glb; built by tools/blender/landscape.py
          from USGS 3DEP elevation, tools/prepare_landscape_dem.py + prepare_landscape_textures.py).
@@ -346,6 +374,9 @@
     </a-entity>
     <a-entity id="backdrop-trees-south-end" instanced-trees="src: url(assets/models/backdrop-tree.glb)">
       <a-entity id="btree-end-9" position="-10.8 0.15 70" rotation="0 143 0" scale="2.2 2.2 2.2"></a-entity>
+      <!-- In front of the plain massing houses of the far-town silhouettes south-west of 95-97. -->
+      <a-entity id="btree-end-19" position="-12.8 0.15 80" rotation="0 60 0" scale="2.3 2.3 2.3"></a-entity>
+      <a-entity id="btree-end-20" position="-13.2 0.15 99" rotation="0 250 0" scale="2.2 2.2 2.2"></a-entity>
       <a-entity id="btree-end-10" position="-10.8 0.15 89" rotation="0 204 0" scale="2.3 2.3 2.3"></a-entity>
       <a-entity id="btree-end-11" position="-10.8 0.15 108" rotation="0 265 0" scale="2.2 2.2 2.2"></a-entity>
       <a-entity id="btree-end-12" position="-10.8 0.15 127" rotation="0 326 0" scale="2.3 2.3 2.3"></a-entity>
@@ -582,6 +613,36 @@
     <a-entity id="back-lots" position="0 0 0" rotation="0 0 0"
       gltf-model="url(assets/models/back-lots.glb)"
       baked-lighting="lightmap: assets/textures/back-lots-lightmap.jpg; intensity: 1.0203"></a-entity>
+    <!-- Back-lot board fences (board-fence, js/ground.js; 1 draw call, ~150 triangles): close
+         the views through the lanes and across the west lawns, which used to run out to an
+         empty plain. Plain guesses (no map shows fences this far back), 2.2 m high so they
+         hide the horizon at eye height. East: across the far ends of alley 80 and the gap
+         hotel / Nevius (x 104), behind the shed at the lane at 32. West: behind the
+         blacksmith's and the Palace alley, round the back of the lawns of 57 Main ... County
+         Offices and along the north and west edges of the Court St park. -->
+    <a-entity id="back-fences" board-fence="height: 2.2; lines:
+      104 -9.5 104 3, 104 -20 104 -12,
+      72 -148 72 -129,
+      -84 -110 -84 -84,
+      -80 -146 -80 -120,
+      -47 -93 -47 -61.5, -47 -61.5 -173 -61.5, -173 -61.5 -173 -1"></a-entity>
+    <!-- Back-lot trees behind the fences above (backdrop-tree.glb; per-tree culling, so only
+         the trees in view are drawn). Each group is drawn only while you stand where it can
+         be seen (hide-beyond z band): west = behind the lawns of 57 Main ... County Offices and
+         at the ends of the blacksmith's lane and the Palace alley; east = at the ends of
+         alley 80 and the gap hotel / Nevius. Each group costs 2 draw calls while shown. -->
+    <a-entity id="backdrop-trees-west-back" instanced-trees="src: url(assets/models/backdrop-tree.glb)"
+      hide-beyond="x: -10; z: -80; distance: 300; zMin: -146; zMax: -15">
+      <a-entity position="-56 0 -76" rotation="0 30 0" scale="2.2 2.2 2.2"></a-entity>
+      <a-entity position="-60 0 -52" rotation="0 110 0" scale="2.3 2.3 2.3"></a-entity>
+      <a-entity position="-90 0 -96" rotation="0 20 0" scale="2.2 2.2 2.2"></a-entity>
+      <a-entity position="-88 0 -137" rotation="0 300 0" scale="2.1 2.1 2.1"></a-entity>
+    </a-entity>
+    <a-entity id="backdrop-trees-alleys-east" instanced-trees="src: url(assets/models/backdrop-tree.glb)"
+      hide-beyond="x: 10; z: -7; distance: 200; zMin: -24; zMax: 8">
+      <a-entity position="98 0 -2" rotation="0 70 0" scale="2.2 2.2 2.2"></a-entity>
+      <a-entity position="99 0 -16" rotation="0 160 0" scale="2.0 2.0 2.0"></a-entity>
+    </a-entity>
     <!-- Fences and small props (PLAN.md "Street details pass 2", batch B;
          tools/blender/street_details.py): wire fence at the Wurts office (from the
          "Dr. Tompkins" photo), picket fence at 65, County Offices pipe rail and board fence,
@@ -932,8 +993,9 @@
       baked-lighting="lightmap: assets/textures/odd-fellows-hall-lightmap.jpg?v=2; intensity: 1.2495"
       glass-reflect></a-entity>
     <!-- Masonic Hall / Hunterdon County National Bank (90–94 Main), Sept 1921 state:
-         tools/blender/masonic_hall.py + masonic_hall_bake.py. Position = centre of the stone front face. -->
-    <a-entity id="bldg-90-94-main" position="10.00 0.15 30.92" rotation="0 -90 0"
+         tools/blender/masonic_hall.py + masonic_hall_bake.py. Position = centre of the stone front face.
+         y 0.156, not 0.15: its door sills lay exactly on the sidewalk top and flickered; 6 mm up cures it. -->
+    <a-entity id="bldg-90-94-main" position="10.00 0.156 30.92" rotation="0 -90 0"
       gltf-model="url(assets/models/masonic-hall.glb)"
       baked-lighting="lightmap: assets/textures/masonic-hall-lightmap.jpg; intensity: 1.1751"
       glass-reflect></a-entity>
@@ -1000,7 +1062,10 @@
     <a-entity id="rig" position="0 0.15 18" locomotion="speed: 2; snapAngle: 45">
       <!-- 1.6 m eye height on desktop (1.75 m with the rig offset); in VR the headset
            supplies the real height, plus the rig's 0.15 m. -->
-      <a-entity id="camera" camera="near: 0.05; far: 10000" position="0 1.6 0"
+      <!-- near 0.1 (was 0.05): twice the depth precision at a distance, against flicker where
+           two surfaces nearly touch; nothing is ever seen closer than 10 cm (dialogue panels
+           stay 0.6 m or more away; controllers this close to the eyes would clip anyway). -->
+      <a-entity id="camera" camera="near: 0.1; far: 10000" position="0 1.6 0"
         look-controls="pointerLockEnabled: true"></a-entity>
       <!-- Quest 2 Touch controllers. A-Frame 1.6.0 calls these oculus-touch-controls
            (the newer name meta-touch-controls does not exist in this version). -->

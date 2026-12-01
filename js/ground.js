@@ -621,8 +621,15 @@
         road: mat(dir + 'road_oiled_earth.jpg'),
         concrete: mat(this.data.concrete, { side: THREE.DoubleSide }),
         flags: mat(dir + 'walk_bluestone_flags.jpg', { side: THREE.DoubleSide }),
-        brick: mat(dir + 'walk_brick.jpg', { side: THREE.DoubleSide }),
-        curb: mat(dir + 'curb_stone.jpg', { side: THREE.DoubleSide }),
+        // Brick and curb are drawn a little "in front" (polygonOffset) of what lies under them:
+        // the curb face shares its plane with the side skirts of the corner walks (Court St,
+        // Bloomfield Ave, Higgins Ave), its top lies 1 cm over the walk, and the brick patch
+        // by 38-40 Main 4 mm over the flags. Without the offset these fought in the depth
+        // buffer and flickered when seen from 20 m or more (owner, 2026-11-30, video 2:26).
+        brick: mat(dir + 'walk_brick.jpg', { side: THREE.DoubleSide,
+          polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
+        curb: mat(dir + 'curb_stone.jpg', { side: THREE.DoubleSide,
+          polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
         grass: mat(dir + 'grass_lawn.jpg', { side: THREE.DoubleSide }),
         soft: mat(dir + 'ground_detail.jpg', { side: THREE.DoubleSide }),
         decals: mat(dir + 'street_decals.png', {
@@ -686,6 +693,75 @@
         mesh.material.dispose();
         this.el.removeObject3D(k);
       });
+    }
+  });
+
+  /* ------------------------------------------------------------------ */
+  /* board-fence                                                         */
+  /* ------------------------------------------------------------------ */
+  /*
+   * Plain board fences along straight lines, all drawn as one mesh (one draw call): the
+   * back-lot fences that close the views through the lanes and across the lawns, so they
+   * end in fences instead of an empty plain. "x0 z0 x1 z1" per line, separated by commas;
+   * grey vertical boards (planks_grey.jpg, 2 m tile), both faces, lit like the ground.
+   *
+   *   <a-entity board-fence="height: 1.8; lines: -47 -93 -47 -61, -47 -61.5 -172 -61.5"></a-entity>
+   */
+  AFRAME.registerComponent('board-fence', {
+    schema: {
+      lines: { default: '' },
+      height: { default: 1.8 },
+      thick: { default: 0.06 },
+      src: { default: 'assets/textures/wurts-law-office/planks_grey.jpg' },
+      color: { type: 'color', default: '#b8b2a6' },
+      tile: { default: 2.0 }
+    },
+
+    update() {
+      this.remove();
+      const d = this.data, pos = [], uv = [], idx = [];
+      const quad = (a, b, c, e, ua, ub, va, vb) => {
+        const i = pos.length / 3;
+        pos.push(...a, ...b, ...c, ...e);
+        uv.push(ua, va, ub, va, ub, vb, ua, vb);
+        idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+      };
+      d.lines.split(',').forEach((entry) => {
+        const v = entry.trim().split(/\s+/).map(Number);
+        if (v.length !== 4 || v.some(isNaN)) return;
+        const [x0, z0, x1, z1] = v;
+        const len = Math.hypot(x1 - x0, z1 - z0);
+        if (len < 0.01) return;
+        const nx = -(z1 - z0) / len * d.thick / 2, nz = (x1 - x0) / len * d.thick / 2;
+        const H = d.height, y0 = -0.05, U = len / d.tile, V = (H - y0) / d.tile;
+        // two faces (front and back) and the top edge
+        quad([x0 + nx, y0, z0 + nz], [x1 + nx, y0, z1 + nz], [x1 + nx, H, z1 + nz], [x0 + nx, H, z0 + nz], 0, U, 0, V);
+        quad([x1 - nx, y0, z1 - nz], [x0 - nx, y0, z0 - nz], [x0 - nx, H, z0 - nz], [x1 - nx, H, z1 - nz], 0, U, 0, V);
+        quad([x0 + nx, H, z0 + nz], [x1 + nx, H, z1 + nz], [x1 - nx, H, z1 - nz], [x0 - nx, H, z0 - nz], 0, U, 0, 0.02);
+      });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      const map = new THREE.TextureLoader().load(d.src);
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 4;
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+        map, color: d.color, roughness: 1, metalness: 0, side: THREE.DoubleSide
+      }));
+      mesh.name = 'board-fence';
+      this.el.setObject3D('mesh', mesh);
+    },
+
+    remove() {
+      const mesh = this.el.getObject3D('mesh');
+      if (!mesh) return;
+      mesh.geometry.dispose();
+      mesh.material.map.dispose();
+      mesh.material.dispose();
+      this.el.removeObject3D('mesh');
     }
   });
 

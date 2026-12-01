@@ -95,6 +95,29 @@ parts. Their voices are synthetic speech made with ElevenLabs. The web page uses
 toolkit for 3D and VR on the web. Much of the research, measuring and modelling was done with
 AI assistants (Anthropic's Claude) working under the maker's direction.
 
+## Thanks and credits
+
+With thanks to **Amanda Flatin**, a Flemington resident whose idea this project was and who provided
+guidance and insight throughout.
+
+Photographs and maps consulted:
+
+- The [West Jersey History Project](https://westjerseyhistory.org/images/hunterdon/flemington/)
+  (westjerseyhistory.org), Flemington gallery: most of the old postcards and photographs the
+  buildings were modelled from.
+- The Hunterdon County Historical Society: the Asher Stryker glass plate of Main Street
+  (c. 1906–10).
+- The [Library of Congress](https://www.loc.gov/): Historic American Buildings Survey (HABS)
+  photographs, the 1910 and 1921 Sanborn fire-insurance maps, and two Flemington booklets
+  (1898, 1910) scanned for the [Internet Archive](https://archive.org/details/flemingtonwheret00flem).
+- [Goodspeed Histories](https://goodspeedhistories.com/),
+  [Cinema Treasures](https://cinematreasures.org/theaters/15430) (the Palace Theatre) and the
+  [78main.wordpress.com](https://78main.wordpress.com/) history blog.
+- U.S. Geological Survey, 3D Elevation Program (the shape of the distant hills).
+
+The West Jersey History, Historical Society, Goodspeed and Cinema Treasures pictures were used for
+reference only, to model from; they are not reproduced in the walk or in this repository.
+
 ## More documents
 
 - [docs/GUIDE.md](docs/GUIDE.md): guide for the historical society (showing it to visitors,
