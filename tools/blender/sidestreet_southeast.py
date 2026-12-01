@@ -487,6 +487,46 @@ def build_ground():
 
 
 # ===========================================================================
+# Outbuildings in the yard north of alley 80, behind L1-L4 (QA 2026-11-30): Sept 1921 Sanborn
+# sheet 2 (+-1 m). Seen from Main St through the gaps by the Union Hotel and the Nevius store.
+#   O1  "Auto" garage, 2-storey frame, scene x 91.5 .. 108.6, z -22.3 .. -15.8   PLAIN-GUESS (MAP)
+#       (stops 0.3 m short of the Spring St walk; gable roof along x, drive doors to the yard)
+#   O2  1-storey frame shed, x 89.1 .. 91.3, z -30.8 .. -27.2                     PLAIN-GUESS (MAP)
+#   O3  "W.C." double privy, x 65.5 .. 69.4, z -30.7 .. -28.6                     PLAIN-GUESS (MAP)
+# Plain weathered wood / tin, no rng draws (the other buildings keep their random windows).
+# ===========================================================================
+def build_outbuildings():
+    p = "O1"
+    x0, x1, y0, y1 = fp(91.5, 108.3, -22.3, -15.8)
+    eave = G + 6.0
+    rise = (y1 - y0) / 2 * TAN(25)
+    ym = (y0 + y1) / 2
+    gable_walls(p, "clap", x0, x1, y0, y1, eave, rise, "x")
+    gable_roof(p, x0, x1, y0, y1, eave, rise, "x", oe=0.3, og=0.25, top="sw:tin_dark", under="sw:wood_grey")
+    window(p, "barn_doors", "-x", (x0, ym, G), 2.8, 2.9)                       # drive door to the yard
+    for yy in (ym - 1.8, ym + 1.8):
+        window(p, "win_cream_3", "-x", (x0, yy, G + 3.4), 0.85, 1.35)
+    window(p, "attic_window", "-x", (x0, ym, eave + 0.2), 0.7, 0.8)
+    for xx in (95.0, 101.5):                                                    # yard side (south)
+        window(p, "barn_doors", "-y", (xx, y0, G), 3.0, 2.9)
+    for k, xx in enumerate((94.0, 97.6, 101.2, 104.8)):
+        window(p, "win_cream_%d" % (k % 4), "-y", (xx, y0, G + 3.4), 0.85, 1.35)
+    for k, xx in enumerate((95.0, 100.0, 105.0)):                               # north side
+        window(p, "win_cream_%d" % (k + 4), "+y", (xx, y1, G + 3.4), 0.85, 1.35)
+    window(p, "door_brown", "+x", (x1, ym, G), 1.0, 2.2)                        # Spring St end
+    window(p, "win_cream_1", "+x", (x1, ym, G + 3.4), 0.85, 1.35)
+    p = "O2"
+    x0, x1, y0, y1 = fp(89.1, 91.3, -30.8, -27.2)
+    shed(p, "sw:wood_grey", "sw:tin_dark", x0, x1, y0, y1, G + 3.1, G + 2.5, "n", under="sw:wood_grey")
+    window(p, "door_brown", "-y", ((x0 + x1) / 2, y0, G), 1.0, 2.1)
+    p = "O3"
+    x0, x1, y0, y1 = fp(65.5, 69.4, -30.7, -28.6)
+    shed(p, "sw:wood_grey", "sw:tin_dark", x0, x1, y0, y1, G + 2.6, G + 2.2, "n", under="sw:wood_grey")
+    for xx in (66.5, 68.4):
+        window(p, "door_brown", "-y", (xx, y0, G), 0.8, 1.9)
+
+
+# ===========================================================================
 # build
 # ===========================================================================
 BUCKETS.clear()
@@ -506,6 +546,7 @@ build_h3()
 build_h4()
 build_h5()
 build_ground()
+build_outbuildings()
 OBJS = make_objects(col)
 for o in OBJS:
     o.name = o.data.name = o.name.replace("SC_", "SE_", 1)

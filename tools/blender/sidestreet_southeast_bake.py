@@ -54,7 +54,8 @@ CONTEXT = "SE_Context"
 TREE_SHADOWS = True
 # scene (x, z, scale, y) of the proposed backdrop-tree instances (TYPICAL-GUESS); crown ~6.6 m x scale
 TREES = [(44.0, 12.5, 1.9, 0.15),     # yard behind 82-84 Main, seen past the alley's south side
-         (100.0, -20.0, 2.2, 0.15),   # lot behind the wagon shed, above the L row
+         (100.0, -34.0, 2.2, 0.15),   # lot behind the wagon shed, above the L row (QA 2026-11-30: was z -20,
+                                      # now O1's site; index.html btree-se-2 must move to 100 0.15 -34)
          (88.0, 30.0, 2.3, 0.15),     # middle of the block, above L7
          (127.5, -1.0, 2.2, 0.0),     # across Spring St: closes the alley view
          (56.0, 59.0, 2.1, 0.15),     # north side of Higgins Ave, west of H3
@@ -128,7 +129,8 @@ FINAL = {k: textured_material(FINAL_NAMES[k], *LOOK[k]) for k in LOOK}
 # Paint colours and ground variations, multiplied into the lightmap: (part, material) or part.
 PAINT = {"L3": (0.72, 0.70, 0.64), "L4": (0.62, 0.58, 0.52), "A15I": (0.82, 0.80, 0.74),
          "L7": (0.80, 0.74, 0.62), "L7E": (0.80, 0.74, 0.62), "H2": (0.98, 0.96, 0.88),
-         "H3": (0.92, 0.90, 0.80), "H4": (0.62, 0.58, 0.52), "H5": (0.95, 0.92, 0.82)}
+         "H3": (0.92, 0.90, 0.80), "H4": (0.62, 0.58, 0.52), "H5": (0.95, 0.92, 0.82),
+         "O1": (0.74, 0.71, 0.63)}        # QA 2026-11-30: weathered paint on the "Auto" garage
 TINTS = {("Curb", "concrete"): (1.0, 0.98, 0.95), ("Walk", "concrete"): (0.96, 0.95, 0.92),
          ("Yards", "grass"): (0.98, 0.93, 0.84), ("Lawns", "grass"): (1.0, 0.99, 0.94),
          ("LotN", "earth"): (1.0, 0.99, 0.96), ("LotAlley", "earth"): (1.02, 1.0, 0.97),

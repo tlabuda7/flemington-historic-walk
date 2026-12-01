@@ -338,10 +338,12 @@ def build_town(coll):
         gone(tree, -12.8, y + 5)
     for (x, y) in ((36, 190), (-37, 210), (34, 226), (-36, 244)):
         gone(tree, x, y, 15, 6)
-    # south end (scene z +70..+140 -> Blender Y -70..-140): west-side houses stay; east-side houses
-    # and all eight trees are replaced (E5-E7, E10, backdrop trees on the west lawns)
+    # south end (scene z +70..+140 -> Blender Y -70..-140): east-side houses and all eight trees are
+    # replaced (E5-E7, E10, backdrop trees on the west lawns). 2026-11-30 QA: the four west-side
+    # houses (x -20..-23) stood blank only 15-75 m past the walk's south end; gone() too, so no
+    # Town item remains within 70 m of the street axis (scene z -350..+200).
     for i, y in enumerate((-80, -98, -118, -134)):
-        house(-20 - random.uniform(0, 3), y, 10, 12, random.uniform(7.5, 9), i % 2 == 0, walls[i])
+        gone(house, -20 - random.uniform(0, 3), y, 10, 12, random.uniform(7.5, 9), i % 2 == 0, walls[i])
     for i, y in enumerate((-82, -104, -128)):
         gone(house, 20 + random.uniform(0, 3), y, 11, 12, random.uniform(7.5, 9), i % 2 == 1, walls[i + 2])
     for y in (-74, -91, -110, -126):

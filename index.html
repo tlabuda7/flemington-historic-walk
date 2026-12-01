@@ -291,7 +291,7 @@
          haze baked in, no fog, follows the rig at 0.85. landscape_town = fixed, fogged
          rooftop / steeple / tree silhouettes beyond the modelled blocks. -->
     <a-entity id="landscape" position="0 0 0" rotation="0 0 0"
-      gltf-model="url(assets/models/landscape.glb?v=4)" far-landscape="factor: 0.85"></a-entity>
+      gltf-model="url(assets/models/landscape.glb?v=5)" far-landscape="factor: 0.85"></a-entity>
 
     <!-- Side-street backdrops (PLAN.md "Side streets, backdrop buildings"): buildings you see
          down the side streets but cannot walk to. Each model is built in scene coordinates,
@@ -311,15 +311,15 @@
     <!-- South-east: the lane at No. 80 (feed, ice and wagon houses), the yard at No. 86 and
          Higgins Ave (tools/blender/sidestreet_southeast.py). All plain guesses from the 1921 map. -->
     <a-entity id="sidestreet-southeast" position="0 0 0" rotation="0 0 0"
-      gltf-model="url(assets/models/sidestreet-southeast.glb)"
-      baked-lighting="lightmap: assets/textures/sidestreet-southeast-lightmap.jpg; intensity: 1.0015"
+      gltf-model="url(assets/models/sidestreet-southeast.glb?v=2)"
+      baked-lighting="lightmap: assets/textures/sidestreet-southeast-lightmap.jpg?v=2; intensity: 1.0105"
       hide-beyond="x: 70; z: 30; distance: 90"></a-entity>
     <!-- Street ends: what closes the views north and south along Main St (churches, Soldiers'
          Monument, Hotel Flemington, Vosseller and Deats buildings, library, Doric House;
          tools/blender/street_ends.py). Mostly from the owner's postcards and HABS photos. -->
     <a-entity id="street-ends" position="0 0 0" rotation="0 0 0"
-      gltf-model="url(assets/models/street-ends.glb?v=3)"
-      baked-lighting="lightmap: assets/textures/street-ends-lightmap.jpg?v=3; intensity: 1.0523"></a-entity>
+      gltf-model="url(assets/models/street-ends.glb?v=4)"
+      baked-lighting="lightmap: assets/textures/street-ends-lightmap.jpg?v=4; intensity: 2.03"></a-entity>
     <!-- Big side-street maples: the street tree without its stone pit (backdrop-tree.glb),
          all drawn as two instanced meshes. Positions are the ones baked into the backdrops' shade. -->
     <!-- The trees are split into groups by area, so groups behind the viewer are not drawn. -->
@@ -356,7 +356,7 @@
     <a-entity id="backdrop-trees-southeast" instanced-trees="src: url(assets/models/backdrop-tree.glb)"
       hide-beyond="x: 70; z: 30; distance: 90">
       <a-entity id="btree-se-1" position="44 0.15 12.5" rotation="0 30 0" scale="1.9 1.9 1.9"></a-entity>
-      <a-entity id="btree-se-2" position="100 0.15 -20" rotation="0 127 0" scale="2.2 2.2 2.2"></a-entity>
+      <a-entity id="btree-se-2" position="100 0.15 -34" rotation="0 127 0" scale="2.2 2.2 2.2"></a-entity>
       <a-entity id="btree-se-3" position="88 0.15 30" rotation="0 224 0" scale="2.3 2.3 2.3"></a-entity>
       <a-entity id="btree-se-4" position="127.5 0 -1" rotation="0 321 0" scale="2.2 2.2 2.2"></a-entity>
       <a-entity id="btree-se-5" position="56 0.15 59" rotation="0 58 0" scale="2.1 2.1 2.1"></a-entity>
@@ -391,8 +391,8 @@
          (tools/blender/north_approach.py; 5, 3, 1 and 2 Main from the owner's postcards,
          the rest from the 1921 map and the 1980 register text). -->
     <a-entity id="north-approach" position="0 0 0" rotation="0 0 0"
-      gltf-model="url(assets/models/north-approach.glb?v=2)"
-      baked-lighting="lightmap: assets/textures/north-approach-lightmap.jpg?v=2; intensity: 1.0393"></a-entity>
+      gltf-model="url(assets/models/north-approach.glb?v=3)"
+      baked-lighting="lightmap: assets/textures/north-approach-lightmap.jpg?v=3; intensity: 2.03"></a-entity>
     <!-- Its street maples (real-size old maples). Not drawn from further than 170 m, to keep
          the long view from the south end within the triangle budget. Three groups (street
          rows, west yards, east yards), each with a tight bounding sphere, so groups behind the
@@ -641,7 +641,7 @@
     <a-entity id="backdrop-trees-alleys-east" instanced-trees="src: url(assets/models/backdrop-tree.glb)"
       hide-beyond="x: 10; z: -7; distance: 200; zMin: -24; zMax: 8">
       <a-entity position="98 0 -2" rotation="0 70 0" scale="2.2 2.2 2.2"></a-entity>
-      <a-entity position="99 0 -16" rotation="0 160 0" scale="2.0 2.0 2.0"></a-entity>
+      <a-entity position="99 0 -27" rotation="0 160 0" scale="2.0 2.0 2.0"></a-entity>
     </a-entity>
     <!-- Fences and small props (PLAN.md "Street details pass 2", batch B;
          tools/blender/street_details.py): wire fence at the Wurts office (from the
@@ -756,8 +756,8 @@
          Window pilot: panes have window backs / a shop interior behind them (lightmapped), and the
          see-through `glass` material reflects the sky (glass-reflect, js/components.js). -->
     <a-entity id="bldg-78-main" position="10.3 0.15 -7.33" rotation="0 -90 0"
-      gltf-model="url(assets/models/nevius-store.glb)"
-      baked-lighting="lightmap: assets/textures/nevius-store-lightmap.jpg; intensity: 1.1239; keep: glass, glass_shop"
+      gltf-model="url(assets/models/nevius-store.glb?v=2)"
+      baked-lighting="lightmap: assets/textures/nevius-store-lightmap.jpg?v=2; intensity: 1.1246; keep: glass, glass_shop"
       glass-reflect="materials: glass, glass_shop"></a-entity>
 
     <!-- ============================================================
@@ -919,8 +919,8 @@
          z -105.76 (2 m passage to 40–46), south wall z -89.82 on Bloomfield Ave; the "Flats"
          wing runs back along Bloomfield to x 33.92. Walls skirt 0.2 m below the sidewalk top. -->
     <a-entity id="bldg-48-52-main" position="10.85 0.15 -97.79" rotation="0 -90 0"
-      gltf-model="url(assets/models/rea-building.glb)"
-      baked-lighting="lightmap: assets/textures/rea-building-lightmap.jpg; intensity: 1.1726"
+      gltf-model="url(assets/models/rea-building.glb?v=2)"
+      baked-lighting="lightmap: assets/textures/rea-building-lightmap.jpg?v=2; intensity: 1.1736"
       glass-reflect></a-entity>
     <!-- Frame block at 40–46 Main (1921 Sanborn: 40–42 3-storey "Auto Sales" with an arched
          drive-through and porch; 44–46 2-storey "Shoe Shine & Fruits"): Blender model with a
@@ -930,15 +930,15 @@
          40–42 is 1.98 m further back. Apron slab is in the model. North wall z -124.05; the
          40–42 north wall below 6.10 m is left open and hidden by the 32–38 placeholder. -->
     <a-entity id="bldg-40-46-main" position="8.60 0.15 -116.55" rotation="0 -90 0"
-      gltf-model="url(assets/models/block-40-46.glb)"
-      baked-lighting="lightmap: assets/textures/block-40-46-lightmap.jpg; intensity: 1.2093"
+      gltf-model="url(assets/models/block-40-46.glb?v=2)"
+      baked-lighting="lightmap: assets/textures/block-40-46-lightmap.jpg?v=2; intensity: 1.2089"
       glass-reflect></a-entity>
     <!-- 32–38 placeholder: z -137.6 … -124.05 (trimmed to meet 40–46's north wall) -->
     <!-- Block at 32–38 Main (frame row: milliner, bakery, meats; plain guessed front, 1921 porch):
          tools/blender/block_32_38.py + block_32_38_bake.py. Position = centre of the porch front. -->
     <a-entity id="bldg-32-38-main" position="8.54 0.15 -130.755" rotation="0 -90 0"
-      gltf-model="url(assets/models/block-32-38.glb)"
-      baked-lighting="lightmap: assets/textures/block-32-38-lightmap.jpg; intensity: 1.1463"
+      gltf-model="url(assets/models/block-32-38.glb?v=2)"
+      baked-lighting="lightmap: assets/textures/block-32-38-lightmap.jpg?v=2; intensity: 1.1461"
       glass-reflect></a-entity>
     <!-- 24–30 Main: dwelling (24), millinery with its deep sidewalk porch (26), confectionery + barber (28–30);
          plain guessed fronts on the 1921 map footprints: tools/blender/block_24_30.py + block_24_30_bake.py. -->

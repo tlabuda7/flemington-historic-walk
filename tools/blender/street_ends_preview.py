@@ -151,14 +151,54 @@ def sbox(name, x0, x1, z0, z1, y0, y1, mat):
 
 # context ground (js/ground.js area: Main St z -180 .. 80) and the two placeholders south of Court St
 sbox("ENP_Disc", -600, 600, -600, 600, -0.05, 0.0, unlit("ENP_DiscMat", (0.15, 0.14, 0.08)))
-road = unlit("ENP_RoadMat", (0.20, 0.18, 0.15))
+def unlit_tex(name, path, tile, k=(2.03, 1.53, 0.97)):
+    """js/ground.js's lit ground: map (world-metre tile) x K (tools/blender/ground_match.py)"""
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    g = nt.nodes.new("ShaderNodeNewGeometry")
+    vm = nt.nodes.new("ShaderNodeVectorMath")
+    vm.operation = "SCALE"
+    vm.inputs["Scale"].default_value = 1.0 / tile
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = bpy.data.images.load(path, check_existing=True)
+    mx = nt.nodes.new("ShaderNodeMix")
+    mx.data_type = "RGBA"
+    mx.blend_type = "MULTIPLY"
+    mx.inputs["Factor"].default_value = 1.0
+    mx.inputs[7].default_value = (*k, 1)
+    e = nt.nodes.new("ShaderNodeEmission")
+    o = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(g.outputs["Position"], vm.inputs[0])
+    nt.links.new(vm.outputs["Vector"], t.inputs["Vector"])
+    nt.links.new(t.outputs["Color"], mx.inputs[6])
+    nt.links.new(mx.outputs[2], e.inputs["Color"])
+    nt.links.new(e.outputs["Emission"], o.inputs["Surface"])
+    return m
+
+
+# QA 2026-11-30: road and walks drawn as the scene does (texture x K), so the joins can be judged
+road = unlit_tex("ENP_RoadMat", T + "ground/road_oiled_earth.jpg", 6.4)
 sbox("ENP_MainRoad", -6.4, 6.4, -180, 80, 0.0, 0.01, road)
-walk = unlit("ENP_WalkMat", (0.36, 0.35, 0.32))
+walk = unlit_tex("ENP_WalkMat", T + "polyhaven/sidewalk_concrete.jpg", 3.0)
 sbox("ENP_WalkW", -10.3, -6.4, -180, 10.4, 0.0, 0.15, walk)
 sbox("ENP_WalkWS", -7.76, -4.4, 10.4, 80, 0.0, 0.15, walk)
 sbox("ENP_WalkE", 6.4, 10.3, -164, 62.1, 0.0, 0.15, walk)
 sbox("ENP_WalkEN", 3.5, 6.36, -180, -164, 0.0, 0.15, walk)
 sbox("ENP_WalkES", 6.4, 9.3, 68.7, 80, 0.0, 0.15, walk)
+# QA follow-up: the scene's stone curbs (js/ground.js: curb_stone.jpg mean x the scene light on the
+# top / on a face turned east (no sun) / west (sun); numbers as tools/blender/ground_match.py)
+_ctop = unlit("ENP_CurbTop", (0.540, 0.399, 0.234))
+_cface = {1: unlit("ENP_CurbFaceE", (0.177, 0.136, 0.087)), -1: unlit("ENP_CurbFaceW", (0.456, 0.317, 0.171))}
+def scurb(name, x, z0, z1, side):
+    """side = +1: walk on the west (face looks east), -1: walk on the east"""
+    sbox(name + "T", min(x, x - side * 0.24), max(x, x - side * 0.24), z0, z1, 0.15, 0.16, _ctop)
+    sbox(name + "F", min(x, x + side * 0.003), max(x, x + side * 0.003), z0, z1, -0.03, 0.16, _cface[side])
+scurb("ENP_CurbW", -6.4, -180, -1.5, 1)
+scurb("ENP_CurbWS", -4.4, 10.4, 80, 1)
+scurb("ENP_CurbE", 6.4, -164, 62.1, -1)
+scurb("ENP_CurbES", 6.4, 68.7, 80, -1)
 earth = unlit("ENP_EarthMat", (0.23, 0.19, 0.13))
 sbox("ENP_LaneN", 6.3, 10.35, -180, -140.9, 0.0, 0.012, earth)
 sbox("ENP_HigginsRoad", 6.4, 40.0, 62.9, 67.9, 0.0, 0.01, road)

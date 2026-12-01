@@ -595,7 +595,14 @@ ref = np.percentile(lum[baked], 99.0)
 shade = np.clip(1.0 - lum / (0.9 * ref), 0.0, 1.0)
 w = 0.12 + 0.63 * shade
 combined = combined * (1 - w) + lum * np.array([[1.0, 0.94, 0.80]]) * w
+# QA 2026-11-30: road / walk tops / lawns lit like js/ground.js's ground (tools/blender/ground_match.py)
+exec(open(os.path.join(PROJECT, "tools", "blender", "ground_match.py"), encoding="utf8").read())
+combined, baked = match_ground(mesh, combined, baked, LIGHTMAP_SIZE, (), ("na_concrete",), ("na_grass",),
+                               {"na_grass": [0.13036 * 0.80, 0.19306 * 0.74, 0.04233 * 0.80]})
+# curb faces lifted to about the scene's curb stone (QA follow-up; ground_match.match_curbs)
+combined, baked = match_curbs(mesh, combined, baked, LIGHTMAP_SIZE, ("na_concrete",))
 scale = float(np.percentile(combined[baked].max(axis=1), 99.5))
+scale = max(scale, float(GM_K.max()))
 img2 = combined.reshape(LIGHTMAP_SIZE, LIGHTMAP_SIZE, 3).copy()
 filled = baked.reshape(LIGHTMAP_SIZE, LIGHTMAP_SIZE).copy()
 for _ in range(160):

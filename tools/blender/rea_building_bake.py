@@ -394,6 +394,9 @@ before = sum(len(p.vertices) - 2 for p in mesh.polygons)
 removed = remove_hidden_faces(r_obj)
 after = sum(len(p.vertices) - 2 for p in mesh.polygons)
 print("hidden faces removed:", removed, "| triangles", before, "->", after)
+# QA 2026-11-30: z-fighting - push trims 6 mm proud of the coplanar wall (tools/blender/zfight_fix.py)
+exec(open(PROJECT + "/tools/blender/zfight_fix.py", encoding="utf8").read())
+ZF_RESULT = zfight_fix(r_obj)
 
 lm = mesh.uv_layers.new(name="Lightmap")
 mesh.uv_layers.active = lm
