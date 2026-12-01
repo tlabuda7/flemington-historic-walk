@@ -81,9 +81,11 @@ documented. `SOURCES.md` recommends swapping them if clean CC0 or public-domain 
 ## Code libraries
 
 - **A-Frame 1.6.0** and **aframe-extras 7.7.0**: MIT licence. Copies are included in the
-  project folder (`js/vendor/`), so the walk does not depend on other websites. The Quest
-  controller models A-Frame shows in VR are included there too. Details and licence files:
-  `js/vendor/README.md`.
+  project folder (`js/vendor/`), so the walk does not depend on other websites.
+- **Quest controller models** shown in VR (`js/vendor/webxr-input-profiles-assets-1.0.20/`):
+  from the W3C Immersive Web package `@webxr-input-profiles/assets` 1.0.20, **MIT licence**
+  (© 2019 Amazon; licence file `LICENSE.md` in that folder). Unchanged, only renamed to the file
+  names A-Frame looks for. Details and licence files: `js/vendor/README.md`.
 
 ## Lettering in pictures
 

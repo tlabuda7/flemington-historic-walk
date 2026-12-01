@@ -44,8 +44,10 @@ licence**, and this CC BY 4.0 licence does not change it. The details, file by f
 - **Sounds**: each under the licence listed in SOURCES.md (BigSoundBank and Freesound files CC0,
   Wikimedia Commons bird songs public domain).
 - **A-Frame** and **aframe-extras** (the code libraries in `js/vendor/`): **MIT** licence, see
-  `js/vendor/README.md`. The VR controller models in `js/vendor/aframe-cdn/` come from the
-  A-Frame project's asset site; see `js/vendor/README.md`.
+  `js/vendor/README.md`. The VR controller models in
+  `js/vendor/webxr-input-profiles-assets-1.0.20/` come from the W3C Immersive Web package
+  `@webxr-input-profiles/assets` 1.0.20: **MIT** licence (© 2019 Amazon), licence file
+  `LICENSE.md` in that folder.
 - **Synthetic voice clips** (`assets/audio/voices/`): made with **ElevenLabs** under the
   maker's paid plan, which allows commercial use (see SOURCES.md).
 

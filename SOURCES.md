@@ -545,7 +545,7 @@ in `js/vendor/README.md`.
 |---------|---------|-----|---------|----------|
 | A-Frame | 1.6.0 | https://aframe.io/releases/1.6.0/aframe.min.js | MIT | the WebXR scene |
 | aframe-extras, loaders bundle | 7.7.0 (pinned) | https://cdn.jsdelivr.net/npm/aframe-extras@7.7.0/dist/aframe-extras.loaders.min.js (https://github.com/c-frame/aframe-extras) | MIT | `animation-mixer`: plays the people's Idle / Talk clips |
-| Quest controller models (Quest 2 `oculus-touch-controller-v3-left/right.glb`; Quest 3 `quest-touch-plus-*`, Quest Pro `quest-touch-pro-*`) | as served for A-Frame 1.6.0 | https://cdn.aframe.io/controllers/oculus/ , https://cdn.aframe.io/controllers/meta/ (repo https://github.com/aframevr/assets) | no licence stated by aframevr/assets; the same Meta models are published under MIT in `@webxr-input-profiles/assets` | controller models shown in VR (`js/vendor/aframe-cdn/`, via `window.AFRAME_CDN_ROOT`) |
+| Quest controller models (Quest 2 `oculus-touch-v3`, Quest 3 `meta-quest-touch-plus`, Quest Pro `meta-quest-touch-pro`; `left.glb` / `right.glb` each) | `@webxr-input-profiles/assets` 1.0.20 (pinned) | https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0.20/dist/profiles/ (W3C Immersive Web, repo https://github.com/immersive-web/webxr-input-profiles, `packages/assets`) | MIT, © 2019 Amazon (`LICENSE.md` from https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0.20/LICENSE.md, copied next to the models) | controller models shown in VR (`js/vendor/webxr-input-profiles-assets-1.0.20/`, renamed to A-Frame's file names, used via `window.AFRAME_CDN_ROOT`). Replaced the copies from cdn.aframe.io (no licence stated) on 2026-11-30 |
 
 ## Maps (`assets/maps/`)
 
