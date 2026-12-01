@@ -152,6 +152,10 @@ people have no name and only general period small talk.
 | **A couple** at the Palace Theatre posters (background figures, silent) | **Invented.** | Nothing. People in twos and threes on the walks appear in 1905–1914 cards. | Everything. |
 | **Woman with a market basket** at the bakery window, 32–38 Main (background figure, silent) | **Invented.** | Nothing. People in twos and threes on the walks appear in 1905–1914 cards. | Everything. |
 | **Woman with a market basket** at the confectionery window, 57 Main (background figure, silent) | **Invented.** | Nothing. People in twos and threes on the walks appear in 1905–1914 cards. | Everything. |
+| **Two boys** at the Court St corner of the Court House forecourt, one crouching at marbles, one standing (background figures, silent) | **Invented.** | Nothing. People in twos and threes on the walks appear in 1905–1914 cards. | Everything. |
+| **Two hotel guests** talking on the Union Hotel veranda, one in a straw boater (background figures, silent) | **Invented.** | Nothing. People in twos and threes on the walks appear in 1905–1914 cards. | Everything. |
+| **Two men** talking at the Democrat news stand, 96–98 Main, one a printer's clerk in shirt-sleeves (background figures, silent) | **Invented.** | Nothing. People in twos and threes on the walks appear in 1905–1914 cards. | Everything. |
+| **Four people walking** up and down the walks: a gentleman in a straw boater (west walk, Court St to 65 Main), a young woman (east walk, Union Hotel to Lovell's), an errand boy (west walk south of Court St) and a woman in navy (west walk, County Hotel to the Palace). They pause at windows and wait if you stand in their way (background figures, silent) | **Invented.** | Nothing. People in twos and threes on the walks appear in 1905–1914 cards. | Everything. |
 
 ## (d) General choices
 

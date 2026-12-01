@@ -24,7 +24,17 @@ lofted clothes), as the shopper loads npc_pickell.py. What differs from the shop
     Idle_Talking_Loop: right arm calmed 35 % toward the idle arm, the left (handbag)
     arm held in the idle pose), IdleBasket (Idle with the left
     forearm keyed forward in the shopper's carry pose; the basket hangs from it). Narrow stance,
-    level gaze, the UAL's foot stagger cut to 7 cm (shopper tools). No Walk.
+    level gaze, the UAL's foot stagger cut to 7 cm (shopper tools).
+  * Round 2 (street crowd, 2026-12-01): clip Walk = UAL Walk_Formal_Loop (32 frames = 1.333 s, in
+    place, fingers relaxed, the left hand keeps the handbag grip, loop seam closed exactly; the
+    swing leg's knee bend above 40 deg is eased to 60 % so the heel does not kick the hem up to
+    the knee). The shopper's skirt weights (58 % thighs at the hem) let the legs through by 11 cm
+    in a full stride, so the skirt is RE-WEIGHTED (skirt_weights_walk: the hips on the pelvis,
+    from there down each side on its own thigh, the back below the knee on the calf; front /
+    centre blended) - this is the one sanctioned change to the two live outfit meshes (their
+    skirt vertices' weights only; positions, UVs and the standing clips' checks are as before).
+    Legs / hands / handbag against the skirt are checked every 2nd frame (WALKCHECK). The
+    prop-less variant `navy`, the far meshes `_lo` and the tint mask are made in the bake.
   Every part carries ob["block"] (skin_woman | basket | shirtwaist | props) and ob["outfit"].
 
 Blender: Z up, metres, front faces -Y, origin on the ground between the feet.
@@ -85,6 +95,115 @@ _ssrc = (_ssrc[:_i0] + "prof = [(0.0, 0.017, 0.058), (0.12, 0.028, 0.072), (0.42
          "(0.68, 0.040, 0.050), (0.89, 0.030, 0.031), (0.985, 0.010, 0.019), (1.0, 0.003, 0.015)]" + _ssrc[_i1:])
 exec(_ssrc)
 SHOPPER_LIB_ONLY = False
+# round 2: close_loop + walk_report are the man kit's (text slice, the kit itself is not loaded)
+_xsrc = open(os.path.join(_ROOT, r"tools\blender\extras_kit.py"), encoding="utf-8").read()
+exec(_xsrc[_xsrc.index("def close_loop(act):"):_xsrc.index("def build_round2(")])
+WALK_ARM_CALM = 0.0          # share of the left (handbag) arm's swing taken out, 0 .. 0.4 (only if WALKCHECK fails)
+WALK_KNEE = (math.radians(40), 0.6)      # knee bend above 40 deg (stance stays below 33) is eased to 60 %
+SKIRT_WALK = dict(z_hi=0.90, hf=0.08, hb=0.20, xw=0.10, kz=0.50, kh=0.10, yc=-0.03, yw=0.08, smooth=6)
+
+
+def skirt_weights_walk(p):
+    """Skirt weights that survive a walking stride (replaces npc_shopper.skirt_weights): pelvis at
+    the hips, each side on its own thigh from just below them (the front sooner than the back, so
+    the lifted thigh stays inside), left / right blended across the middle 20 cm (one surface, no
+    two tubes), and at the BACK below the knee on the calf (the trailing heel kicks back; in
+    front the cloth hangs on along the thigh line, clear of the shin)."""
+    K_ = SKIRT_WALK
+    fr = smooth01((K_["yc"] + K_["yw"] / 2 - p.y) / K_["yw"])          # 1 front .. 0 back
+    h = K_["hb"] + (K_["hf"] - K_["hb"]) * fr
+    t = smooth01((K_["z_hi"] - p.z) / h)
+    sx = max(-1.0, min(1.0, p.x / K_["xw"]))
+    c = (1.0 - fr) * smooth01((K_["kz"] - p.z) / K_["kh"])
+    wl = t * (0.5 + 0.5 * sx); wr = t * (0.5 - 0.5 * sx)
+    return {"pelvis": 1.0 - t, "thigh_l": wl * (1 - c), "thigh_r": wr * (1 - c), "calf_l": wl * c, "calf_r": wr * c}
+
+
+def soften_knee(act, th0, k):
+    """Ease the knee bend above th0 to the share k (the swing phase only: the stance knee stays
+    below th0, so the planted foot is not moved)."""
+    mx = 0.0
+    for side in ("l", "r"):
+        path = f'pose.bones["calf_{side}"].rotation_quaternion'
+        fcs = {fc.array_index: fc for fc in iter_fcurves(act) if fc.data_path == path}
+        if len(fcs) < 4:
+            continue
+        for i in range(len(fcs[0].keyframe_points)):
+            q = Quaternion([fcs[j].keyframe_points[i].co.y for j in range(4)])
+            sg = -1.0 if q.w < 0 else 1.0
+            if sg < 0:
+                q.negate()
+            th = q.angle
+            mx = max(mx, th)
+            if th > th0:
+                q2 = Quaternion((1, 0, 0, 0)).slerp(q, (th0 + k * (th - th0)) / th)
+                for j in range(4):
+                    kp = fcs[j].keyframe_points[i]
+                    d = sg * q2[j] - kp.co.y
+                    kp.co.y += d; kp.handle_left.y += d; kp.handle_right.y += d
+        for fc in fcs.values():
+            fc.update()
+    print("WALK knee: largest bend", round(math.degrees(mx), 1), "deg -> ", round(math.degrees(th0 + k * (mx - th0)), 1))
+
+
+def walk_skirt_check(arm, skirt, hands, clips=("Walk",), step=2, tol=0.010, basket=None):
+    """Round 2 (shopper_check's tests with a tolerance, on the finished parts): per clip the worst
+    frame's count of leg vertices of the hidden donor body (rest z above the hem + 3 cm, below
+    0.80) standing more than `tol` outside the skirt shell, the largest distance outside, hand
+    vertices inside the skirt, and (IdleBasket) basket vertices inside the skirt."""
+    from mathutils.bvhtree import BVHTree
+    body = bpy.data.objects["SRC_Body"]
+    if body.parent != arm:
+        body.parent = arm
+        body.matrix_parent_inverse = arm.matrix_world.inverted()
+    mod = body.modifiers.get("CheckArm") or body.modifiers.new("CheckArm", "ARMATURE")
+    mod.object = arm
+    B = BodyData(body)
+    lw = B.ws(["thigh_l", "thigh_r", "calf_l", "calf_r"])
+    zr = B.co[:, 2]
+    leg_idx = np.where((lw > 0.5) & (zr > ZS["hem"] + 0.03) & (zr < 0.80))[0]
+    out = {}
+    for clip in clips:
+        a = bpy.data.actions[clip]
+        n_w = 0; d_w = 0.0; any_w = 0; hand_w = 0; bk_w = 0
+        for f in range(int(a.frame_range[0]), int(a.frame_range[1]) + 1, step):
+            pose_at(arm, clip, f)
+            S, SF = _eval_world(skirt)
+            bt = BVHTree.FromPolygons([Vector(v) for v in S], SF)
+            Bc, _ = _eval_world(body)
+            n = 0; n0 = 0
+            for i in leg_idx:
+                v = Vector(Bc[i])
+                loc, nn, idx, d = bt.find_nearest(v)
+                if loc is not None and (v - loc).dot(nn) > 0.0:
+                    n0 += 1; d_w = max(d_w, d)
+                    if d > tol:
+                        n += 1
+            n_w = max(n_w, n); any_w = max(any_w, n0)
+            for ob_, key in ((hands, "h"), (basket if clip == "IdleBasket" else None, "b")):
+                if ob_ is None:
+                    continue
+                H, _ = _eval_world(ob_)
+                bad = 0
+                for v in (H[::2] if key == "h" else H):
+                    loc, nn, idx, d = bt.find_nearest(Vector(v))
+                    if loc is not None and (Vector(v) - loc).dot(nn) < 0 and d < (0.03 if key == "h" else 0.08):
+                        bad += 1
+                if key == "h":
+                    hand_w = max(hand_w, bad)
+                else:
+                    bk_w = max(bk_w, bad)
+        out[clip] = (n_w, round(d_w * 1000, 1), any_w, hand_w, bk_w)
+        print("WALKCHECK", skirt.name, clip, "legs outside the skirt by >", round(tol * 1000), "mm: worst frame", n_w, "of",
+              len(leg_idx), "leg vertices; largest", round(d_w * 1000, 1), "mm; outside at all:", any_w,
+              "; hand verts in skirt:", hand_w, "; basket verts in skirt:", bk_w)
+    arm.animation_data.action = None
+    body.modifiers.remove(mod)
+    for pb in arm.pose.bones:
+        pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
+    bpy.context.view_layer.update()
+    return out
+
 
 # ---------------------------------------------------------------------------------------------
 # overrides
@@ -219,13 +338,18 @@ def build_clips_w(arm):
     rel = carry_rotations(arm)
     apply_carry(arm, "IdleBasket", rel)
     hold_fingers(src="Idle", dst=("Talk",), side="l")      # the handbag hand keeps its grip
-    bpy.data.actions.remove(bpy.data.actions["Walk"])
-    for n in ("Idle", "Talk", "IdleBasket"):
+    # round 2: the Walk is kept (it used to be removed here); the older clips are not touched
+    hold_fingers(src="Idle", dst=("Walk",), side="l")
+    if WALK_ARM_CALM > 0:
+        calm_arm(arm, "Walk", "Idle", k=WALK_ARM_CALM, side="l")
+    soften_knee(bpy.data.actions["Walk"], *WALK_KNEE)
+    close_loop(bpy.data.actions["Walk"])
+    for n in ("Idle", "Talk", "IdleBasket", "Walk"):
         bpy.data.actions[n].use_fake_user = True
     setup_tracks_w(arm)
 
 
-def setup_tracks_w(arm, names=("Idle", "Talk", "IdleBasket")):
+def setup_tracks_w(arm, names=("Idle", "Talk", "IdleBasket", "Walk")):
     arm.animation_data_create()
     for tr in list(arm.animation_data.nla_tracks):
         arm.animation_data.nla_tracks.remove(tr)
@@ -627,6 +751,33 @@ def trim_hair(ob, band_fn, keep_above=0.012):
     bm_.to_mesh(ob.data); bm_.free()
 
 
+def walk_bag_check(arm, bag, skirt, hands, step=2):
+    """Round 2: over the Walk loop, handbag vertices inside the skirt shell (count, depth) and how
+    far the bag swings fore / aft."""
+    from mathutils.bvhtree import BVHTree
+    a = bpy.data.actions["Walk"]
+    worst = (0, 0.0)
+    ys = []
+    for f in range(int(a.frame_range[0]), int(a.frame_range[1]) + 1, step):
+        pose_at(arm, "Walk", f)
+        S, SF = _eval_world(skirt)
+        tr = BVHTree.FromPolygons([Vector(v) for v in S], SF)
+        Bc, _ = _eval_world(bag)
+        bad = 0; dm = 0.0
+        for v in Bc:
+            loc, n, idx, d = tr.find_nearest(Vector(v))
+            if loc is not None and (Vector(v) - loc).dot(n) < 0 and d < 0.08:
+                bad += 1; dm = max(dm, d)
+        worst = max(worst, (bad, round(dm * 1000, 1)))
+        ys.append(float(np.mean([v[1] for v in Bc])))
+    pose_at(arm, None, 0)
+    for pb in arm.pose.bones:
+        pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
+    bpy.context.view_layer.update()
+    print("WALKCHECK handbag in skirt (verts, mm)", worst, "bag swing y", round(min(ys), 3), round(max(ys), 3))
+    return worst
+
+
 # ---------------------------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------------------------
@@ -717,6 +868,16 @@ def build_all():
             if ob.parent != arm:
                 ob.parent = arm
                 ob.matrix_parent_inverse = arm.matrix_world.inverted()
+        # ---------------- round 2: the walking skirt, LAST (the handbag above is fitted against the
+        # standing skirt, and every earlier check ran as before, so nothing else of the two live
+        # outfits moves); both outfits' skirts, then the checks on the finished parts
+        for sk_ in (parts["skirt"], sw["skirt"]):
+            set_weights(sk_, skirt_weights_walk)
+            finish_weights(sk_, smooth=SKIRT_WALK["smooth"])
+        walk_skirt_check(arm, parts["skirt"], parts["hands"], ("Idle", "Talk", "IdleBasket", "Walk"),
+                         basket=parts["basket"])
+        walk_bag_check(arm, bag, sw["skirt"], parts["hands"])
+        walk_report(arm)          # here, not earlier: it resets the pose, and the cloche / hair are fitted on the posed head
         # ---------------- totals (head + hands are copied into `shirtwaist` by the bake)
         sk_tris = tri_count(parts["head"]) + tri_count(parts["hands"])
         for name, P_ in (("basket", parts), ("shirtwaist", sw)):

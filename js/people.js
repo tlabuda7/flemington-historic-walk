@@ -868,9 +868,9 @@ function roundRect(ctx, x, y, w, h, r) {
  */
 const EXTRAS = {
   // Bump a kit's version when its GLB changes; ONE atlas URL for every kit (one GPU texture).
-  kitVersions: { man: 3, woman: 1, boy: 1 },
+  kitVersions: { man: 4, woman: 2, boy: 2 },
   kitUrl: (kit) => 'assets/models/extras-' + kit + '.glb?v=' + (EXTRAS.kitVersions[kit] || 1),
-  atlasUrl: 'assets/textures/extras-atlas.jpg?v=5',
+  atlasUrl: 'assets/textures/extras-atlas.jpg?v=6',
   maxShadows: 48,
   fullRateWithin: 15,       // m: mixers every frame inside this, every 2nd frame beyond
   // Clothing tints (PLAN.md "Street crowd, round 2", C3): `extra="...; tint: navy"` recolours the
@@ -878,7 +878,7 @@ const EXTRAS = {
   tints: {
     charcoal: ['#4A4A4C', 0.8], navy: ['#2C3E66', 1.0], slate: ['#5A6A78', 1.0],
     olive: ['#5F6236', 1.0], sand: ['#B39A72', 1.6], green: ['#2F4F3A', 1.0],
-    blue: ['#3B5A85', 1.1], rose: ['#A0646E', 1.0], rust: ['#8A4B2E', 1.0],
+    blue: ['#3B5A85', 1.1], rose: ['#A0646E', 1.0], rust: ['#8A4B2E', 0.75],
     plum: ['#5E3A55', 1.0], brown: ['#6B4A2E', 1.0]
   },
   // Atlas blocks (col, row) = (floor(u*4), floor(v*4)), glTF v (top-down). Skin and props blocks are
@@ -896,7 +896,13 @@ const EXTRAS = {
   // light linen duster sits in that band and would hardly take a tint; his block has no whites
   // (collar and shirt are in the skin block), so his tint materials use a higher band.
   whiteBand: { motorist: [0.72, 0.92] },
-  walkSpeed: {}             // m/s per kit at scale 1 (part B: the builder's WALK_SPEED values)
+  // Walkers: speed of the planted foot in the kit's Walk clip (m/s at scale 1, walkRate 1),
+  // measured by the builder (WALK_SPEED); the scene moves a walker at walkSpeed x walkRate x scale.
+  walkSpeed: { man: 0.9263, woman: 0.8942, boy: 0.7849 },
+  walkFade: 0.3,            // s, Walk <-> Idle crossfade (speed follows the Walk weight)
+  walkerShow: 40,           // m: walkers shown inside this,
+  walkerHideOut: 44,        //    hidden beyond this only when out of view,
+  walkerHideAll: 60         //    and always beyond this
 };
 
 // One tint material per tint name, all sharing the atlas texture and ONE shader program.
@@ -975,6 +981,21 @@ AFRAME.registerSystem('extras', {
     this.tmpP = new THREE.Vector3();
     this.tmpQ = new THREE.Quaternion();
     this.tmpS = new THREE.Vector3();
+    this.frustum = new THREE.Frustum();
+    this.tmpPV = new THREE.Matrix4();
+    this.frustumFrame = -1;
+  },
+
+  // The camera frustum, once per frame (walkers: hidden beyond 44 m only when out of view).
+  getFrustum() {
+    if (this.frustumFrame !== this.frame) {
+      const cam = this.el.camera;
+      cam.updateMatrixWorld();
+      this.tmpPV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+      this.frustum.setFromProjectionMatrix(this.tmpPV);
+      this.frustumFrame = this.frame;
+    }
+    return this.frustum;
   },
 
   // The one material: atlas colour (with baked AO), lit by the scene lights like the townsfolk.
@@ -1076,7 +1097,10 @@ AFRAME.registerSystem('extras', {
     if (!this.members.length || !this.el.camera) return;
     this.frame++;
     const dt = Math.min(delta, 100) / 1000;
-    for (const c of this.members) c.step(time, dt, this.frame);
+    for (const c of this.members) {
+      c.step(time, dt, this.frame);
+      if (c.walker && c.shown) this.shadowDirty = true;     // blob follows the walker
+    }
     if (this.shadowDirty) this.updateShadows();
   }
 });
@@ -1105,12 +1129,14 @@ AFRAME.registerComponent('extra', {
     // Round 2 (PLAN.md "Street crowd, round 2"): variety without new models.
     tint:        { default: '' },         // EXTRAS.tints name ('' = as painted)
     mirror:      { default: false },      // model mirrored left-right (basket on the other arm)
-    // Part B (schema only for now, no behaviour yet): far meshes and walkers.
+    // Far mesh: <outfit>_lo (same skeleton) beyond lodNear, the full mesh again inside lodNear - 1.
     lod:         { default: true },       // use <outfit>_lo beyond lodNear when the kit has it
     lodNear:     { default: 16 },
-    path:        { default: '' },         // 'x z [pause theta], ...' (walkers)
-    walkRate:    { default: 1 },
-    start:       { default: -1 },
+    // Walkers (PLAN.md C5): back and forth along 'x z [pauseSeconds facingTheta], ...' (scene
+    // x, z; the entity's y is kept). Pauses play idleClip facing theta (deg, 0 = south).
+    path:        { default: '' },
+    walkRate:    { default: 1 },          // clip timeScale; speed = walkSpeed[kit] x walkRate x scale
+    start:       { default: -1 },         // fraction of the path length to start at (-1 = random)
     walkClip:    { default: 'Walk' },
     idleClip:    { default: 'Idle' }
   },
@@ -1139,17 +1165,26 @@ AFRAME.registerComponent('extra', {
   build(gltf, material) {
     const d = this.data;
     const root = cloneSkinned(gltf.scene);
-    let keep = null;
+    let keep = null, lo = null;
     const drop = [];
     root.traverse((o) => {
       if (!o.isMesh) return;
       if (o.name === d.outfit && !keep) keep = o;
+      else if (d.lod && o.name === d.outfit + '_lo' && !lo) lo = o;
       else drop.push(o);
     });
     if (!keep) { console.error('extra: no outfit "' + d.outfit + '" in kit ' + d.kit); return; }
     drop.forEach((o) => o.parent.remove(o));
     ensureTintMask(keep.geometry, d.outfit, d.kit);
     keep.material = material;
+    if (lo) {
+      ensureTintMask(lo.geometry, d.outfit + '_lo', d.kit);
+      lo.material = material;
+      lo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), d.cullRadius);
+      lo.visible = false;
+    }
+    this.lo = lo;
+    this.isLo = false;
     // Mirror on the model root (not the entity: the caption and blob shadow stay as they are).
     // The material is DoubleSide and three.js flips the front face for a negative determinant.
     if (d.mirror) root.scale.x = -1;
@@ -1163,11 +1198,20 @@ AFRAME.registerComponent('extra', {
 
     this.mixer = new THREE.AnimationMixer(root);
     this.actions = {};
-    [d.clip].concat(d.alt ? [d.alt] : []).forEach((name) => {
+    this.walker = !!d.path.trim();
+    const names = this.walker ? [d.walkClip, d.idleClip] : [d.clip].concat(d.alt ? [d.alt] : []);
+    names.forEach((name) => {
       const clip = THREE.AnimationClip.findByName(gltf.animations, name);
       if (!clip) { console.warn('extra: no clip ' + name + ' in kit ' + d.kit); return; }
       this.actions[name] = this.mixer.clipAction(clip);
     });
+    if (this.walker) {
+      this.initWalker();
+      this.mixer.update(0);
+      this.ready = true;
+      this.sys.add(this);
+      return;
+    }
     const first = this.turnClip(this.el.sceneEl.time || 0);
     const a = this.actions[first];
     if (a) {
@@ -1208,12 +1252,33 @@ AFRAME.registerComponent('extra', {
       if (riding) {
         vis = true;
         for (let o = this.el.object3D.parent; o; o = o.parent) if (!o.visible) { vis = false; break; }
+      } else if (this.walker) {
+        // Walkers (C5): shown inside 40 m; hidden beyond 44 m only when out of view, or beyond 60 m.
+        this.lastHideCheck = time;
+        if (this.dist <= EXTRAS.walkerShow) vis = true;
+        else if (this.dist > EXTRAS.walkerHideAll || !this.shown) vis = false;
+        else if (this.dist <= EXTRAS.walkerHideOut) vis = true;
+        else {
+          this.tmpSphere = this.tmpSphere || new THREE.Sphere();
+          this.tmpSphere.center.set(this.myPos.x, this.myPos.y + 0.9, this.myPos.z);
+          this.tmpSphere.radius = 1.1;
+          vis = this.sys.getFrustum().intersectsSphere(this.tmpSphere);
+        }
       } else {
         // Distance hiding, four times a second (hysteresis: back at D, gone past D + 10 %).
         this.lastHideCheck = time;
         const far = this.data.hideBeyond;
         const limit = this.shown ? far + Math.max(3, 0.1 * far) : far;
         vis = this.dist <= limit;
+      }
+      // Far mesh: <outfit>_lo beyond lodNear, the full mesh again inside lodNear - 1 m.
+      if (this.lo) {
+        const far = this.isLo ? this.dist > this.data.lodNear - 1 : this.dist > this.data.lodNear;
+        if (far !== this.isLo) {
+          this.isLo = far;
+          this.lo.visible = far;
+          this.mesh.visible = !far;
+        }
       }
       if (vis !== this.shown) {
         this.shown = vis;
@@ -1223,7 +1288,8 @@ AFRAME.registerComponent('extra', {
         if (!vis) this.hideCaption();
       }
     }
-    if (!this.shown) return;           // hidden: no mixer time
+    if (!this.shown) return;           // hidden: no mixer time (walkers frozen)
+    if (this.walker) this.walk(dt);
 
     // Turn-taking (pairs): clip and alt swap every `turns` seconds with a crossfade. The turn
     // comes from the scene clock, not a per-extra countdown, so the two of a pair (phase 0 and
@@ -1245,6 +1311,146 @@ AFRAME.registerComponent('extra', {
     }
 
     if (this.data.bark) this.updateBark(time);
+  },
+
+  /* ---- walkers (PLAN.md "Street crowd, round 2", C5) ---- */
+
+  // Parse the path; start on a random segment, fraction and direction (or at `start`).
+  initWalker() {
+    const d = this.data;
+    this.wp = d.path.split(',').map((t) => {
+      const v = t.trim().split(/\s+/).map(Number);
+      return { x: v[0], z: v[1], pause: v.length >= 4 ? v[2] : 0,
+        yaw: v.length >= 4 ? v[3] * Math.PI / 180 : null };
+    });
+    const n = this.wp.length;
+    const lens = [];
+    let total = 0;
+    for (let i = 0; i < n - 1; i++) {
+      lens.push(Math.hypot(this.wp[i + 1].x - this.wp[i].x, this.wp[i + 1].z - this.wp[i].z));
+      total += lens[i];
+    }
+    let s = (d.start >= 0 ? Math.min(1, d.start) : Math.random()) * total;
+    let i = 0;
+    while (i < n - 2 && s > lens[i]) { s -= lens[i]; i++; }
+    const f = lens[i] > 0 ? Math.min(1, s / lens[i]) : 0;
+    this.dir = d.start >= 0 || Math.random() < 0.5 ? 1 : -1;
+    this.tgt = this.dir > 0 ? i + 1 : i;
+    this.px = this.wp[i].x + (this.wp[i + 1].x - this.wp[i].x) * f;
+    this.pz = this.wp[i].z + (this.wp[i + 1].z - this.wp[i].z) * f;
+    this.py = this.el.object3D.position.y;
+    this.yaw = this.headingTo(this.tgt);
+    this.state = 'walk';
+    this.timer = 0;
+    this.clearFor = 0;
+    this.walkW = 1;
+    this.speed = (EXTRAS.walkSpeed[d.kit] || 0.9) * d.walkRate * this.el.object3D.scale.x;
+    const w = this.actions[d.walkClip], idle = this.actions[d.idleClip];
+    if (w) { w.play(); w.timeScale = d.walkRate; w.time = Math.random() * w.getClip().duration; }
+    if (idle) { idle.play(); idle.time = Math.random() * idle.getClip().duration; }
+    this.setWeights();
+    this.place();
+  },
+
+  headingTo(k) { return Math.atan2(this.wp[k].x - this.px, this.wp[k].z - this.pz); },
+
+  setWeights() {
+    const w = this.actions[this.data.walkClip], idle = this.actions[this.data.idleClip];
+    if (w) w.setEffectiveWeight(this.walkW);
+    if (idle) idle.setEffectiveWeight(1 - this.walkW);
+  },
+
+  place() {
+    const o = this.el.object3D;
+    o.position.set(this.px, this.py, this.pz);
+    o.rotation.y = this.yaw;
+  },
+
+  // Yaw toward `goal` at no more than `rate` rad/s; true when there.
+  yawToward(goal, rate, dt) {
+    let dy = goal - this.yaw;
+    dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    const m = rate * dt;
+    if (Math.abs(dy) <= m) { this.yaw = goal; return true; }
+    this.yaw += Math.sign(dy) * m;
+    return false;
+  },
+
+  // Is the visitor in the way (ahead within 1.3 m and 0.6 m to the side, or closer than 0.7 m)?
+  blocked() {
+    const rx = this.headPos.x - this.px, rz = this.headPos.z - this.pz;
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+    const a = rx * fx + rz * fz, b = Math.abs(rx * fz - rz * fx);
+    return (a > 0 && a < 1.3 && b < 0.6) || Math.hypot(rx, rz) < 0.7;
+  },
+
+  // State machine: walk -> pause (waypoint with a pause) -> walk; path end -> turn -> walk;
+  // visitor in the way -> wait -> walk (clear for 0.8 s) or turn back (blocked for 5 s).
+  walk(dt) {
+    const turnRate = 150 * Math.PI / 180;
+    const k = dt / EXTRAS.walkFade;
+    this.walkW = this.state === 'walk' ? Math.min(1, this.walkW + k) : Math.max(0, this.walkW - k);
+    this.setWeights();
+    this.timer += dt;
+    if (this.state === 'walk') {
+      if (this.blocked()) { this.state = 'wait'; this.timer = 0; this.clearFor = 0; }
+      else this.yawToward(this.headingTo(this.tgt), turnRate, dt);
+    }
+    // Move (also while fading out: speed x Walk weight, so the feet do not skate).
+    let step = this.speed * this.walkW * dt;
+    while (step > 0 && this.state !== 'turn' && this.state !== 'pause') {
+      const t = this.wp[this.tgt];
+      const rest = Math.hypot(t.x - this.px, t.z - this.pz);
+      if (step < rest) {
+        this.px += (t.x - this.px) * step / rest;
+        this.pz += (t.z - this.pz) * step / rest;
+        break;
+      }
+      this.px = t.x; this.pz = t.z; step -= rest;
+      this.arrive();
+    }
+    if (this.state === 'pause') {
+      const t = this.wp[this.atWp];
+      if (t.yaw !== null) this.yawToward(t.yaw, turnRate, dt);
+      if (this.timer >= t.pause) this.leave();
+    } else if (this.state === 'turn') {
+      // Idle, then yaw to the way back over about 1.5 s, then still, then walk.
+      if (this.timer > 0.3) this.yawToward(this.turnGoal, Math.PI / 1.5, dt);
+      if (this.timer >= 2.3) { this.state = 'walk'; this.timer = 0; }
+    } else if (this.state === 'wait') {
+      if (this.blocked()) {
+        this.clearFor = 0;
+        if (this.timer > 5) this.turnBack();
+      } else if ((this.clearFor += dt) >= 0.8) { this.state = 'walk'; this.timer = 0; }
+    }
+    this.place();
+  },
+
+  // Reached waypoint this.tgt: pause there, turn at an end, or walk on.
+  arrive() {
+    const n = this.wp.length, i = this.tgt;
+    const end = i === 0 || i === n - 1;
+    this.atWp = i;
+    if (end) this.dir = i === 0 ? 1 : -1;
+    this.tgt = i + this.dir;
+    this.timer = 0;
+    if (this.wp[i].pause > 0) this.state = 'pause';
+    else if (end) this.startTurn();
+  },
+
+  leave() {
+    const n = this.wp.length;
+    if (this.atWp === 0 || this.atWp === n - 1) this.startTurn();
+    else { this.state = 'walk'; this.timer = 0; }
+  },
+
+  startTurn() { this.state = 'turn'; this.timer = 0; this.turnGoal = this.headingTo(this.tgt); },
+
+  // Blocked for 5 s: go back the way it came.
+  turnBack() {
+    this.dir = -this.dir;
+    this.tgt = Math.max(0, Math.min(this.wp.length - 1, this.tgt + this.dir));
+    this.startTurn();
   },
 
   // Which clip this extra plays at scene time `time` (ms): `clip`, or for a pair whose turn it is.

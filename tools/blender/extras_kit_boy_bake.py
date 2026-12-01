@@ -29,7 +29,9 @@ EXTRAS_LIB_ONLY = True
 exec(open(os.path.join(_ROOT, r"tools\blender\extras_kit_bake.py"), encoding="utf-8").read())
 EXTRAS_LIB_ONLY = False
 
-GLB_PATH = os.path.join(ROOT, r"assets\models\extras-boy.glb")
+GLB_PATH = out_path(r"assets\models\extras-boy.glb")
+KIT = "boy"                        # round 2: Walk, Crouch, `shirtboy` (shoeshine without his kit), `_lo`, `_TINT`
+VARIANTS = {"shirtboy": ("shoeshine", ("box", "brush", "rag"))}
 BLEND = os.path.join(ROOT, r"assets\models\source\extras-kit-boy.blend")
 COLL = "Extras_Boy"
 WORK = "Extras_Boy_Work"
@@ -40,7 +42,7 @@ LAYOUT = dict(LAYOUT, boyprops=(2, 3))
 MAIN_PART = {"knickers": "shirt", "shoeshine": "vest"}
 PART_WEIGHT = dict(PART_WEIGHT, shirt=0.30, vest=0.24, front=0.06, sleeves=0.15, trousers=0.26, shoes=0.08,
                    hat=0.08, hair=0.07, box=0.55, brush=0.20, rag=0.25)
-CLIPS = ("Idle", "Kneel", "Sit")
+CLIPS = ("Idle", "Kneel", "Sit", "Walk", "Crouch")
 
 
 def warp():
@@ -312,7 +314,9 @@ def report(arm, bodies):
         lo, hi = rest_height(arm, [b])
         print("HEIGHT", b.name, "soles", round(lo, 4), "top (incl. cap)", round(hi, 4))
     for act in CLIPS:
-        a = bpy.data.actions[act]
+        a = bpy.data.actions.get(act)
+        if a is None:
+            continue
         _assign(arm, a)
         lows = []
         for f in range(int(a.frame_range[0]), int(a.frame_range[1]) + 1, 6):
@@ -334,7 +338,9 @@ def run():
         col, ao = bake_all()
         atlas = compose(col, ao)
         arm, bodies = join_outfits(atlas)
+        bodies = round2_meshes(arm, bodies)
         report(arm, bodies)
+        walk_speed(arm)
         export(arm, bodies)
         bpy.ops.wm.save_as_mainfile(filepath=BLEND)
 

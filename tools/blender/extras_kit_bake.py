@@ -32,6 +32,18 @@ atlas file, so re-running all kit bakes rebuilds the whole atlas.
    Rig + mesh scaled uniformly to 1.74 m; exports assets/models/extras-man.glb with NO embedded
    texture and the clips Idle / Sweep / Talk / IdleHandsBack / Sit / Shift / Drive (batch 5 adds
    the outfit `delivery`, his crates in his own block, and the bone prop_R).
+
+ROUND 2 (street crowd, 2026-12-01; see the ROUND 2 section; shared by the woman and boy bakes):
+  * outfit `boater` in its reserved block (col 1, row 3); clip `Walk` exported, WALK_SPEED printed;
+  * prop-less variants made from the joined outfits by dropping parts (VARIANTS; man: `clerk` =
+    sweeper without broom and apron, his trousers' hip step and open crotch closed as the cap's:
+    clerk_fix), same UVs, no new texels;
+  * far meshes `<outfit>_lo` (Decimate collapse to <= LO_TRIS) of every outfit and variant;
+  * the tint mask: point FLOAT attribute `_TINT` (1 = main cloth, by source material slot
+    TINT_SLOTS; 0 = skin, hair, hats, shoes, white linen, props), exported (export_attributes).
+  * EXTRAS_OUT_DIR (optional global set before running): write the atlas and the GLB into that
+    folder instead of the live assets/ paths (the atlas there must already exist: copy the live
+    one in first), so a live scene never sees a half-written kit.
 """
 import bpy, bmesh, os, math
 import numpy as np
@@ -42,8 +54,16 @@ PICKELL_LIB_ONLY = True
 exec(open(os.path.join(_ROOT, r"tools\blender\npc_pickell_bake.py"), encoding="utf-8").read())
 PICKELL_LIB_ONLY = False
 
-ATLAS_PATH = os.path.join(ROOT, r"assets\textures\extras-atlas.jpg")
-GLB_PATH = os.path.join(ROOT, r"assets\models\extras-man.glb")
+OUT_DIR = globals().get("EXTRAS_OUT_DIR")          # None = the live paths
+
+
+def out_path(live_rel):
+    """The live path under the project root, or the same file name in EXTRAS_OUT_DIR."""
+    return os.path.join(OUT_DIR, os.path.basename(live_rel)) if OUT_DIR else os.path.join(ROOT, live_rel)
+
+
+ATLAS_PATH = out_path(r"assets\textures\extras-atlas.jpg")
+GLB_PATH = out_path(r"assets\models\extras-man.glb")
 BLEND = os.path.join(ROOT, r"assets\models\source\extras-kit.blend")
 COLL = "Extras_Man"
 WORK = "Extras_Man_Work"
@@ -52,10 +72,22 @@ SIZE = 2048
 BLOCK = 512
 INSET = 10                       # px kept free inside each block edge (bake margin + mip bleed)
 FINAL_H = 1.74
-OUTFITS = ("sweeper", "derby", "cap", "motorist", "delivery")
-OWN_BLOCKS = ("skin_man", "sweeper", "props", "derby", "cap", "motorist", "delivery")
-MAIN_PART = {"sweeper": "vest", "derby": "jacket", "cap": "vest", "motorist": "duster", "delivery": "duster"}
-HAND_CUT = {"derby": 0.62, "motorist": 0.62, "delivery": 0.62}      # |x| kept of the shared hands copy (inside the sleeve)
+OUTFITS = ("sweeper", "derby", "cap", "motorist", "delivery", "boater")
+OWN_BLOCKS = ("skin_man", "sweeper", "props", "derby", "cap", "motorist", "delivery", "boater")
+MAIN_PART = {"sweeper": "vest", "derby": "jacket", "cap": "vest", "motorist": "duster", "delivery": "duster",
+             "boater": "jacket"}
+HAND_CUT = {"derby": 0.62, "motorist": 0.62, "delivery": 0.62, "boater": 0.62}      # |x| kept of the shared hands copy (inside the sleeve)
+# ---- round 2
+KIT = "man"
+CLIPS_NEW = ("Walk",)              # levelled (soles on the ground) and measured after the rescale
+LO_TRIS = 1400
+VARIANTS = {"clerk": ("sweeper", ("broom", "apron"))}        # name: (source outfit, parts dropped)
+TINT_SLOTS = ("VEST", "TROUSERS", "SUIT_BROWN", "CHAMBRAY", "WC_DARK", "DUSTER", "SUIT_GREY", "WORKCOAT",
+              "SUIT_LGREY",
+              # woman kit
+              "NAVY", "NAVY_SASH", "SKIRT_TAN", "SASH_BROWN", "SKIRT", "SASH",
+              # boy kit
+              "KNICKERS", "SHIRT_GREY")
 LAYOUT = {"skin_man": (0, 0), "skin_woman": (1, 0), "skin_boy": (2, 0), "props": (3, 0),
           "sweeper": (0, 1), "derby": (1, 1), "cap": (2, 1), "delivery": (3, 1),
           "knickers": (0, 2), "basket": (1, 2), "shirtwaist": (2, 2), "shoeshine": (3, 2),
@@ -65,7 +97,8 @@ SRC_SLOTS = ("SKIN", "HAIR", "EYE", "VEST", "SHIRT", "TROUSERS", "APRON", "SHOE"
              "SUIT_BROWN", "BOWTIE", "FELT", "HATBAND", "HAIR_GREY", "MOUST", "BUTTON",
              "CHAMBRAY", "WC_DARK", "BRACES", "TWEED", "BOOT_BROWN",
              "DUSTER", "SUIT_GREY", "TIE", "CHECK", "OXFORD", "GLASS", "BRASS", "LEATHER", "HAIR_DARK",
-             "WORKCOAT", "MOUST_DARK", "CRATE", "CRATE_END", "PRODUCE")
+             "WORKCOAT", "MOUST_DARK", "CRATE", "CRATE_END", "PRODUCE",
+             "SUIT_LGREY", "BOATER_STRAW")
 PART_WEIGHT = {   # share inside its own block
     "head": 0.70, "hands": 0.30,
     "hair": 0.07, "vest": 0.24, "front": 0.05, "sleeves": 0.15, "trousers": 0.24, "apron": 0.15,
@@ -362,6 +395,30 @@ def build_source_materials_b5():
     shade = g.maprange(vd.outputs["Distance"], 0.02, 0.22, 0.0, 1.0)
     apple = g.mix(shade, g.rgb(hexlin("1C120C")), apple)
     g.base(apple)
+    build_source_materials_r2()
+
+
+def build_source_materials_r2():
+    """Round 2: the boater's light grey summer suit (about #9C988E) and his straw hat."""
+    WOOL = os.path.join(TEX, "poly_wool_herringbone.jpg")
+
+    def lgrey(g, c):
+        x, y, z = g.xyz()
+        c = g.mix(0.72, c, g.rgb(hexlin("AAA69B")))                      # the weave stays, the colour is set
+        d = g.m("MULTIPLY", g.maprange(z, 0.20, 0.06, 0, 1), g.maprange(g.noise((50.0, 50.0, 50.0)), 0.3, 0.7, 0.4, 1.0))
+        return g.mix(g.m("MULTIPLY", d, 0.25), c, g.rgb(hexlin("6E675A")))
+    cloth("SRC_SUIT_LGREY", WOOL, 0.25, lgrey)
+
+    # sennit straw: pale gold, fine plait rings round the crown / brim (object z and radius)
+    mat = bpy.data.materials.get("SRC_BOATER_STRAW") or bpy.data.materials.new("SRC_BOATER_STRAW")
+    g = G(mat)
+    x, y, z = g.xyz()
+    r = g.m("SQRT", g.m("ADD", g.m("MULTIPLY", x, x), g.m("MULTIPLY", g.m("ADD", y, 0.016), g.m("ADD", y, 0.016))))
+    ring = g.m("FRACT", g.m("DIVIDE", g.m("ADD", r, z), 0.007))
+    line = g.maprange(g.m("ABSOLUTE", g.m("SUBTRACT", ring, 0.5)), 0.30, 0.48, 0.0, 1.0)
+    c = g.mix(g.m("MULTIPLY", line, 0.30), g.rgb(hexlin("DCC98F")), g.rgb(hexlin("A8915A")))
+    v = g.maprange(g.noise((120.0, 120.0, 120.0), detail=3), 0.3, 0.7, 0.90, 1.10)
+    g.base(g.mix(1.0, c, v, "MULTIPLY"))
 
 
 # ----------------------------------------------------------------------------------------------
@@ -559,6 +616,7 @@ REBAKE = {
     "motorist": (("trousers", ("duster",)), ("front", ("duster", "collar")), ("sleeves", ("duster", "cuffs"))),
     "delivery": (("trousers", ("duster",)), ("front", ("duster", "collar")), ("sleeves", ("duster", "cuffs")),
                  ("crates", ("crate",))),
+    "boater": (("trousers", ("jacket",)), ("front", ("jacket", "collar")), ("sleeves", ("jacket", "cuffs"))),
 }
 
 
@@ -722,6 +780,7 @@ def join_outfits(atlas):
     bodies = []
     for outfit in OUTFITS:
         P = [o for o in kit_parts() if o.get("outfit") == outfit]
+        mark_parts(P)
         for ob in P:
             me = ob.data
             for lay in [l for l in me.uv_layers if l.name != "Atlas"]:
@@ -753,6 +812,276 @@ def join_outfits(atlas):
     return arm, bodies
 
 
+# ----------------------------------------------------------------------------------------------
+# ROUND 2: tint mask, prop-less variants, far meshes, walk clip (shared by the three kit bakes)
+# ----------------------------------------------------------------------------------------------
+R2_PARTS = []                      # part names; the index is stored per face in "r2part"
+
+
+def mark_parts(P):
+    """Before the join: `_TINT` (point FLOAT: 1 where every face at the vertex is main cloth, by
+    its source material slot) and "r2part" (face INT: which part the face came from, so variants
+    can drop whole parts from the joined mesh). Geometry, UVs and weights are not touched."""
+    for ob in P:
+        me = ob.data
+        names = [(m.name[4:] if m and m.name.startswith("SRC_") else "") for m in me.materials]
+        vt = np.ones(len(me.vertices), np.float32)
+        for poly in me.polygons:
+            if names[poly.material_index] not in TINT_SLOTS:
+                for vi in poly.vertices:
+                    vt[vi] = 0.0
+        if pname(ob) in ("head", "hands"):
+            vt[:] = 0.0
+        for nm in ("_TINT", "r2part"):
+            if nm in me.attributes:
+                me.attributes.remove(me.attributes[nm])
+        me.attributes.new("_TINT", "FLOAT", "POINT").data.foreach_set("value", vt)
+        if pname(ob) not in R2_PARTS:
+            R2_PARTS.append(pname(ob))
+        me.attributes.new("r2part", "INT", "FACE").data.foreach_set(
+            "value", np.full(len(me.polygons), R2_PARTS.index(pname(ob)), np.int32))
+
+
+def _dup(body, name):
+    ob = body.copy(); ob.data = body.data.copy()
+    ob.name = ob.data.name = name
+    for c in body.users_collection:
+        c.objects.link(ob)
+    return ob
+
+
+def _tris(ob):
+    return sum(len(p.vertices) - 2 for p in ob.data.polygons)
+
+
+def make_variant(body, name, drop):
+    """Copy of a joined outfit without the parts in `drop` (same UVs, weights, texels)."""
+    ob = _dup(body, name)
+    ids = {R2_PARTS.index(d) for d in drop if d in R2_PARTS}
+    bm_ = bmesh.new(); bm_.from_mesh(ob.data)
+    lay = bm_.faces.layers.int["r2part"]
+    bmesh.ops.delete(bm_, geom=[f for f in bm_.faces if f[lay] in ids], context="FACES")
+    bmesh.ops.delete(bm_, geom=[v for v in bm_.verts if not v.link_faces], context="VERTS")
+    bm_.to_mesh(ob.data); bm_.free()
+    print("VARIANT", name, "=", body.name, "without", drop, "tris", _tris(ob))
+    return ob
+
+
+def _part_verts(me, part):
+    """Vertex indices (sorted) of the faces that came from `part` (a contiguous block after the join)."""
+    pid = R2_PARTS.index(part)
+    a = me.attributes["r2part"].data
+    return sorted({v for p in me.polygons if a[p.index].value == pid for v in p.vertices})
+
+
+def clerk_fix(ob, by):
+    """The sweeper's trousers are made to be worn under his apron: a step where the hip tube meets
+    the leg tubes and an open crotch. The clerk has no apron, so his trousers get what the `cap`
+    outfit's have (extras_kit.seat_flare + close_crotch on the same build_legs mesh): the two
+    lowest hip rings (2 x 20 vertices, first in the part) take the cap's flared positions and the
+    crotch is closed with the cap's cone. No new texels: every cone face sits on one existing
+    trouser texel (the UV of its ring vertex); the new centre vertex takes the ring's mean weights."""
+    cap = by.get("cap")
+    if cap is None:
+        return
+    ts, tc = _part_verts(ob.data, "trousers"), _part_verts(cap.data, "trousers")
+    if len(tc) != len(ts) + 1 or ts[-1] - ts[0] != len(ts) - 1 or tc[-1] - tc[0] != len(tc) - 1:
+        print("CLERK FIX skipped: trousers do not match the cap's", len(ts), len(tc))
+        return
+    pid = R2_PARTS.index("trousers")
+    bm_ = bmesh.new(); bm_.from_mesh(ob.data)
+    bm_.verts.ensure_lookup_table()
+    for j in range(40):
+        bm_.verts[ts[j]].co = cap.data.vertices[tc[j]].co
+    rv = [bm_.verts[ts[j]] for j in range(20)]
+    cv = bm_.verts.new(cap.data.vertices[tc[-1]].co)
+    dl = bm_.verts.layers.deform.active
+    acc = {}
+    for v in rv:
+        for g, w in v[dl].items():
+            acc[g] = acc.get(g, 0.0) + w / 20.0
+    top = sorted(acc.items(), key=lambda kv: -kv[1])[:4]
+    tot = sum(w for _g, w in top)
+    for g, w in top:
+        cv[dl][g] = w / tot
+    tl = bm_.verts.layers.float.get("_TINT")
+    if tl is not None:
+        cv[tl] = 1.0
+    uvl = bm_.loops.layers.uv["UVMap"]
+    pl = bm_.faces.layers.int["r2part"]
+    ruv = []
+    for v in rv:
+        lp = next(l for l in v.link_loops if l.face[pl] == pid)
+        ruv.append(lp[uvl].uv.copy())
+    new = []
+    for j in range(20):
+        f = bm_.faces.new((rv[(j + 1) % 20], rv[j], cv))
+        f[pl] = pid; f.smooth = True; f.material_index = 0
+        for l in f.loops:
+            l[uvl].uv = ruv[j]
+        new.append(f)
+    bm_.normal_update()
+    if sum(f.normal.z for f in new) > 0:                 # the cone faces down / out
+        bmesh.ops.reverse_faces(bm_, faces=new)
+    bm_.to_mesh(ob.data); bm_.free()
+    ob.data.update()
+    print("CLERK FIX: hip rings flared + crotch closed as the cap's (+20 tris, no new texels); tris", _tris(ob))
+
+
+VARIANT_FIX = {"clerk": clerk_fix}
+
+
+def make_lo(body, max_tris=None):
+    """Far mesh: Decimate (collapse, triangulated) applied BEFORE the armature modifier; UVs and
+    vertex groups are interpolated by the modifier, then weights are limited to 4 and normalised;
+    the tint mask is snapped back to 0 / 1."""
+    max_tris = max_tris or LO_TRIS
+    ob = _dup(body, body.name + "_lo")
+    n0 = _tris(ob)
+    select_only([ob], ob)
+    target = max_tris - 6
+    for _try in range(6):
+        work = ob.data.copy()
+        m = ob.modifiers.new("LO", "DECIMATE")
+        m.decimate_type = "COLLAPSE"
+        m.ratio = min(1.0, target / n0)
+        m.use_collapse_triangulate = True
+        while ob.modifiers[0] != m:
+            bpy.ops.object.modifier_move_up(modifier=m.name)
+        bpy.ops.object.modifier_apply(modifier=m.name)
+        if _tris(ob) <= max_tris:
+            bpy.data.meshes.remove(work)
+            break
+        old = ob.data
+        ob.data = work
+        bpy.data.meshes.remove(old)
+        target -= 12
+    ob.data.name = ob.name
+    bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=4)
+    bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
+    a = ob.data.attributes.get("_TINT")
+    if a is not None:
+        v = np.empty(len(ob.data.vertices), np.float32); a.data.foreach_get("value", v)
+        a.data.foreach_set("value", (v > 0.5).astype(np.float32))
+    for p in ob.data.polygons:
+        p.use_smooth = True
+    print("LO", ob.name, n0, "->", _tris(ob), "tris,", len(ob.data.vertices), "verts")
+    return ob
+
+
+def round2_meshes(arm, bodies):
+    """bodies (the joined outfits) + the prop-less variants + a far mesh of each."""
+    arm.data.pose_position = "REST"
+    bpy.context.view_layer.update()
+    by = {b.name: b for b in bodies}
+    out = list(bodies)
+    for name, (src, drop) in VARIANTS.items():
+        if src in by:
+            out.append(make_variant(by[src], name, drop))
+            if name in VARIANT_FIX:
+                VARIANT_FIX[name](out[-1], by)
+    out += [make_lo(b) for b in list(out)]
+    arm.data.pose_position = "POSE"
+    bpy.context.view_layer.update()
+    for b in out:
+        t = b.data.attributes.get("_TINT")
+        v = np.empty(len(b.data.vertices), np.float32); t.data.foreach_get("value", v)
+        print("MESH", b.name, "tris", _tris(b), "verts", len(b.data.vertices), "tint verts", int(v.sum()))
+    return out
+
+
+def assign_act(arm, act):
+    arm.animation_data.action = act
+    if act is not None and hasattr(arm.animation_data, "action_slot") and len(getattr(act, "slots", [])):
+        arm.animation_data.action_slot = act.slots[0]
+
+
+def _eval_low(bodies):
+    dg = bpy.context.evaluated_depsgraph_get()
+    z = 1e9
+    for b in bodies:
+        ev = b.evaluated_get(dg); me = ev.to_mesh()
+        co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co)
+        z = min(z, float(co.reshape(-1, 3)[:, 2].min()))
+        ev.to_mesh_clear()
+    return z
+
+
+def level_new_clips(arm, body, clips=None):
+    """Shift the pelvis keys of the NEW clips only, so the lowest point of `body` over the loop is
+    on the ground on average (older clips are never touched)."""
+    for name in (CLIPS_NEW if clips is None else clips):
+        a = bpy.data.actions.get(name)
+        if a is None:
+            continue
+        assign_act(arm, a)
+        fr = range(int(a.frame_range[0]), int(a.frame_range[1]) + 1)
+        lows = []
+        for f in fr:
+            bpy.context.scene.frame_set(f)
+            lows.append(_eval_low([body]))
+        dz = -float(np.mean(lows))
+        d_local = arm.data.bones["pelvis"].matrix_local.to_3x3().inverted() @ Vector((0, 0, dz))
+        for fc in iter_fcurves(a):
+            if fc.data_path == 'pose.bones["pelvis"].location':
+                for kp in fc.keyframe_points:
+                    for attr in ("co", "handle_left", "handle_right"):
+                        vv = getattr(kp, attr); vv.y += d_local[fc.array_index]
+        lows2 = []
+        for f in fr:
+            bpy.context.scene.frame_set(f)
+            lows2.append(_eval_low([body]))
+        print("LEVEL", name, "pelvis", round(dz * 1000, 1), "mm; lowest point now", round(min(lows2), 4),
+              round(max(lows2), 4))
+    assign_act(arm, None)
+
+
+def walk_speed(arm, clip="Walk"):
+    """WALK_SPEED: backward speed (m/s, final scale) of the planted foot's ball bone over the
+    frames where it is within 1 cm of its lowest height. Front = -Y, so backward = +Y.
+    The printed WALK_SPEED is the MEDIAN of those per-frame speeds = the flat-stance plateau (the
+    UAL walks hold it to a few mm/s); the plain mean is printed too ("mean"), but it is dragged
+    down by the 3-4 toe-off frames in which the ball bone is still low while the foot rolls off,
+    and a scene moving at the mean would slide the planted foot ~8 %."""
+    a = bpy.data.actions.get(clip)
+    if a is None:
+        print("WALK_SPEED", KIT, "none (no clip)")
+        return None
+    assign_act(arm, a)
+    f0, f1 = int(a.frame_range[0]), int(a.frame_range[1])
+    fps = bpy.context.scene.render.fps
+    tr = {"l": [], "r": []}
+    seam = 0.0
+    m0 = None
+    for f in range(f0, f1 + 1):
+        bpy.context.scene.frame_set(f)
+        bpy.context.view_layer.update()
+        for s_ in tr:
+            tr[s_].append(tuple((arm.matrix_world @ arm.pose.bones["ball_" + s_].matrix).translation))
+        if f == f0:
+            m0 = [pb.matrix.copy() for pb in arm.pose.bones]
+        if f == f1:
+            seam = max((x.translation - y.translation).length for x, y in zip(m0, [pb.matrix for pb in arm.pose.bones]))
+    sp = []
+    info = {}
+    for s_, pts in tr.items():
+        pts = np.array(pts)
+        zmin = pts[:, 2].min()
+        planted = pts[:, 2] <= zmin + 0.01
+        v = [(pts[i + 1, 1] - pts[i, 1]) * fps for i in range(len(pts) - 1) if planted[i] and planted[i + 1]]
+        sp += v
+        info[s_] = (int(planted.sum()), round(float(np.mean(v)), 4), round(float(np.std(v)), 4),
+                    round(float(pts[:, 0].mean()), 4))
+    assign_act(arm, None)
+    for pb in arm.pose.bones:
+        pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
+    spd = float(np.median(sp))
+    print("WALK_SPEED", KIT, round(spd, 4), "m/s (median of planted frames; mean", round(float(np.mean(sp)), 4), ");", clip, f1 - f0, "frames =", round((f1 - f0) / fps, 4),
+          "s; stride per cycle", round(spd * (f1 - f0) / fps, 4), "m; seam mm", round(seam * 1000, 4),
+          "; per foot (planted frames, mean, sd, mean x):", info)
+    return spd
+
+
 def export(arm, bodies):
     ad = arm.animation_data
     ad.action = None
@@ -764,7 +1093,7 @@ def export(arm, bodies):
     fmt = [i.identifier for i in bpy.ops.export_scene.gltf.get_rna_type().properties["export_image_format"].enum_items]
     bpy.ops.export_scene.gltf(
         filepath=GLB_PATH, export_format="GLB", use_selection=True, export_yup=True, export_apply=False,
-        export_texcoords=True, export_normals=True, export_tangents=False, export_attributes=False,
+        export_texcoords=True, export_normals=True, export_tangents=False, export_attributes=True,
         export_vertex_color="NONE", export_materials="EXPORT",
         export_image_format="NONE" if "NONE" in fmt else "JPEG",
         export_skins=True, export_influence_nb=4, export_def_bones=False, export_leaf_bone=False,
@@ -774,7 +1103,8 @@ def export(arm, bodies):
     for tr in ad.nla_tracks:
         tr.mute = True
     print("GLB", GLB_PATH, os.path.getsize(GLB_PATH), "bytes; bones", len(arm.data.bones),
-          "image format", "NONE" if "NONE" in fmt else "JPEG(!)")
+          "image format", "NONE" if "NONE" in fmt else "JPEG(!)", "; meshes", [b.name for b in bodies])
+
 
 
 def run():
@@ -784,7 +1114,10 @@ def run():
         col, ao = bake_all()
         atlas = compose(col, ao)
         arm, bodies = join_outfits(atlas)
+        bodies = round2_meshes(arm, bodies)
         rescale(arm, bodies)
+        level_new_clips(arm, bodies[0])
+        walk_speed(arm)
         export(arm, bodies)
         bpy.ops.wm.save_as_mainfile(filepath=BLEND)
 

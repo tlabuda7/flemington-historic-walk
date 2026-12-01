@@ -31,7 +31,9 @@ EXTRAS_LIB_ONLY = True
 exec(open(os.path.join(_ROOT, r"tools\blender\extras_kit_bake.py"), encoding="utf-8").read())
 EXTRAS_LIB_ONLY = False
 
-GLB_PATH = os.path.join(ROOT, r"assets\models\extras-woman.glb")
+GLB_PATH = out_path(r"assets\models\extras-woman.glb")
+KIT = "woman"                      # round 2: Walk, `navy` (basket without the basket), `_lo`, `_TINT`
+VARIANTS = {"navy": ("basket", ("basket",))}
 BLEND = os.path.join(ROOT, r"assets\models\source\extras-kit-woman.blend")
 COLL = "Extras_Woman"
 WORK = "Extras_Woman_Work"
@@ -420,7 +422,7 @@ def _low(body):
     return z
 
 
-def level_soles(body, clips=("Idle", "Talk", "IdleBasket")):
+def level_soles(body, clips=("Idle", "Talk", "IdleBasket", "Walk")):
     arm = bpy.data.objects[RIG]
     for act in clips:
         a = bpy.data.actions[act]
@@ -454,8 +456,10 @@ def run():
         col, ao = bake_all()
         atlas = compose(col, ao)
         arm, bodies = join_outfits(atlas)
+        bodies = round2_meshes(arm, bodies)
         rescale_w(arm, bodies)
         level_soles(bodies[0])
+        walk_speed(arm)
         export(arm, bodies)
         bpy.ops.wm.save_as_mainfile(filepath=BLEND)
 

@@ -28,6 +28,10 @@ The man kit (tools/blender/extras_kit.py) is loaded as a library (EXTRAS_LIB_ONL
     one pose (right knee and left foot exactly planted), spine raised 12 deg so the hands work at
     about crate-top height, arms / spine / head sort on; 72 frames =
     3.0 s), Sit (extras_kit.build_sit: UAL Sitting_Idle_Loop x2 slowed 1.2 = 4.0 s).
+  * Round 2 (street crowd, 2026-12-01): clips Walk (UAL Walk_Loop, 32 frames = 1.333 s, in place,
+    fingers relaxed, seam closed) and Crouch (UAL Crouch_Idle_Loop resampled to 72 frames = 3.0 s:
+    two boys at marbles), both levelled like the other clips. The prop-less variant `shirtboy`,
+    the far meshes `_lo` and the tint mask are made in the bake.
   Every part carries ob["block"] (skin_boy | knickers | shoeshine | boyprops) and ob["outfit"].
 
 Blender: Z up, metres, front faces -Y, origin on the ground between the feet.
@@ -49,7 +53,7 @@ BLEND = os.path.join(ROOT, r"assets\models\source\extras-kit-boy.blend")
 COLL = "Extras_Boy"
 WORK = "Extras_Boy_Work"
 RIG_NAME = "ExtrasBoy_Rig"
-KEEP_CLIPS = dict(KEEP_CLIPS, Fixing_Kneeling="Kneel")
+KEEP_CLIPS = dict(KEEP_CLIPS, Fixing_Kneeling="Kneel", Walk_Loop="Walk", Crouch_Idle_Loop="Crouch")
 MACRO = dict(gender=1.0, age=0.36, muscle=0.45, weight=0.42, proportions=0.6, height=0.627)
 MH_TARGETS = os.path.join(os.environ["APPDATA"], r"Blender Foundation\Blender\5.2\extensions"
                           r"\user_default\mpfb\data\targets")
@@ -195,6 +199,102 @@ def build_kneel(arm, a0=26, a1=94, blend=14, out_n=72, ref=60):
     bpy.data.actions.remove(a)
     print("KNEEL clip", out_n, "frames from source", a0, "..", a1, "blend", blend)
     return kn
+
+
+# ---------------------------------------------------------------------------------------------
+# round 2: clips Walk + Crouch
+# ---------------------------------------------------------------------------------------------
+def relax_fingers_of(act, amount=0.5, thumb=0.3):
+    """npc_pickell.relax_fingers for ONE action (that one always re-keys Idle / Talk / Walk)."""
+    groups = {}
+    for fc in iter_fcurves(act):
+        if fc.data_path.endswith("rotation_quaternion"):
+            bone = fc.data_path.split('"')[1]
+            if bone.split("_")[0] in ("index", "middle", "ring", "pinky", "thumb"):
+                groups.setdefault(bone, {})[fc.array_index] = fc
+    for bone, fcs in groups.items():
+        if len(fcs) < 4:
+            continue
+        k = thumb if bone.startswith("thumb") else amount
+        frames = sorted({kp.co.x for fc in fcs.values() for kp in fc.keyframe_points})
+        vals = [(f, Quaternion([fcs[i].evaluate(f) for i in range(4)]).slerp(Quaternion((1, 0, 0, 0)), k))
+                for f in frames]
+        for i in range(4):
+            fc = fcs[i]
+            fc.keyframe_points.clear()
+            fc.keyframe_points.add(len(vals))
+            for kp, (f, q) in zip(fc.keyframe_points, vals):
+                kp.co = (f, q[i]); kp.interpolation = "LINEAR"
+
+
+def build_walk_boy(arm, frames=32):
+    """Walk: UAL Walk_Loop (the plain walk, livelier than the men's formal one), 32 frames."""
+    a = bpy.data.actions.get("Walk_Loop")
+    if a is None:
+        print("WALK: no Walk_Loop (KEEP_CLIPS?)")
+        return None
+    f0, f1 = a.frame_range
+    k = frames / (f1 - f0)
+    if abs(k - 1.0) > 1e-6:
+        for fc in iter_fcurves(a):
+            for kp in fc.keyframe_points:
+                for attr in ("co", "handle_left", "handle_right"):
+                    v = getattr(kp, attr); v.x = f0 + (v.x - f0) * k
+    a.name = "Walk"
+    a.use_frame_range = True
+    a.frame_start, a.frame_end = f0, f0 + frames
+    a.use_fake_user = True
+    relax_fingers_of(a)
+    close_loop(a)
+    print("WALK clip (boy)", frames, "frames from Walk_Loop", round(f1 - f0, 3))
+    return a
+
+
+def build_crouch(arm, out_n=72):
+    """Crouch: UAL Crouch_Idle_Loop (70.4 frames) resampled to 72 frames = 3.0 s, last = first."""
+    a = bpy.data.actions.get("Crouch_Idle_Loop")
+    if a is None:
+        print("CROUCH: no Crouch_Idle_Loop")
+        return None
+    for pb in arm.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+    f0 = a.frame_range[0]
+    L = a.frame_range[1] - f0
+    frames = []
+    for f in range(out_n + 1):
+        frames.append((f, sample_action(a, arm, f0 + (L * f / out_n if f < out_n else 0.0))))
+    cr = new_action_like("Crouch", arm)
+    write_pose_keys(arm, cr, frames)
+    cr.use_frame_range = True
+    cr.frame_start, cr.frame_end = 0, out_n
+    cr.use_fake_user = True
+    bpy.data.actions.remove(a)
+    relax_fingers_of(cr, amount=0.35)
+    close_loop(cr)
+    print("CROUCH clip", out_n, "frames from", round(L, 2))
+    return cr
+
+
+def crouch_check(arm, parts, hands):
+    """Round 2: knees and hands above the ground over the Crouch loop, feet planted."""
+    a = bpy.data.actions.get("Crouch")
+    if a is None:
+        return None
+    knee = []; hz = []; low = []
+    tr = {b: [] for b in ("ball_l", "ball_r", "foot_l", "foot_r")}
+    for f in range(0, int(a.frame_range[1]) + 1, 3):
+        pose_at(arm, "Crouch", f)
+        for s in ("l", "r"):
+            knee.append((arm.matrix_world @ arm.pose.bones[f"calf_{s}"].matrix).translation.z)
+        for b in tr:
+            tr[b].append((arm.matrix_world @ arm.pose.bones[b].matrix).translation.copy())
+        hz.append(min(p.z for p in eval_parts([hands])))
+        low.append(min(p.z for p in eval_parts(parts)))
+    drift = {b: round(1000 * max((p - pts[0]).length for p in pts), 1) for b, pts in tr.items()}
+    print("CROUCH knee joint z min", round(min(knee), 3), "hands lowest z", round(min(hz), 3),
+          "lowest point", round(min(low), 4), round(max(low), 4), "foot drift mm", drift)
+    reset_pose(arm)
+    return min(knee), min(hz), drift
 
 
 # ---------------------------------------------------------------------------------------------
@@ -651,7 +751,10 @@ def build_rag(parts):
 # ---------------------------------------------------------------------------------------------
 def clip_checks(arm):
     for name, bones in (("Kneel", ("calf_r", "foot_l", "ball_l", "ball_r")), ("Sit", ("foot_l", "foot_r", "ball_l", "ball_r")),
-                        ("Idle", ("foot_l", "foot_r", "ball_l", "ball_r"))):
+                        ("Idle", ("foot_l", "foot_r", "ball_l", "ball_r")),
+                        ("Walk", ("pelvis",)), ("Crouch", ("foot_l", "foot_r", "ball_l", "ball_r"))):
+        if name not in bpy.data.actions:
+            continue
         a = bpy.data.actions[name]
         f0, f1 = int(a.frame_range[0]), int(a.frame_range[1])
         tr = {b: [] for b in bones}
@@ -692,6 +795,8 @@ def build_all():
         for n in ("Talk", "Walk"):
             if n in bpy.data.actions:
                 bpy.data.actions.remove(bpy.data.actions[n])
+        build_walk_boy(arm)            # round 2 (the formal walk is removed above: the name is free)
+        build_crouch(arm)
         reset_pose(arm)
         src = stage_human()
         lm = head_landmarks(src["Body"], src["Eyes"])
@@ -710,6 +815,10 @@ def build_all():
         warp_to_boy(arm, lm["top"])
         for n in ("Idle", "Kneel", "Sit"):
             level_clip(arm, list(K_.values()), n)
+        for n in ("Walk", "Crouch"):                 # round 2
+            if n in bpy.data.actions:
+                level_clip(arm, list(K_.values()), n)
+        crouch_check(arm, list(K_.values()), K_["hands"])
         S_["box"] = named(build_box(arm, S_), "shoeshine", "box", "boyprops")
         S_["brush"] = named(build_brush(arm), "shoeshine", "brush", "boyprops")
         S_["rag"] = named(build_rag(S_), "shoeshine", "rag", "boyprops")
@@ -732,7 +841,7 @@ def build_all():
                 tot += tri_count(K_["head"]) + tri_count(K_["hands"])
             print("OUTFIT", name, "TOTAL TRIS", tot)
         clip_checks(arm)
-        setup_tracks(arm, ("Idle", "Kneel", "Sit"))
+        setup_tracks(arm, tuple(n for n in ("Idle", "Kneel", "Sit", "Walk", "Crouch") if n in bpy.data.actions))
         for o in bpy.data.collections[WORK].objects:
             o.hide_set(True)
         bpy.ops.wm.save_mainfile()

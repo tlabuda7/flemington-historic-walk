@@ -60,6 +60,8 @@ MATS = ["SKIN", "HAIR", "EYE", "VEST", "SHIRT", "TROUSERS", "APRON", "SHOE", "GA
 MATS += ["SUIT_BROWN", "BOWTIE", "FELT", "HATBAND", "HAIR_GREY", "MOUST", "BUTTON",
          "CHAMBRAY", "WC_DARK", "BRACES", "TWEED", "BOOT_BROWN",
          "DUSTER", "SUIT_GREY", "TIE", "CHECK", "OXFORD", "GLASS", "BRASS", "LEATHER", "HAIR_DARK"]
+# round 2 slots (appended again: every earlier index stays)
+MATS += ["SUIT_LGREY", "BOATER_STRAW"]
 HEAD_TRIS = 820            # head + neck + ears (eye openings filled)
 HAIR_TRIS = 230
 HAND_TRIS = 760            # both hands + bare forearms
@@ -1101,7 +1103,7 @@ def build_sit(arm, slow=1.2, cycles=2, reset=False):
     return sit
 
 
-def setup_tracks(arm, names=("Idle", "Sweep", "Talk", "IdleHandsBack", "Sit", "Shift", "Drive")):
+def setup_tracks(arm, names=("Idle", "Sweep", "Talk", "IdleHandsBack", "Sit", "Shift", "Drive", "Walk")):
     arm.animation_data_create()
     for tr in list(arm.animation_data.nla_tracks):
         arm.animation_data.nla_tracks.remove(tr)
@@ -2597,6 +2599,164 @@ def build_batch5(G, sweeper_parts, arm):
     return parts
 
 
+# =============================================================================================
+# ROUND 2 (street crowd, 2026-12-01): outfit `boater` (a summer gentleman: light grey sack suit
+# with waistcoat, white soft collar, dark tie, straw boater with a black ribbon, brown oxfords,
+# clean-shaven, short brown hair) and the clip `Walk` (UAL Walk_Formal_Loop, 32 frames = 1.333 s,
+# in place: it has been in the .blend since batch 1, now it is exported too, see setup_tracks).
+# The prop-less variant `clerk`, the far meshes `<outfit>_lo` and the tint mask `_TINT` are made
+# in the bake (extras_kit_bake.py, ROUND 2 section).
+# Built after batch 5, so every earlier build is unchanged.
+# =============================================================================================
+BOATER = dict(crown=0.080 / KIT_K, band=0.030, brim=0.075 / KIT_K, thick=0.005, K=18, ease=0.0045)
+
+
+def build_boater_hat(objs):
+    """Straw boater: stiff oval crown 8 cm high with a flat top, black ribbon band, flat stiff brim
+    (7.5 cm wide: about 0.36 m front to back). Rigid on Head. Crown, top and brim are separate
+    grids, so the hard edges stay hard under smooth shading."""
+    ax_y = DERBY["axis_y"]
+    phis, rr = head_radii(objs, ax_y, derby_band, BOATER["K"], BOATER["ease"])
+    K = len(phis)
+    H, B, W, T = BOATER["crown"], BOATER["band"], BOATER["brim"], BOATER["thick"]
+    mb = MBX("hat")
+
+    def P(k, dr, dz, s=1.0):
+        p = phis[k]
+        return Vector((0.0, ax_y, derby_band(p) + dz)) + Vector((math.sin(p), -math.cos(p), 0.0)) * ((rr[k] + dr) * s)
+
+    mb.grid_m([[P(k, 0.0010, -0.001) for k in range(K)], [P(k, 0.0016, B) for k in range(K)],
+               [P(k, 0.0008, B + 0.002) for k in range(K)], [P(k, 0.0, H) for k in range(K)]],
+              ["HATBAND", "HATBAND", "BOATER_STRAW"], closed=True)
+    t0 = mb.grid([[P(k, 0.0, H) for k in range(K)], [P(k, 0.0, H + 0.001, 0.55) for k in range(K)]],
+                 "BOATER_STRAW", closed=True)
+    mb.fan(list(range(t0 + K, t0 + 2 * K)), Vector((0.0, ax_y, DERBY["z_band"] + DERBY["tip"] * 0.5 + H + 0.001)),
+           "BOATER_STRAW")
+    mb.grid([[P(k, 0.0, 0.0) for k in range(K)], [P(k, W, 0.0) for k in range(K)],
+             [P(k, W, -T) for k in range(K)], [P(k, 0.0, -T) for k in range(K)]], "BOATER_STRAW", closed=True)
+
+    def orient(c_):
+        p = math.atan2(c_.x, -(c_.y - ax_y))
+        k = int(round((p % TAU) / TAU * K)) % K
+        rel = math.hypot(c_.x, c_.y - ax_y) - rr[k]
+        if rel > 0.006 and c_.z < derby_band(p) + 0.004:          # the brim: a thin slab
+            d = Vector((math.sin(p), -math.cos(p), 0.0))
+            return tuple(Vector((0.0, ax_y, derby_band(p) - 0.5 * T)) + d * (rr[k] + min(rel, W - 0.004)))
+        return (0.0, ax_y, min(c_.z, derby_band(p) + H - 0.02))
+    ob = mb.build(bpy.data.collections[COLL], orient=orient)
+    print("BOATER radius", round(float(rr.min()), 4), round(float(rr.max()), 4), "tris", tri_count(ob))
+    return ob
+
+
+def build_boater(G, src_hair, head):
+    """Round 2: the derby's three-piece suit geometry in light grey summer cloth, soft collar and
+    four-in-hand tie (the motorist's), brown oxfords, straw boater, no moustache."""
+    o = "boater"
+    C = "SUIT_LGREY"
+    parts = {}
+    parts["jacket"] = named(build_coat(G, "jacket", G.J, G.crotch - 0.035, G.x_open, C, Z["jk_b1"],
+                                       buttons=(Z["jk_b1"], Z["jk_b2"]), pockets=False), o, "jacket")
+    parts["collar"] = named(build_coat_collar(G, G.J, C, coat=parts["jacket"]), o, "collar")
+    sl, cf = build_full_sleeves(G, C)
+    parts["sleeves"] = named(sl, o, "sleeves"); parts["cuffs"] = named(cf, o, "cuffs")
+    mb = MBX("front")
+    xo = lambda z: lin([(Z["wc_v"], 0.0), (1.36, 0.042), (1.44, 0.066)], z) if z > Z["wc_v"] else 0.0
+    wc_panels(mb, G, C, xo, [Z["wc_bot"], 1.02, 1.11, 1.20, Z["wc_v"], 1.36, 1.44])
+    shirt_panel(mb, G, "SHIRT", Z["wc_v"] - 0.03)
+    soft_collar(mb, G, "SHIRT")
+    four_in_hand(mb, G, "TIE", Z["wc_v"] - 0.02)
+    parts["front"] = named(mb.build(bpy.data.collections[COLL], orient=G.ref_torso(0.02)), o, "front")
+    tro, sho = G.build_legs(bpy.data.collections[COLL])
+    close_crotch(tro, G.crotch)
+    remap(tro, {"TROUSERS": C}); remap(sho, {"SHOE": "OXFORD"})
+    parts["trousers"] = named(tro, o, "trousers"); parts["shoes"] = named(sho, o, "shoes")
+    parts["hat"] = named(build_boater_hat([src_hair, head]), o, "hat")
+    parts["hair"] = trimmed_hair(src_hair, o, derby_band, "HAIR")
+    return parts
+
+
+def close_loop(act):
+    """Exact loop seam: the UAL walk loops end a few millimetres off in the arms. The difference
+    last key - first key of every channel is taken out as a linear ramp over the clip (a quaternion
+    whose last key is the negated first one is handled by its sign), and the last key is set to
+    the first. Used on the NEW walk / crouch clips only."""
+    f0, f1 = act.frame_range
+    groups = {}
+    for fc in iter_fcurves(act):
+        groups.setdefault(fc.data_path, []).append(fc)
+    worst = 0.0
+    for dp, fcs in groups.items():
+        sgn = 1.0
+        if dp.endswith("rotation_quaternion") and len(fcs) == 4:
+            if sum(fc.keyframe_points[0].co.y * fc.keyframe_points[-1].co.y for fc in fcs) < 0:
+                sgn = -1.0
+        for fc in fcs:
+            kps = fc.keyframe_points
+            if len(kps) < 2:
+                continue
+            first = kps[0].co.y
+            d = kps[-1].co.y - sgn * first
+            worst = max(worst, abs(d))
+            if sgn > 0:
+                for kp in kps:
+                    w = (kp.co.x - f0) / (f1 - f0)
+                    kp.co.y -= d * w; kp.handle_left.y -= d * w; kp.handle_right.y -= d * w
+                kps[-1].co.y = first
+            fc.update()
+    print("LOOP", act.name, "largest end-start key difference removed", round(worst, 6))
+
+
+def walk_report(arm, name="Walk"):
+    """Loop seam and in-place check of a walk clip (the speed is measured in the bake, at the
+    final scale). Also used by the woman and boy kits."""
+    a = bpy.data.actions[name]
+    f0, f1 = int(a.frame_range[0]), int(a.frame_range[1])
+    arm.animation_data_create()
+    arm.animation_data.action = a
+    if hasattr(arm.animation_data, "action_slot") and len(getattr(a, "slots", [])):
+        arm.animation_data.action_slot = a.slots[0]
+    sc = bpy.context.scene
+    mats = {}
+    px = []
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f); bpy.context.view_layer.update()
+        px.append(arm.pose.bones["pelvis"].matrix.translation.copy())
+        if f in (f0, f1):
+            mats[f] = [pb.matrix.copy() for pb in arm.pose.bones]
+    seam = max((m0.translation - m1.translation).length for m0, m1 in zip(mats[f0], mats[f1]))
+    px = np.array([tuple(p) for p in px])
+    print("WALK clip", name, f1 - f0, "frames; seam mm", round(seam * 1000, 4), "pelvis range x/y/z mm",
+          [round(float(v) * 1000, 1) for v in (px.max(0) - px.min(0))])
+    arm.animation_data.action = None
+    for pb in arm.pose.bones:
+        pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
+    bpy.context.view_layer.update()
+
+
+def build_round2(G, sweeper_parts, arm):
+    src_hair = sweeper_parts["hair"]; head = sweeper_parts["head"]
+    if arm.animation_data:
+        arm.animation_data.action = None
+    for pb in arm.pose.bones:
+        pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
+    arm.data.pose_position = "REST"
+    bpy.context.view_layer.update()
+    close_loop(bpy.data.actions["Walk"])
+    parts = build_boater(G, src_hair, head)
+    donor = bpy.data.objects["SRC_Body"]
+    stage_weights_b2(parts, donor, arm, G.crotch, "jacket", "jacket")
+    arm.data.pose_position = "POSE"
+    poke_check([("PART_boater_trousers", "PART_boater_jacket", 0.77, 1.0),
+                ("PART_boater_front", "PART_boater_jacket", 0.95, 1.40)], ("Idle", "Talk", "Walk"))
+    tot = 0
+    for k, ob in parts.items():
+        t = tri_count(ob); tot += t
+        print("PART boater", k, t)
+    print("OUTFIT boater clothes", tot, "+ head", tri_count(head), "+ cut hands (bake)")
+    walk_report(arm)
+    return parts
+
+
 # ---------------------------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------------------------
@@ -2640,6 +2800,9 @@ def build_all():
         # batch 5 (after batch 2, so every earlier build is unchanged)
         global OUTFITS5
         OUTFITS5 = build_batch5(G, parts, arm)
+        # round 2 (after batch 5, so every earlier build is unchanged)
+        global OUTFITS_R2
+        OUTFITS_R2 = build_round2(G, parts, arm)
         setup_tracks(arm)
         for o in bpy.data.collections[WORK].objects:
             o.hide_set(True)
