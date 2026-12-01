@@ -7,6 +7,12 @@ nothing has to be installed.
 
 **Open it here: https://tlabuda7.github.io/flemington-historic-walk/**
 
+**Video tour** (no headset needed, 3 min 44 s, narrated, with subtitles):
+[media/video-tour/flemington-main-street-tour.mp4](media/video-tour/flemington-main-street-tour.mp4)
+(online: https://tlabuda7.github.io/flemington-historic-walk/media/video-tour/flemington-main-street-tour.mp4; subtitles:
+[flemington-main-street-tour.srt](media/video-tour/flemington-main-street-tour.srt)). Still pictures:
+[media/screenshots/](media/screenshots/).
+
 Made by Tarik Labuda, 2026.
 
 ## How to open it

@@ -1,15 +1,117 @@
-# Narrated video tour: plan
+# Narrated video tour
 
-A plan for a narrated screen-recorded tour of the walk (about 3½ minutes), for people without a
-headset. **Nothing is recorded yet.** Written 2026-11-30 (planner). The owner must approve the
-narration before it is sent to the text-to-speech service.
+**Recorded 2026-11-30** (scene-integrator): `media/video-tour/flemington-main-street-tour.mp4`
+(3 min 44 s, 1280 × 720, 30 fps, H.264 + AAC, 53.7 MB) with subtitles
+`media/video-tour/flemington-main-street-tour.srt`. Online:
+https://tlabuda7.github.io/flemington-historic-walk/media/video-tour/flemington-main-street-tour.mp4.
+Eight 1920 × 1080 stills (no UI) are in `media/screenshots/`.
 
-- **Length:** 11 shots, **209 s** (3 min 29 s), one continuous walk from the start point south of
-  Court St, north to the Palace Theatre, then a closing look back south.
-- **Narration:** 11 paragraphs, **403 words, about 2,320 characters** (limit 480 words /
-  3,000 characters).
-- **Sources for every fact:** `docs/ACCURACY.md`, `HISTORY-SOURCES.md` (claim IDs in brackets
-  below) and `PLAN.md`. Positions from `index.html` (entity `position` values).
+Section 0 below is what was actually made. Sections 1–5 are the planner's original plan (kept for
+the reasoning and the fact sources); where they differ, section 0 wins.
+
+## 0. The recorded version
+
+### Final narration (owner-approved 2026-11-30)
+
+1. This is Main Street in Flemington, New Jersey, on an afternoon about 1920, rebuilt from a 1921 fire-insurance map and old photographs.
+2. Before the Masonic Hall stands Albert H. Rittenhouse, cashier of the Hunterdon County National Bank since 1895. The stone bank front behind him in fact opened only in March 1921.
+3. Across Court Street is the dry-goods store at 78 Main. Outside it stands John B. Pickell, a real clerk, who joined the Nevius store in 1895, at sixteen.
+4. Opposite is the Hunterdon County Court House, built in 1828, with its columned porch and cupola. The ground floor held the county jail; the courtroom was upstairs. This front follows a photograph taken around 1910.
+5. Beside it is the Hall of Records, built around 1870 for county offices, with its three separate doorways. At the curb stands a granite horse fountain, seen in photographs around 1910.
+6. On the right, the Union Hotel, with its long double veranda. A Model T waits at the curb, as in postcards of the time.
+7. On the right is the Bank Building of 1897. The Flemington National Bank had its banking room at the far corner, where its president since 1915, Furman R. Williamson, stands. He, Mr. Pickell and Mr. Rittenhouse were real people; the other figures, and every face and voice, are imagined.
+8. Across Bloomfield Avenue rises the Clock Tower Building of 1874, with the town clock in its cupola. A delivery man shifts crates, and a shoeshine boy waits by the shop the 1921 map calls "Shoe Shine and Fruits." Where no photograph survives, a front follows that map alone, and its details are guesses.
+9. Opposite stands the County Hotel, with its long two-storey veranda, as photographed between 1905 and 1908.
+10. On the left, the grocer's boy waits at his porch. Beyond him is the Palace Theatre, which the 1921 map already shows.
+11. Looking back south, the street lies in late sun as a Model T goes by. This walk was built from the 1921 map and period photographs, with much of the research and modelling done with AI assistants working under the maker's direction. Made by Tarik Labuda.
+
+Changes from the plan's draft (section 3): the per-figure "invented" remarks are gone, weak claims
+are softened ("Union Hotel, with its long double veranda"; "as in postcards of the time"), the
+Rea Building is called the Clock Tower Building (its name's pronunciation is unknown), and the
+optional shot-10 sentence about the Presbyterian spire and the Soldiers' Monument was **left out**:
+neither is clearly visible from the shot-10 path. A Model T does pass in shot 11, so its first
+sentence keeps "as a Model T goes by". The four dated statements (Court House 1828, Bank Building
+1897, Clock Tower Building 1874, Hall of Records c. 1870) match ACCURACY.md / HISTORY-SOURCES.md
+(CH-1, BA-1, RE-1, CO-1).
+
+### Voice
+
+ElevenLabs premade voice **"Brian"** (labels: deep, resonant, comforting; American; middle-aged),
+voice id `nPczCjzI2devNBz1zQrb`, not used by any character in the walk. Model
+`eleven_multilingual_v2`, stability 0.5, similarity 0.75, style 0, speaker boost on, seed 1920.
+Spoken respellings: Nevius → "Neevius", Pickell → "Pickle" (Hunterdon needed none). 2,043
+characters sent (the API reported 818 credits for them). Recorded in `data/voices-elevenlabs.json`
+(`narrator`) and `media/video-tour/narration/narration.json` (text, spoken text, duration and
+sentence times per clip). **Nobody has listened to it yet**: the owner should check the
+pronunciations.
+
+### Timings (video time, including the 2.5 s title card)
+
+Each shot = narration delay (time for a pan to land) + clip + 1.2 s breathing room (+ extra time where
+the walk needs it to stay under 1.5 m/s). Peak walking speed 1.47 m/s (shot 3), peak turn ~16°/s.
+
+| Shot | Time | Length | Voice starts | Clip | Lower-third caption |
+|------|------|--------|--------------|------|---------------------|
+| 1 | 0:02.5–0:13.6 | 11.1 s | 0:03.3 | 9.14 s | — |
+| 2 | 0:13.6–0:28.1 | 14.5 s | 0:14.0 | 12.86 s | Masonic Hall · Hunterdon County National Bank |
+| 3 | 0:28.1–0:49.6 | 21.5 s | 0:31.1 | 10.30 s | 78 Main · dry goods |
+| 4 | 0:49.6–1:09.0 | 19.4 s | 0:52.6 | 15.18 s | Hunterdon County Court House, 1828 |
+| 5 | 1:09.0–1:24.5 | 15.5 s | 1:09.8 | 11.33 s | Hall of Records |
+| 6 | 1:24.5–1:39.8 | 15.3 s | 1:29.5 | 7.15 s | Union Hotel |
+| 7 | 1:39.8–2:09.9 | 30.0 s | 1:44.8 | 19.82 s | Bank Building, 1897 |
+| 8 | 2:09.9–2:39.1 | 29.3 s | 2:12.9 | 20.57 s | Clock Tower Building, 1874 |
+| 9 | 2:39.1–2:51.4 | 12.3 s | 2:41.7 | 7.47 s | County Hotel |
+| 10 | 2:51.4–3:13.9 | 22.5 s | 3:02.4 | 7.33 s | Palace Theatre |
+| 11 | 3:13.9–3:41.4 | 27.5 s | 3:20.9 | 15.51 s | — |
+
+Title card 0:00–0:02.5 ("Flemington Main Street, c. 1920" / "A virtual walk"); tour fades to black
+over its last 3 s; closing card 3:41.4–3:44.4 ("Made by Tarik Labuda, 2026" /
+"tlabuda7.github.io/flemington-historic-walk"). The passing Model T (southbound, with its driver)
+passes the camera at 3:22.9, during "as a Model T goes by", and drives away down the frame.
+Exact camera keyframes: `SHOTS` in `tools/make_video_tour.py`; the full schedule:
+`media/video-tour/timeline.json`.
+
+### How it was made
+
+- **Picture: offline, deterministic capture** (not a screen recording). `tools/video_capture.js`
+  is pasted into the walk's page: it stops A-Frame's own render loop and, for each of the 6,568
+  frames, advances scene time by exactly 1/30 s (every system and component ticks with that dt:
+  people's animation mixers, the sweeper, near-only/LOD, the passing car), places the camera
+  (camera fov 60, eye 1.6 m above the rig at y 0.15), renders and reads the canvas as JPEG
+  (`toDataURL`, quality 0.92); batches of 45 frames are posted to `tools/frame_receiver.py`
+  (127.0.0.1:8011), which writes `media/video-tour/frames/NN/` (gitignored). The whole tour
+  renders in about 105 s. The car's random passes are switched off and one pass is cued to
+  pass the camera on time. The camera stays 7 m or more from everyone, so no conversation panel
+  or bark caption opens; talking figures play their idle/talk loops.
+- **Sound:** the narration clips placed at their shots (loudness-normalised to −16 LUFS), over a
+  quiet bed of the walk's own sounds (`amb-walla` crowd murmur, the four bird one-shots, one
+  unseen `horse-carriage` pass, the `modelt-run` engine as the car passes), normalised to about
+  −26 LUFS and ducked under the voice (sidechain compressor), 1 s fade in/out. The old wind bed
+  (`amb-town-bed.ogg`) is not used: the owner dropped it from the walk. Whole film −16.7 LUFS.
+- **Cards and captions:** Pillow, Georgia serif on the About panel's paper colour.
+- **Assembly:** ffmpeg (libx264 CRF 22, max 1.9 Mb/s, yuv420p TV range, AAC 128k, faststart).
+
+### How to re-record one shot (e.g. a fact corrected in shot 4)
+
+From the project root (PowerShell or Git Bash), with
+`FFMPEG = C:\Users\Tarik\AppData\Local\Temp\kv\Lib\site-packages\imageio_ffmpeg\binaries\ffmpeg-win-x86_64-v9.0.2.exe`:
+
+1. Edit shot 4's sentence in `SHOTS` in `tools/make_video_narration.py`.
+2. `python -I tools/make_video_narration.py plan` – shows that only shot 4 will be billed.
+3. `python -I tools/make_video_narration.py record --yes --ffmpeg FFMPEG --only 4` – records
+   `media/video-tour/narration/04.mp3` (the other clips are not touched or billed).
+4. `python -I tools/make_video_tour.py path` – new shot lengths; prints speeds and turn rates.
+5. Re-render the frames (shot lengths after shot 4 move, so render all, about 2 minutes):
+   `python -m http.server 8010` and `python -I tools/frame_receiver.py` in two terminals; open
+   http://localhost:8010, wait for "Ready.", click **Start**, open the console (F12), paste the
+   contents of `tools/video_capture.js`, then run `await VT.setup(); VT.run(1, 11);` and wait
+   until `VT.status.state` is `"done"`.
+6. `python -I tools/make_video_tour.py cards` then
+   `python -I tools/make_video_tour.py assemble --ffmpeg FFMPEG` – writes the mp4 and srt.
+7. Look at a few frames, then commit the mp4, srt, the changed clip, `narration.json` and
+   `timeline.json`.
+
+If only a caption or the sound mix changes, steps 6–7 are enough (no frames, no billing).
 
 ## 1. How to record
 

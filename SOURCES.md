@@ -524,6 +524,15 @@ Sutphin → "Sutfin", Fulper → "Fullper", '98 / '95 → "ninety-eight" / "nine
 | the motorist (extra X9, one bark, `assets/audio/voices/motorist/bark.ogg`, recorded 2026-11-30 with `record --only motorist`) | "Eric" (ElevenLabs premade voice) | `cjVigY5qzO86Huf0OWal` | 1 |
 | the shoeshine boy (extra X8, one bark, `assets/audio/voices/shoeshine/bark.ogg`, recorded 2026-11-30 with `record --only shoeshine`) | "Liam" (ElevenLabs premade voice) | `TX3LPaxmHKxFdv7VOQHJ` | 1 |
 
+**Video tour narrator (2026-11-30):** "Brian" (ElevenLabs premade voice: deep, resonant, comforting;
+American, middle-aged), voice id `nPczCjzI2devNBz1zQrb`, not used by anyone in the walk; same model and
+settings (stability 0.5, similarity 0.75, style 0, speaker boost, seed 1920). 11 clips
+`media/video-tour/narration/01.mp3` … `11.mp3` (MP3 44.1 kHz 128 kbps as returned), made by
+`tools/make_video_narration.py record`; text, timings and voice in `media/video-tour/narration/narration.json`
+and the `narrator` entry of `data/voices-elevenlabs.json`. Respellings: Nevius → "Neevius", Pickell → "Pickle".
+The video's sound bed uses only the walk's own clips listed above (`amb-walla`, the four bird one-shots,
+`horse-carriage`, `modelt-run`).
+
 Licence: ElevenLabs Terms of Service, paid plan: the output may be used commercially; no credit
 line is required (the scene credits ElevenLabs in its About panel anyway). The designed voices were
 made from text descriptions only (no one's recording). The API key is never stored in this repo.

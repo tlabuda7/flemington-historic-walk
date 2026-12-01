@@ -449,11 +449,16 @@ def record(yes, ffmpeg, only=None):
                       "note": "words = on-screen tokens in order; times in seconds from clip start"}
         with open(os.path.join(ROOT, "assets", "audio", "voices", cid, "timings.json"), "w", encoding="utf-8") as f:
             f.write(json.dumps(t, ensure_ascii=False, indent=1))
-    with open(os.path.join(ROOT, "data", "voices-elevenlabs.json"), "w", encoding="utf-8") as f:
-        json.dump({"note": "ElevenLabs voices of the five townsfolk (tools/make_voices_elevenlabs.py record). "
-                           "Paid Starter plan: commercial use allowed, no attribution required.",
-                   "model": LIVE_MODEL, "settings": TTS_SETTINGS, "seed": LIVE_SEED,
-                   "respell": RESPELL, "characters": LIVE_VOICES}, f, indent=2, ensure_ascii=False)
+    vpath = os.path.join(ROOT, "data", "voices-elevenlabs.json")
+    keep = {}
+    if os.path.exists(vpath):   # entries written by other scripts (the video narrator) are kept
+        old = json.load(open(vpath, encoding="utf-8"))
+        keep = {k: v for k, v in old.items() if k not in ("note", "model", "settings", "seed", "respell", "characters")}
+    with open(vpath, "w", encoding="utf-8") as f:
+        json.dump(dict({"note": "ElevenLabs voices of the five townsfolk (tools/make_voices_elevenlabs.py record). "
+                                "Paid Starter plan: commercial use allowed, no attribution required.",
+                        "model": LIVE_MODEL, "settings": TTS_SETTINGS, "seed": LIVE_SEED,
+                        "respell": RESPELL, "characters": LIVE_VOICES}, **keep), f, indent=2, ensure_ascii=False)
         f.write("\n")
     for path, cost in COSTS:
         print("billed: %s  character-cost %s" % (path.split("?")[0], cost))

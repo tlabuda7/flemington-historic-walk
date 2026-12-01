@@ -40,3 +40,9 @@ voice-samples/
 
 # ElevenLabs voice samples and API cache (local only, for the owner to listen to)
 assets/audio/voices/_samples-elevenlabs/
+
+# Video tour: rendered frames, poses and build intermediates (re-made by tools/make_video_tour.py
+# and tools/video_capture.js); only the mp4, srt, narration clips and timeline are committed.
+media/video-tour/frames/
+media/video-tour/build/
+media/video-tour/test/

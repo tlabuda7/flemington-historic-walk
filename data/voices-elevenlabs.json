@@ -51,5 +51,23 @@
       "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
       "name": "Liam (ElevenLabs premade)"
     }
+  },
+  "narrator": {
+    "voice_id": "nPczCjzI2devNBz1zQrb",
+    "name": "Brian (ElevenLabs premade: deep, resonant, comforting; American, middle-aged)",
+    "model": "eleven_multilingual_v2",
+    "settings": {
+      "stability": 0.5,
+      "similarity_boost": 0.75,
+      "style": 0.0,
+      "use_speaker_boost": true
+    },
+    "seed": 1920,
+    "respell": {
+      "Nevius": "Neevius",
+      "Pickell": "Pickle"
+    },
+    "used_for": "video tour narration (media/video-tour/narration/)",
+    "script": "tools/make_video_narration.py"
   }
 }

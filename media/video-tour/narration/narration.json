@@ -1,0 +1,317 @@
+{
+ "clips": {
+  "01": {
+   "file": "01.mp3",
+   "text": "This is Main Street in Flemington, New Jersey, on an afternoon about 1920, rebuilt from a 1921 fire-insurance map and old photographs.",
+   "spoken": "This is Main Street in Flemington, New Jersey, on an afternoon about 1920, rebuilt from a 1921 fire-insurance map and old photographs.",
+   "voice_id": "nPczCjzI2devNBz1zQrb",
+   "settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": true
+   },
+   "duration_s": 9.14,
+   "speech_end_s": 9.149,
+   "sentences": [
+    {
+     "text": "This is Main Street in Flemington, New Jersey, on an afternoon about 1920, rebuilt from a 1921 fire-insurance map and old photographs.",
+     "start": 0.0,
+     "end": 9.149
+    }
+   ]
+  },
+  "02": {
+   "file": "02.mp3",
+   "text": "Before the Masonic Hall stands Albert H. Rittenhouse, cashier of the Hunterdon County National Bank since 1895. The stone bank front behind him in fact opened only in March 1921.",
+   "spoken": "Before the Masonic Hall stands Albert H. Rittenhouse, cashier of the Hunterdon County National Bank since 1895. The stone bank front behind him in fact opened only in March 1921.",
+   "voice_id": "nPczCjzI2devNBz1zQrb",
+   "settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": true
+   },
+   "duration_s": 12.86,
+   "speech_end_s": 12.864,
+   "sentences": [
+    {
+     "text": "Before the Masonic Hall stands Albert H. Rittenhouse, cashier of the Hunterdon County National Bank since 1895.",
+     "start": 0.0,
+     "end": 7.581
+    },
+    {
+     "text": "The stone bank front behind him in fact opened only in March 1921.",
+     "start": 8.092,
+     "end": 12.864
+    }
+   ]
+  },
+  "03": {
+   "file": "03.mp3",
+   "text": "Across Court Street is the dry-goods store at 78 Main. Outside it stands John B. Pickell, a real clerk, who joined the Nevius store in 1895, at sixteen.",
+   "spoken": "Across Court Street is the dry-goods store at 78 Main. Outside it stands John B. Pickle, a real clerk, who joined the Neevius store in 1895, at sixteen.",
+   "voice_id": "nPczCjzI2devNBz1zQrb",
+   "settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": true
+   },
+   "duration_s": 10.3,
+   "speech_end_s": 10.31,
+   "sentences": [
+    {
+     "text": "Across Court Street is the dry-goods store at 78 Main.",
+     "start": 0.0,
+     "end": 3.065
+    },
+    {
+     "text": "Outside it stands John B. Pickell, a real clerk, who joined the Nevius store in 1895, at sixteen.",
+     "start": 3.506,
+     "end": 10.31
+    }
+   ]
+  },
+  "04": {
+   "file": "04.mp3",
+   "text": "Opposite is the Hunterdon County Court House, built in 1828, with its columned porch and cupola. The ground floor held the county jail; the courtroom was upstairs. This front follows a photograph taken around 1910.",
+   "spoken": "Opposite is the Hunterdon County Court House, built in 1828, with its columned porch and cupola. The ground floor held the county jail; the courtroom was upstairs. This front follows a photograph taken around 1910.",
+   "voice_id": "nPczCjzI2devNBz1zQrb",
+   "settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": true
+   },
+   "duration_s": 15.18,
+   "speech_end_s": 15.186,
+   "sentences": [
+    {
+     "text": "Opposite is the Hunterdon County Court House, built in 1828, with its columned porch and cupola.",
+     "start": 0.0,
+     "end": 6.931
+    },
+    {
+     "text": "The ground floor held the county jail; the courtroom was upstairs.",
+     "start": 7.535,
+     "end": 11.389
+    },
+    {
+     "text": "This front follows a photograph taken around 1910.",
+     "start": 11.773,
+     "end": 15.186
+    }
+   ]
+  },
+  "05": {
+   "file": "05.mp3",
+   "text": "Beside it is the Hall of Records, built around 1870 for county offices, with its three separate doorways. At the curb stands a granite horse fountain, seen in photographs around 1910.",
+   "spoken": "Beside it is the Hall of Records, built around 1870 for county offices, with its three separate doorways. At the curb stands a granite horse fountain, seen in photographs around 1910.",
+   "voice_id": "nPczCjzI2devNBz1zQrb",
+   "settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": true
+   },
+   "duration_s": 11.33,
+   "speech_end_s": 11.331,
+   "sentences": [
+    {
+     "text": "Beside it is the Hall of Records, built around 1870 for county offices, with its three separate doorways.",
+     "start": 0.0,
+     "end": 6.177
+    },
+    {
+     "text": "At the curb stands a granite horse fountain, seen in photographs around 1910.",
+     "start": 6.687,
+     "end": 11.331
+    }
+   ]
+  },
+  "06": {
+   "file": "06.mp3",
+   "text": "On the right, the Union Hotel, with its long double veranda. A Model T waits at the curb, as in postcards of the time.",
+   "spoken": "On the right, the Union Hotel, with its long double veranda. A Model T waits at the curb, as in postcards of the time.",
+   "voice_id": "nPczCjzI2devNBz1zQrb",
+   "settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": true
+   },
+   "duration_s": 7.15,
+   "speech_end_s": 7.152,
+   "sentences": [
+    {
+     "text": "On the right, the Union Hotel, with its long double veranda.",
+     "start": 0.0,
+     "end": 3.181
+    },
+    {
+     "text": "A Model T waits at the curb, as in postcards of the time.",
+     "start": 3.564,
+     "end": 7.152
+    }
+   ]
+  },
+  "07": {
+   "file": "07.mp3",
+   "text": "On the right is the Bank Building of 1897. The Flemington National Bank had its banking room at the far corner, where its president since 1915, Furman R. Williamson, stands. He, Mr. Pickell and Mr. Rittenhouse were real people; the other figures, and every face and voice, are imagined.",
+   "spoken": "On the right is the Bank Building of 1897. The Flemington National Bank had its banking room at the far corner, where its president since 1915, Furman R. Williamson, stands. He, Mr. Pickle and Mr. Rittenhouse were real people; the other figures, and every face and voice, are imagined.",
+   "voice_id": "nPczCjzI2devNBz1zQrb",
+   "settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": true
+   },
+   "duration_s": 19.82,
+   "speech_end_s": 19.83,
+   "sentences": [
+    {
+     "text": "On the right is the Bank Building of 1897.",
+     "start": 0.0,
+     "end": 2.682
+    },
+    {
+     "text": "The Flemington National Bank had its banking room at the far corner, where its president since 1915, Furman R. Williamson, stands.",
+     "start": 3.065,
+     "end": 11.784
+    },
+    {
+     "text": "He, Mr. Pickell and Mr. Rittenhouse were real people; the other figures, and every face and voice, are imagined.",
+     "start": 12.295,
+     "end": 19.83
+    }
+   ]
+  },
+  "08": {
+   "file": "08.mp3",
+   "text": "Across Bloomfield Avenue rises the Clock Tower Building of 1874, with the town clock in its cupola. A delivery man shifts crates, and a shoeshine boy waits by the shop the 1921 map calls \"Shoe Shine and Fruits.\" Where no photograph survives, a front follows that map alone, and its details are guesses.",
+   "spoken": "Across Bloomfield Avenue rises the Clock Tower Building of 1874, with the town clock in its cupola. A delivery man shifts crates, and a shoeshine boy waits by the shop the 1921 map calls \"Shoe Shine and Fruits.\" Where no photograph survives, a front follows that map alone, and its details are guesses.",
+   "voice_id": "nPczCjzI2devNBz1zQrb",
+   "settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": true
+   },
+   "duration_s": 20.57,
+   "speech_end_s": 20.572,
+   "sentences": [
+    {
+     "text": "Across Bloomfield Avenue rises the Clock Tower Building of 1874, with the town clock in its cupola.",
+     "start": 0.0,
+     "end": 6.513
+    },
+    {
+     "text": "A delivery man shifts crates, and a shoeshine boy waits by the shop the 1921 map calls \"Shoe Shine and Fruits.\"",
+     "start": 6.954,
+     "end": 14.454
+    },
+    {
+     "text": "Where no photograph survives, a front follows that map alone, and its details are guesses.",
+     "start": 15.058,
+     "end": 20.572
+    }
+   ]
+  },
+  "09": {
+   "file": "09.mp3",
+   "text": "Opposite stands the County Hotel, with its long two-storey veranda, as photographed between 1905 and 1908.",
+   "spoken": "Opposite stands the County Hotel, with its long two-storey veranda, as photographed between 1905 and 1908.",
+   "voice_id": "nPczCjzI2devNBz1zQrb",
+   "settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": true
+   },
+   "duration_s": 7.47,
+   "speech_end_s": 7.477,
+   "sentences": [
+    {
+     "text": "Opposite stands the County Hotel, with its long two-storey veranda, as photographed between 1905 and 1908.",
+     "start": 0.0,
+     "end": 7.477
+    }
+   ]
+  },
+  "10": {
+   "file": "10.mp3",
+   "text": "On the left, the grocer's boy waits at his porch. Beyond him is the Palace Theatre, which the 1921 map already shows.",
+   "spoken": "On the left, the grocer's boy waits at his porch. Beyond him is the Palace Theatre, which the 1921 map already shows.",
+   "voice_id": "nPczCjzI2devNBz1zQrb",
+   "settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": true
+   },
+   "duration_s": 7.33,
+   "speech_end_s": 7.338,
+   "sentences": [
+    {
+     "text": "On the left, the grocer's boy waits at his porch.",
+     "start": 0.0,
+     "end": 2.38
+    },
+    {
+     "text": "Beyond him is the Palace Theatre, which the 1921 map already shows.",
+     "start": 2.821,
+     "end": 7.338
+    }
+   ]
+  },
+  "11": {
+   "file": "11.mp3",
+   "text": "Looking back south, the street lies in late sun as a Model T goes by. This walk was built from the 1921 map and period photographs, with much of the research and modelling done with AI assistants working under the maker's direction. Made by Tarik Labuda.",
+   "spoken": "Looking back south, the street lies in late sun as a Model T goes by. This walk was built from the 1921 map and period photographs, with much of the research and modelling done with AI assistants working under the maker's direction. Made by Tarik Labuda.",
+   "voice_id": "nPczCjzI2devNBz1zQrb",
+   "settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": true
+   },
+   "duration_s": 15.51,
+   "speech_end_s": 15.511,
+   "sentences": [
+    {
+     "text": "Looking back south, the street lies in late sun as a Model T goes by.",
+     "start": 0.0,
+     "end": 4.296
+    },
+    {
+     "text": "This walk was built from the 1921 map and period photographs, with much of the research and modelling done with AI assistants working under the maker's direction.",
+     "start": 4.737,
+     "end": 13.41
+    },
+    {
+     "text": "Made by Tarik Labuda.",
+     "start": 13.92,
+     "end": 15.511
+    }
+   ]
+  }
+ },
+ "voice": {
+  "voice_id": "nPczCjzI2devNBz1zQrb",
+  "name": "Brian (ElevenLabs premade: deep, resonant, comforting; American, middle-aged)"
+ },
+ "model": "eleven_multilingual_v2",
+ "settings": {
+  "stability": 0.5,
+  "similarity_boost": 0.75,
+  "style": 0.0,
+  "use_speaker_boost": true
+ },
+ "seed": 1920,
+ "respell": {
+  "Nevius": "Neevius",
+  "Pickell": "Pickle"
+ },
+ "note": "Narrator of the video tour (tools/make_video_narration.py). ElevenLabs paid Starter plan: commercial use allowed, no attribution required."
+}

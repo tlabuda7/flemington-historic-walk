@@ -5,6 +5,11 @@ No technical knowledge is needed.
 
 Link: **https://tlabuda7.github.io/flemington-historic-walk/**
 
+**Video tour** (for visitors without a headset, or when there is no time to walk): a narrated
+3 min 44 s film of the walk, with subtitles. Play it in any browser or video player:
+[../media/video-tour/flemington-main-street-tour.mp4](../media/video-tour/flemington-main-street-tour.mp4)
+(online: https://tlabuda7.github.io/flemington-historic-walk/media/video-tour/flemington-main-street-tour.mp4). Subtitles: [flemington-main-street-tour.srt](../media/video-tour/flemington-main-street-tour.srt).
+
 Made by Tarik Labuda, 2026.
 
 ---
