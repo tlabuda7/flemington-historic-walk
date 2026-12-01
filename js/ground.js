@@ -499,6 +499,11 @@
     // --- East side, north of Bloomfield Ave (curb slants in, walk 2.85 m + up to each front) ---
     walk(G.flags, 'E', -180, -164, EAST_EDGE, line([[-180, 6.36], [-164, 6.87]]), FLAG_E);
     walk(G.flags, 'E', -164, -140.9, EAST_EDGE, constant(7.40), FLAG_E);               // 24-30
+    // ... and on up to the fronts where the porches stop short of x 7.40 (final walk-through
+    // 2026-12-01: a bare earth strip showed there): the 26 | 28 gap up to 26's front wall, and
+    // the strip before 28-30's porch deck (front x 7.94). Same flags, same world-space tiling.
+    rect(G.flags, 7.40, 8.70, -152.55, -149.81, Y_WALK, FLAG_E, { skirt: true });      // gap 26 | 28
+    rect(G.flags, 7.40, 7.93, -149.81, -140.9, Y_WALK, FLAG_E, { skirt: true });       // before 28-30's porch
     walk(G.flags, 'E', -140.9, -137.6, EAST_EDGE, line([[-140.9, 7.61], [-137.6, 7.72]]), FLAG_E);  // lane at 32
     walk(G.flags, 'E', -137.6, -124.05, EAST_EDGE, constant(8.64), FLAG_E);            // 32-38
     walk(G.flags, 'E', -124.05, -105.8, EAST_EDGE, constant(8.70), FLAG_E);            // 40-46
