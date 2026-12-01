@@ -90,6 +90,9 @@ LOOK = {   # name: (file, roughness, factor)
     "atlas": (TX + r"shared\backdrop_windows.jpg", 0.85, None),
     "concrete": (TX + r"polyhaven\sidewalk_concrete.jpg", 0.95, None),
     "grass": (TX + r"shared\backdrop_grass.jpg", 1.0, (0.80, 0.74, 0.80)),
+    # joins pass 2026-12-01: the scene's curb stone (js/ground.js UVs); embedded at 512 x 32, so
+    # `baked-lighting` keeps it as a second draw call (its merge needs 1024 x 1024 maps)
+    "curb": (TX + r"ground\curb_stone.jpg", 1.0, None),
 }
 FINAL_NAMES = {k: "na_" + k for k in LOOK}
 
@@ -229,6 +232,10 @@ def face_samples(f, tris, rng):
 def remove_hidden_faces(obj, rays=120):
     import random
     rng = random.Random(7)
+    # joins pass 2026-12-01: the curb's new top strip draws its sample points from its own generator,
+    # so every other face gets exactly the points it got before (the same faces count as hidden)
+    rng_new = random.Random(11)
+    new_slots = {i for i, m in enumerate(obj.data.materials) if m.name == "na_curb"}
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bm.normal_update()
@@ -247,7 +254,7 @@ def remove_hidden_faces(obj, rays=120):
             continue
         hemi = [d for d in dirs if d.dot(n) > 0.04]
         seen = False
-        for p in face_samples(f, face_tris.get(f, []), rng):
+        for p in face_samples(f, face_tris.get(f, []), rng_new if f.material_index in new_slots and n.z > 0.9 else rng):
             o = p + n * 0.003
             for d in hemi:
                 if bvh.ray_cast(o, d, 1.0e4)[0] is None:
@@ -270,6 +277,10 @@ after = sum(len(p.vertices) - 2 for p in mesh.polygons)
 print("hidden faces removed:", removed, "| triangles", before, "->", after)
 
 lm = mesh.uv_layers.new(name="Lightmap")
+# joins pass 2026-12-01: Blender's unwrap and pack_islands stretch the UVs by the aspect of the ACTIVE
+# face's image; curb_stone.jpg is 1024 x 64, and with a curb face active (face 0 in north-approach) the
+# whole lightmap was squeezed 16:1. Make a face with a square map the active one.
+mesh.polygons.active = next(p.index for p in mesh.polygons if mesh.materials[p.material_index].name != "na_curb")
 mesh.uv_layers.active = lm
 mesh.uv_layers["UVMap"].active_render = True
 for o in bpy.context.view_layer.objects:
@@ -278,7 +289,8 @@ bpy.context.view_layer.objects.active = r_obj
 bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.002,
-                         area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+                         area_weight=0.0, correct_aspect=False, scale_to_bounds=False)
+# (correct_aspect off since the joins pass, for the same reason; the other maps are square)
 bpy.ops.object.mode_set(mode="OBJECT")
 lm_data = mesh.uv_layers["Lightmap"].data
 mat_names = [m.name for m in mesh.materials]
@@ -290,7 +302,7 @@ for p in mesh.polygons:
         f *= 0.24                                 # lawns, grass strip (0.32 before R-a doubled the lawns)
     elif m == "na_grass":
         f *= 0.25                                 # skirts
-    elif m == "na_concrete" and n.z > 0.9 and c.z < 0.3:
+    elif m in ("na_concrete", "na_curb") and n.z > 0.9 and c.z < 0.3:
         f *= 0.5                                  # walk, paths
     elif m == "na_slate" or (n.z > 0.5 and c.z > 3.0):
         f *= 0.6                                  # roofs
@@ -306,6 +318,9 @@ for p in mesh.polygons:
     if f != 1.0:
         for li in p.loop_indices:
             lm_data[li].uv = lm_data[li].uv * f
+# joins pass 2026-12-01: the long curb stones as short strips in the lightmap (ground_match.gm_squash_long)
+exec(open(PROJECT + r"\tools\blender\ground_match.py", encoding="utf8").read())
+gm_squash_long(mesh, ("na_curb",))
 bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.select_all(action="SELECT")
@@ -598,9 +613,12 @@ combined = combined * (1 - w) + lum * np.array([[1.0, 0.94, 0.80]]) * w
 # QA 2026-11-30: road / walk tops / lawns lit like js/ground.js's ground (tools/blender/ground_match.py)
 exec(open(os.path.join(PROJECT, "tools", "blender", "ground_match.py"), encoding="utf8").read())
 combined, baked = match_ground(mesh, combined, baked, LIGHTMAP_SIZE, (), ("na_concrete",), ("na_grass",),
-                               {"na_grass": [0.13036 * 0.80, 0.19306 * 0.74, 0.04233 * 0.80]})
-# curb faces lifted to about the scene's curb stone (QA follow-up; ground_match.match_curbs)
-combined, baked = match_curbs(mesh, combined, baked, LIGHTMAP_SIZE, ("na_concrete",))
+                               {"na_grass": [0.13036 * 0.80, 0.19306 * 0.74, 0.04233 * 0.80]},
+                               curb_mats=("na_curb",))
+# joins pass 2026-12-01: the granite curb's face lit as the scene's (K x R(n)); the low parts (porch
+# skirts, steps, foundations) never darker than the lit ground's bounce (ground_match.lift_low)
+combined, baked = match_curbs(mesh, combined, baked, LIGHTMAP_SIZE, ("na_curb",))
+combined, baked = lift_low(mesh, combined, baked, LIGHTMAP_SIZE, ("na_grass", "na_curb"))
 scale = float(np.percentile(combined[baked].max(axis=1), 99.5))
 scale = max(scale, float(GM_K.max()))
 img2 = combined.reshape(LIGHTMAP_SIZE, LIGHTMAP_SIZE, 3).copy()
@@ -647,7 +665,8 @@ for o in bpy.context.scene.objects:
 bpy.context.view_layer.objects.active = r_obj
 # heavy maps embedded as re-encoded copies (temp folder; nothing new in the project)
 REENCODE = {"roof_slates_03": (62, None), "red_brick": (62, None), "backdrop_grass": (72, None),
-            "stucco_cream": (70, None), "backdrop_block_rockfaced": (70, None)}
+            "stucco_cream": (70, None), "backdrop_block_rockfaced": (70, None),
+            "curb_stone": (88, (512, 32))}                  # joins pass: the scene's 1024 x 64 strip, halved
 tmpdir = tempfile.mkdtemp(prefix="north_approach_glb_")
 swapped = []
 for mat in mesh.materials:
@@ -658,7 +677,7 @@ for mat in mesh.materials:
                 q, size = REENCODE[stem]
                 cp = node.image.copy()
                 if size:
-                    cp.scale(size, size)
+                    cp.scale(*(size if isinstance(size, tuple) else (size, size)))
                 cp.file_format = "JPEG"
                 path = os.path.join(tmpdir, stem + ".jpg")
                 cp.save(filepath=path, quality=q)

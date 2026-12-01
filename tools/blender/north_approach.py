@@ -36,7 +36,8 @@ north_approach_bake.py TREES).
 
 GROUND (this model draws it; street-ends.glb no longer does):
   west  lawn x -110 .. -10.4 (R-a 2026-11-12; was -60) and the 1913 walk: concrete x -10.4 .. -8.6 (1.8 m), grass strip
-        x -8.6 .. -6.4 (2.2 m), curb face at x -6.4; all for z -202.4 .. -328.7
+        x -8.6 .. -6.64, granite curb (0.24 m top + face, joins pass 2026-12-01) at x -6.4;
+        all for z -202.4 .. -328.7
   east  lawns from the east walk's property line (6.29, -192.4) .. (6.0, -247.8) ..
         (12.0, -279.6) .. (25.7, -307.2) east to x 95 (R-a; was 50 / 80), z -192.4 .. -307.2,
         SE edge (25.7, -307.2) .. (80, -294.9) .. (95, -291.5)
@@ -73,7 +74,9 @@ COLL = "NorthApproach"
 G = 0.15
 ROAD_Y = 0.01
 ATLAS = json.load(open(PROJECT + r"\assets\textures\shared\backdrop_windows.json"))["cells"]
-TILE = {"clap": 1.0, "brick": 1.4, "slate": 1.5, "block": 2.0, "concrete": 3.0, "grass": 4.0, "stucco": 2.5}
+TILE = {"clap": 1.0, "brick": 1.4, "slate": 1.5, "block": 2.0, "concrete": 3.0, "grass": 4.0, "stucco": 2.5,
+        "curb": 8.0}
+CURB_W, CURB_Y = 0.24, 0.16          # js/ground.js: CURB_W, Y_CURB (used by street_ends.py's curb_stone)
 rng = random.Random(1913)
 BUCKETS = {}
 
@@ -92,10 +95,10 @@ _take(COURT, {"P", "newell", "add", "face_out", "solid", "box", "sbox", "gable_w
               "cross_gable"})
 _take(BLOOM, {"fp", "foundation", "chimney", "front_row", "split"})
 _take(ENDS, {"WP", "U_of", "arch2d", "ring", "prism", "pyramid", "hip_roof", "poly_flat", "edge_skirt",
-             "lintel", "wall_poly", "cell_uvs"})
+             "lintel", "wall_poly", "cell_uvs", "curb_inner", "curb_stone"})
 
 FINAL_MAT = {"clap": "clap", "brick": "brick", "slate": "slate", "block": "block", "concrete": "concrete",
-             "grass": "grass", "atlas": "atlas", "stucco": "stucco"}
+             "grass": "grass", "atlas": "atlas", "stucco": "stucco", "curb": "curb"}
 TAN = lambda deg: math.tan(math.radians(deg))
 UP = Vector((0, 0, 1))
 NRM = {"-x": Vector((-1, 0, 0)), "+x": Vector((1, 0, 0)), "+y": Vector((0, 1, 0)), "-y": Vector((0, -1, 0))}
@@ -1057,8 +1060,10 @@ def build_ground():
     # --- the 1913 walk: concrete 1.8 m, grass strip 2.2 m, curb ---
     for za, zb in zip(split(Z0, Z1, 25.0), split(Z0, Z1, 25.0)[1:]):
         poly_flat("WalkW", "concrete", [(X_W, za), (X_S, za), (X_S, zb), (X_W, zb)], G)
-        poly_flat("Strip", "grass", [(X_S, za), (X_C, za), (X_C, zb), (X_S, zb)], G)
-    edge_skirt("Curb", "concrete", [(X_C, Z0), (X_C, Z1)], G, ROAD_Y - 0.03, (-8.0, -260))
+        poly_flat("Strip", "grass", [(X_S, za), (X_C - CURB_W, za), (X_C - CURB_W, zb), (X_S, zb)], G)
+    # joins pass 2026-12-01: js/ground.js's granite curb (curb_stone.jpg; top strip 0.24 m + face), as
+    # street-ends.glb's curbs; u runs north and reaches 0 at Z1, where street-ends' curb carries on
+    curb_stone([(X_C, Z0), (X_C, Z1)], (-8.0, -260), u0=-(Z0 - Z1) / 8.0, sign=1.0)
     edge_skirt("WalkW", "concrete", [(-10.3, Z0), (X_C, Z0)], G, -0.03, (-8.0, -210))
     # --- east lawns with notches ---
     zc5 = -278.8

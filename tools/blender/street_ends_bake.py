@@ -26,6 +26,9 @@ Set EN_MATERIALS_ONLY = True before exec() to stop after step 2 (look at the mat
       earth     ground/ground_detail.jpg x js/ground.js's EARTH #8c7b62, tile 2 m (trodden lots)
       leaves    shared/shrub_leaves.jpg (tools/prepare_shrub_leaves.py), tile 0.8 m: the Methodist
                 church's ivy and four foundation shrubs (R-b, 2026-11-12)
+      curb      ground/curb_stone.jpg with js/ground.js's curb UVs (joins pass 2026-12-01); embedded at
+                512 x 32, so `baked-lighting` keeps it as a second draw call (its merge needs 1024 x 1024)
+      flags     ground/walk_bluestone_flags.jpg, tile 3.6 m: the east walk's first 13 m north of z -180
  3. Join, delete faces nobody can see, unwrap "Lightmap" (street fronts weighted up, roofs and
     far ground down), pack.
  4. Bake warm late-afternoon sun + sky into one 2K lightmap with Cycles. Scene axes, so the world
@@ -117,6 +120,8 @@ LOOK = {   # name: (file, roughness, factor)
     "grass": (TX + r"shared\backdrop_grass.jpg", 1.0, (0.80, 0.74, 0.80)),
     "earth": (TX + r"ground\ground_detail.jpg", 1.0, tint((201, 201, 201), (0x8C, 0x7B, 0x62))),
     "leaves": (TX + r"shared\shrub_leaves.jpg", 1.0, None),           # R-b: Methodist ivy and shrubs
+    "curb": (TX + r"ground\curb_stone.jpg", 1.0, None),               # joins pass: the scene's curb stone
+    "flags": (TX + r"ground\walk_bluestone_flags.jpg", 1.0, None),    # joins pass: the scene's flag walk
 }
 FINAL_NAMES = {k: "en_" + k for k in LOOK}
 
@@ -160,7 +165,9 @@ PART_TINT = {"E1W": (0.62, 0.62, 0.60), "E1L": (0.90, 0.88, 0.83), "E1R": (0.95,
              "E2": (0.88, 0.87, 0.80), "E3": (0.96, 0.94, 0.86), "E4": (0.84, 0.78, 0.64),
              "E6N": (0.80, 0.80, 0.78), "E6F": (0.10, 0.10, 0.10), "E6W": (0.98, 0.97, 0.93),
              "E9R": (0.10, 0.10, 0.10), "E9M": (0.97, 0.97, 0.95),
-             "RoadND": (0.77, 0.75, 0.73), "RoadSD": (0.77, 0.75, 0.73), "Beds": (0.78, 0.68, 0.58)}
+             "RoadND": (0.78, 0.76, 0.74), "RoadSD": (0.78, 0.76, 0.74), "Beds": (0.78, 0.68, 0.58),
+             "E2SK": (1.0, 0.98, 0.95), "E3SK": (1.0, 0.98, 0.95)}         # porch skirts: weathered boards
+DAMP_PARTS = ("RoadND", "RoadSD")      # the 0.5 m road columns along the curbs (crowned_road)
 TINTS = {("E1", "brick"): (0.98, 0.92, 0.90), ("E5", "brick"): (0.80, 0.72, 0.70),
          ("E10", "brick"): (0.82, 0.74, 0.72), ("E11", "brick"): (0.95, 0.88, 0.85),
          ("Curb", "concrete"): (1.0, 0.98, 0.95), ("WalkN", "concrete"): (0.96, 0.95, 0.92),
@@ -190,7 +197,17 @@ def part_tint(part, mat):
 
 def add_tint(obj, rgb):
     attr = obj.data.color_attributes.new("Tint", "FLOAT_COLOR", "CORNER")
-    attr.data.foreach_set("color", np.tile(np.array([*rgb, 1.0], dtype=np.float32), len(obj.data.loops)))
+    col = np.tile(np.array([*rgb, 1.0], dtype=np.float32), len(obj.data.loops)).reshape(-1, 4)
+    if obj["part"] in DAMP_PARTS:
+        # joins pass 2026-12-01: as js/ground.js buildRoad(): DAMP on the curb-edge vertices only, white
+        # half a metre in (a gradient; it was a flat dark band that began abruptly at the joins)
+        xs = np.array([v.co.x for v in obj.data.vertices])
+        vi = np.empty(len(obj.data.loops), dtype=np.int32)
+        obj.data.loops.foreach_get("vertex_index", vi)
+        x = xs[vi]
+        edge = (x < xs.min() + 0.01) | (x > xs.max() - 0.01)
+        col[~edge, :3] = 1.0
+    attr.data.foreach_set("color", col.ravel())
 
 
 parts = [o for o in bpy.data.collections[COLL].objects if o.type == "MESH"]
@@ -307,6 +324,10 @@ after = sum(len(p.vertices) - 2 for p in mesh.polygons)
 print("hidden faces removed:", removed, "| triangles", before, "->", after)
 
 lm = mesh.uv_layers.new(name="Lightmap")
+# joins pass 2026-12-01: Blender's unwrap and pack_islands stretch the UVs by the aspect of the ACTIVE
+# face's image; curb_stone.jpg is 1024 x 64, and with a curb face active (face 0 in north-approach) the
+# whole lightmap was squeezed 16:1. Make a face with a square map the active one.
+mesh.polygons.active = next(p.index for p in mesh.polygons if mesh.materials[p.material_index].name != "en_curb")
 mesh.uv_layers.active = lm
 mesh.uv_layers["UVMap"].active_render = True
 for o in bpy.context.view_layer.objects:
@@ -315,7 +336,8 @@ bpy.context.view_layer.objects.active = r_obj
 bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.002,
-                         area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+                         area_weight=0.0, correct_aspect=False, scale_to_bounds=False)
+# (correct_aspect off since the joins pass, for the same reason; the other maps are square)
 bpy.ops.object.mode_set(mode="OBJECT")
 lm_data = mesh.uv_layers["Lightmap"].data
 mat_names = [m.name for m in mesh.materials]
@@ -331,8 +353,8 @@ for p in mesh.polygons:
         f *= 0.3 if near else 0.18                # lots and lawns
     elif m in ("en_grass", "en_earth", "en_road"):
         f *= 0.25                                 # skirts
-    elif m == "en_concrete" and n.z > 0.9 and c.z < 0.3:
-        f *= 0.45 if near else 0.3                # walks
+    elif m in ("en_concrete", "en_flags", "en_curb") and n.z > 0.9 and c.z < 0.3:
+        f *= 0.45 if near else 0.3                # walks, curb tops
     elif m == "en_slate" or (n.z > 0.5 and c.z > 3.0):
         f *= 0.55                                 # roofs
     if n.z < -0.5:
@@ -347,6 +369,9 @@ for p in mesh.polygons:
     if f != 1.0:
         for li in p.loop_indices:
             lm_data[li].uv = lm_data[li].uv * f
+# joins pass 2026-12-01: the long curb stones as short strips in the lightmap (ground_match.gm_squash_long)
+exec(open(PROJECT + r"\tools\blender\ground_match.py", encoding="utf8").read())
+gm_squash_long(mesh, ("en_curb",))
 bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.select_all(action="SELECT")
@@ -661,9 +686,13 @@ combined = combined * (1 - w) + lum * np.array([[1.0, 0.94, 0.80]]) * w
 # QA 2026-11-30: road / walk tops / lawns lit like js/ground.js's ground (tools/blender/ground_match.py)
 exec(open(_os.path.join(PROJECT, "tools", "blender", "ground_match.py"), encoding="utf8").read())
 combined, baked = match_ground(mesh, combined, baked, LIGHTMAP_SIZE, ("en_road",), ("en_concrete",), ("en_grass",),
-                               {"en_grass": [0.13036 * 0.80, 0.19306 * 0.74, 0.04233 * 0.80]})
-# curb faces lifted to about the scene's curb stone (QA follow-up; ground_match.match_curbs)
-combined, baked = match_curbs(mesh, combined, baked, LIGHTMAP_SIZE, ("en_concrete",))
+                               {"en_grass": [0.13036 * 0.80, 0.19306 * 0.74, 0.04233 * 0.80]},
+                               flag_mats=("en_flags",), curb_mats=("en_curb",), earth_mats=("en_earth",))
+# joins pass 2026-12-01: granite curb faces lit as the scene's (K x R(n)), the earth lots' risers, and
+# the low parts (porch skirts, steps, foundations) never darker than the lit ground's bounce
+combined, baked = match_curbs(mesh, combined, baked, LIGHTMAP_SIZE, ("en_curb",), riser_mats=("en_earth",))
+combined, baked = lift_low(mesh, combined, baked, LIGHTMAP_SIZE,
+                           ("en_road", "en_grass", "en_earth", "en_flags", "en_curb", "en_leaves"))
 scale = float(np.percentile(combined[baked].max(axis=1), 99.5))
 scale = max(scale, float(GM_K.max()))
 img2 = combined.reshape(LIGHTMAP_SIZE, LIGHTMAP_SIZE, 3).copy()
@@ -717,7 +746,9 @@ import os
 import tempfile
 REENCODE = {"road_oiled_earth": (70, None), "roof_slates_03": (62, None), "red_brick": (62, None),
             "backdrop_grass": (72, None), "ground_detail": (85, 1024),
-            "shrub_leaves": (50, None)}                     # R-b: keeps the GLB near 1.6 MB
+            "shrub_leaves": (50, None),                     # R-b: keeps the GLB near 1.6 MB
+            "curb_stone": (88, (512, 32)),                  # joins pass: the scene's 1024 x 64 strip, halved
+            "walk_bluestone_flags": (72, None)}
 tmpdir = tempfile.mkdtemp(prefix="street_ends_glb_")
 swapped = []
 for mat in mesh.materials:
@@ -728,7 +759,7 @@ for mat in mesh.materials:
                 q, size = REENCODE[stem]
                 cp = node.image.copy()
                 if size:
-                    cp.scale(size, size)
+                    cp.scale(*(size if isinstance(size, tuple) else (size, size)))
                 cp.file_format = "JPEG"
                 path = os.path.join(tmpdir, stem + ".jpg")
                 cp.save(filepath=path, quality=q)

@@ -52,6 +52,12 @@ Branch St and Pennsylvania Ave, Capner St and Maple Ave stubs, the monument plot
 grass strip and the lawns of 1-11 Main) nor the east lawns z -192.4 .. -307.2 (2-10 Main): those
 are drawn by north-approach.glb (tools/blender/north_approach.py), which also has the houses.
 North of z -328.7 the west walk keeps the 1913 section: grass strip 2.2 m, concrete 1.8 m.
+2026-12-01 (joins pass): the curbs are js/ground.js's granite curb (curb_stone.jpg, 0.24 m top
+strip + face, the scene's UVs running on from z -180 / +80: curb_stone()); the east walk's first
+13.2 m north of z -180 is the scene's bluestone flags (to the slab joint at z -193.2, just past the
+lot line of 12-16 Main); the Main St walks use the scene's concrete UVs; the west lawn's edge
+z 58.4 .. 80 follows the scene walk's back line (it lay over the walk by up to 12 cm); the porch
+skirts of 12-16 and 18 Main are dark boards (part E2SK / E3SK), no longer black iron.
 
 Run inside Blender:
     exec(open(r"<project>/tools/blender/street_ends.py").read())
@@ -83,7 +89,7 @@ ROAD_Y = 0.01
 CROWN = 0.10
 ATLAS = json.load(open(PROJECT + r"\assets\textures\shared\backdrop_windows.json"))["cells"]
 TILE = {"clap": 1.0, "brick": 1.4, "slate": 1.5, "block": 2.0, "concrete": 3.0, "grass": 4.0, "earth": 2.0,
-        "leaves": 0.8}
+        "leaves": 0.8, "curb": 8.0, "flags": 3.6}
 rng = random.Random(1888)
 BUCKETS = {}
 
@@ -102,7 +108,7 @@ _take(COURT, {"P", "newell", "add", "face_out", "solid", "box", "sbox", "gable_w
 _take(BLOOM, {"fp", "foundation", "chimney", "front_row", "sill_lintel", "split"})
 
 FINAL_MAT = {k: k for k in ("clap", "brick", "slate", "block", "concrete", "grass", "earth", "road", "atlas",
-                             "leaves")}
+                             "leaves", "curb", "flags")}
 TAN = lambda deg: math.tan(math.radians(deg))
 UP = Vector((0, 0, 1))
 
@@ -314,7 +320,7 @@ def lintel(p, n, wall, a, z, w, mat="sw:stone_cream", hh=0.22, proud=0.06):
 
 
 def porch_x(p, xw, xo, ya, yb, decks, roof_z, n_bays, rails=(), stairs=(), post=0.2,
-            frieze=None, rail_h=0.85, roof_rise=0.2, lower_mat="sw:iron_dark"):
+            frieze=None, rail_h=0.85, roof_rise=0.2, lower_mat=None):
     """porch on a wall facing +-x (xw = wall plane, xo = outer edge), decks = deck-top heights
     (a first deck below 1.35 m stands on the ground), posts at n_bays + 1 positions, railings on
     the decks listed in `rails` (bays holding stairs left open on the ground deck), arched
@@ -326,7 +332,10 @@ def porch_x(p, xw, xo, ya, yb, decks, roof_z, n_bays, rails=(), stairs=(), post=
     ys = [ya + post / 2 + 0.02 + (yb - ya - post - 0.04) * k / n_bays for k in range(n_bays + 1)]
     for i, d in enumerate(decks):
         if i == 0 and d < G + 1.35:
-            box(p, lower_mat, xa, xb, ya, yb, 0.0, d - 0.12, sides=(out, "n", "s"))
+            # skirt under the deck: dark boards in their own part (tinted in the bake) unless a
+            # material is given (joins pass 2026-12-01: black iron read as a hole beside the lit yard)
+            box(p if lower_mat else p + "SK", lower_mat or "sw:wood_grey", xa, xb, ya, yb, 0.0, d - 0.12,
+                sides=(out, "n", "s"))
             box(p, "sw:wood_grey", xa, xb, ya, yb, d - 0.12, d, sides=("t", out, "n", "s"))
         else:
             box(p, "sw:wood_grey", xa, xb + (0.05 if s > 0 else 0), ya - 0.05, yb + 0.05, d - 0.25, d,
@@ -1166,16 +1175,87 @@ def crowned_road(part, z_list, w, c, e, crown_at=None):
             face_out(part + ("D" if j in (1, 8) else ""), "road", pts, (0, 0, 1), uvs)
 
 
-def walk_strip(part, road_path, prop_path, ends=(True, True), mat="concrete", curb=True):
+CURB_W, CURB_Y = 0.24, 0.16          # js/ground.js: CURB_W, Y_CURB
+SCENE_CONC_UV = lambda x, z: (x / 3.0, z / 3.0)      # js/ground.js walk(): CONC tile 3 m
+SCENE_FLAG_UV = lambda x, z: (x / 3.6, z / 3.6)      # FLAG_E tile 3.6 m (flags 1.8 x 1.2 m)
+
+
+def curb_inner(path, far, end_a=None, end_b=None):
+    """the curb's inner line: `path` (scene x, z) moved CURB_W toward `far`, corners mitred as
+    js/ground.js's curb(). end_a / end_b: the point the walk's end edge runs to from path[0] /
+    path[-1] (the inner point then stays on that edge)."""
+    pts = [Vector(q) for q in path]
+    seg = []
+    for a, b in zip(pts, pts[1:]):
+        d = (b - a).normalized()
+        n = Vector((-d.y, d.x))
+        if n.dot(Vector(far) - (a + b) / 2) < 0:
+            n = -n
+        seg.append(n)
+    out = []
+    for i, q in enumerate(pts):
+        n0, n1 = seg[max(0, i - 1)], seg[min(len(seg) - 1, i)]
+        m = (n0 + n1).normalized()
+        r = q + m * (CURB_W / max(0.5, m.dot(n0)))
+        end = end_a if i == 0 else end_b if i == len(pts) - 1 else None
+        if end is not None:
+            e = (Vector(end) - q).normalized()
+            if e.dot(n0) > 0.2:
+                r = q + e * (CURB_W / e.dot(n0))
+        out.append((r.x, r.y))
+    return out
+
+
+def curb_stone(path, far, u0=0.0, sign=1.0, top=True, end_a=None, end_b=None, caps=(False, False)):
+    """Granite curb along `path` (scene x, z; the walk lies toward `far`), as js/ground.js's curb():
+    the face down to the road and, if top, the 0.24 m top strip (street edge at 0.16, inner edge
+    at walk level, so no surface lies under it). UVs as the scene: u = u0 + sign x distance / 8,
+    v 0.05 .. 0.95 across the top, 0.05 .. 0.75 down the face. caps: close the strip's open end.
+    Returns the inner line: the walk or grass strip behind starts there."""
+    inner = curb_inner(path, far, end_a, end_b) if top else list(path)
+    us, dist = [], 0.0
+    for i, q in enumerate(path):
+        if i:
+            dist += math.hypot(q[0] - path[i - 1][0], q[1] - path[i - 1][1])
+        us.append(u0 + sign * dist / 8.0)
+    fp = Vector((far[0], -far[1], 0))
+    y_top = CURB_Y if top else G
+    y_bot = ROAD_Y - 0.03
+    for i in range(len(path) - 1):
+        (ax, az), (bx, bz) = path[i], path[i + 1]
+        ua, ub = us[i], us[i + 1]
+        a, b = P(ax, az, y_bot), P(bx, bz, y_bot)
+        d = (b - a).normalized()
+        nrm = Vector((-d.y, d.x, 0))
+        if nrm.dot((a + b) / 2 - fp) < 0:
+            nrm = -nrm
+        face_out("Curb", "curb", [a, b, P(bx, bz, y_top), P(ax, az, y_top)], nrm,
+                 [(ua, 0.75), (ub, 0.75), (ub, 0.05), (ua, 0.05)])
+        if top:
+            (cx, cz), (dx, dz) = inner[i], inner[i + 1]
+            face_out("Curb", "curb", [P(ax, az, CURB_Y), P(bx, bz, CURB_Y), P(dx, dz, G), P(cx, cz, G)],
+                     (0, 0, 1), [(ua, 0.05), (ub, 0.05), (ub, 0.95), (ua, 0.95)])
+    if top:
+        for use, i, j in ((caps[0], 0, 1), (caps[1], len(path) - 1, len(path) - 2)):
+            if use:
+                (ax, az), (cx, cz) = path[i], inner[i]
+                out = P(ax, az, 0) - P(path[j][0], path[j][1], 0)
+                face_out("Curb", "curb", [P(ax, az, y_bot), P(cx, cz, y_bot), P(cx, cz, G), P(ax, az, CURB_Y)],
+                         out, [(us[i], 0.75), (us[i] + 0.03, 0.75), (us[i] + 0.03, 0.05), (us[i], 0.05)])
+    return inner
+
+
+def walk_strip(part, road_path, prop_path, ends=(True, True), mat="concrete", curb=True, u0=0.0, sign=1.0,
+               uvfn=None):
     """sidewalk polygon between a road-edge path and a property-line path (scene x, z) at G,
-    with the curb face down to the road and skirts at the open ends"""
-    poly = list(road_path) + list(reversed(prop_path))
-    poly_flat(part, mat, poly, G)
+    with the granite curb along the road (curb_stone: u0, sign) and skirts at the open ends"""
+    far = prop_path[len(prop_path) // 2]
+    inner = list(road_path)
     if curb:
-        far = prop_path[len(prop_path) // 2]
-        edge_skirt("Curb", "concrete", road_path, G, ROAD_Y - 0.03, far)
-    for use, a, b, other in ((ends[0], road_path[0], prop_path[0], road_path[1]),
-                             (ends[1], road_path[-1], prop_path[-1], road_path[-2])):
+        inner = curb_stone(road_path, far, u0, sign, end_a=prop_path[0], end_b=prop_path[-1], caps=ends)
+    poly_flat(part, mat, inner + list(reversed(prop_path)), G, uvfn=uvfn)
+    for use, a, b, other in ((ends[0], inner[0], prop_path[0], road_path[1]),
+                             (ends[1], inner[-1], prop_path[-1], road_path[-2])):
         if use:
             edge_skirt(part, mat, [a, b], G, -0.03, other)
 
@@ -1202,7 +1282,9 @@ def build_ground_north():
     edge_skirt("RoadJ", "road", [(42.6, -368.9), (53.0, -371.0)], ROAD_Y, -0.03, (45, -360))
     edge_skirt("RoadJ", "road", [(79.5, -306.7), (80.5, -297.2)], ROAD_Y, -0.03, (70, -302))
     # --- west walk (cut at Capner St), Capner St stub ---
-    walk_strip("WalkN", [(-6.4, -180.0), (-6.4, -192.5)], [(-10.3, -180.0), (-10.3, -192.5)], ends=(False, True))
+    # (curb u: the scene's west curb starts at z -180 with u 0 and runs south)
+    walk_strip("WalkN", [(-6.4, -180.0), (-6.4, -192.5)], [(-10.3, -180.0), (-10.3, -192.5)], ends=(False, True),
+               u0=0.0, sign=-1.0, uvfn=SCENE_CONC_UV)
     # (2026-11-12, PLAN.md 7.9: z -202.4 .. -328.7 of the west walk, its grass strip and the lawns
     #  behind it are drawn by north-approach.glb. North of z -328.7 the same 1913 section carries
     #  on: grass strip 2.2 m at the curb, concrete walk 1.8 m, then lawn.)
@@ -1210,21 +1292,21 @@ def build_ground_north():
     prop_w = [(-10.6, -328.7), (-16.8, -355.0), (-28.2, -412.0)]
     at = lambda t: [(rx + (px - rx) * t, rz + (pz - rz) * t) for (rx, rz), (px, pz) in zip(road_w, prop_w)]
     strip_in, walk_in = at(2.2 / 4.2), at(4.0 / 4.2)
-    lot("LotW", "grass", road_w + list(reversed(strip_in)))
-    edge_skirt("Curb", "concrete", road_w, G, ROAD_Y - 0.03, prop_w[1])
-    edge_skirt("LotW", "grass", [road_w[-1], strip_in[-1]], G, -0.03, (-20.0, -400.0))
+    curb_in = curb_stone(road_w, prop_w[1], end_a=prop_w[0], end_b=prop_w[-1], caps=(False, True))
+    lot("LotW", "grass", curb_in + list(reversed(strip_in)))
+    edge_skirt("LotW", "grass", [curb_in[-1], strip_in[-1]], G, -0.03, (-20.0, -400.0))
     walk_strip("WalkN", strip_in, walk_in, ends=(False, True), curb=False)
     capner = [(-10.3, -192.5), (-10.3, -202.4), (-6.4, -202.4), (-6.4, -192.5)]
     poly_flat("RoadN", "road", capner, ROAD_Y, uvfn=lambda x, z: ((z + 197.45) / 6.4 + 0.5, x / 6.4))
     for a, b in zip(split(-52.0, -10.3, 14.0), split(-52.0, -10.3, 14.0)[1:]):
         poly_flat("RoadN", "road", [(a, -200.4), (b, -200.4), (b, -194.5), (a, -194.5)], ROAD_Y,
                   uvfn=lambda x, z: ((z + 197.45) / 6.4 + 0.5, x / 6.4))
-        poly_flat("WalkN", "concrete", [(a, -202.4), (b, -202.4), (b, -200.4), (a, -200.4)], G)
-        poly_flat("WalkN", "concrete", [(a, -194.5), (b, -194.5), (b, -192.5), (a, -192.5)], G)
-    edge_skirt("Curb", "concrete", [(-52.0, -200.4), (-10.3, -200.4)], G, ROAD_Y - 0.03, (-30, -202))
-    edge_skirt("Curb", "concrete", [(-52.0, -194.5), (-10.3, -194.5)], G, ROAD_Y - 0.03, (-30, -193))
-    edge_skirt("Curb", "concrete", [(-10.3, -192.5), (-10.3, -194.5)], G, ROAD_Y - 0.03, (-12, -193))
-    edge_skirt("Curb", "concrete", [(-10.3, -202.4), (-10.3, -200.4)], G, ROAD_Y - 0.03, (-12, -201))
+        poly_flat("WalkN", "concrete", [(a, -202.4), (b, -202.4), (b, -200.4 - CURB_W), (a, -200.4 - CURB_W)], G)
+        poly_flat("WalkN", "concrete", [(a, -194.5 + CURB_W), (b, -194.5 + CURB_W), (b, -192.5), (a, -192.5)], G)
+    curb_stone([(-52.0, -200.4), (-10.3, -200.4)], (-30, -202), caps=(False, True))
+    curb_stone([(-52.0, -194.5), (-10.3, -194.5)], (-30, -193), caps=(False, True))
+    curb_stone([(-10.3, -192.5), (-10.3, -194.5 + CURB_W)], (-12, -193), top=False)
+    curb_stone([(-10.3, -202.4), (-10.3, -200.4 - CURB_W)], (-12, -201), top=False)
     edge_skirt("RoadN", "road", [(-52.0, -200.4), (-52.0, -194.5)], ROAD_Y, -0.03, (-40, -197))
     # --- hotel front pavement, the E1 lot, the gap to 27 Main ---
     lot("WalkN", "concrete", [(-13.1, -192.5), (-10.3, -192.5), (-10.3, -168.2), (-13.1, -168.2)])
@@ -1238,8 +1320,16 @@ def build_ground_north():
     lot("LotW", "grass", [(-60.0, -328.7), walk_in[0], walk_in[1], walk_in[2], (-60.0, -412.0)],
         skirt_edges=(3, 4))
     # --- east side: walk, front strip, lots ---
-    walk_strip("WalkN", [(3.51, -180.0), (3.51, -250.0), (9.8, -281.0), (24.0, -309.0), (80.5, -297.2)],
-               [(6.36, -180.0), (6.0, -247.8), (12.0, -279.6), (25.7, -307.2), (80.0, -294.9)], ends=(False, True))
+    # joins pass 2026-12-01: the scene's east walk at z -180 is bluestone flags (js/ground.js: G.flags,
+    # FLAG_E, courses 1.2 m): the flags run on past 12-16 Main to the slab joint at z -193.2 (the lot
+    # line is at -192.4), concrete beyond. Curb u: the scene's east curb reaches z -180 with u 18.3039.
+    ZF = -193.2
+    xf = 6.36 + (6.0 - 6.36) * (-180.0 - ZF) / (-180.0 + 247.8)
+    walk_strip("FlagN", [(3.51, -180.0), (3.51, ZF)], [(6.36, -180.0), (xf, ZF)], ends=(False, False), mat="flags",
+               u0=18.3039, sign=1.0, uvfn=SCENE_FLAG_UV)
+    walk_strip("WalkN", [(3.51, ZF), (3.51, -250.0), (9.8, -281.0), (24.0, -309.0), (80.5, -297.2)],
+               [(xf, ZF), (6.0, -247.8), (12.0, -279.6), (25.7, -307.2), (80.0, -294.9)], ends=(False, True),
+               u0=18.3039 + (-180.0 - ZF) / 8.0, sign=1.0, uvfn=SCENE_CONC_UV)
     lot("LotE", "earth", [(6.36, -180.0), (10.6, -180.0), (10.6, -192.4), (6.29, -192.4)])
     lot("LotE", "earth", [(10.35, -180.0), (50.0, -180.0), (50.0, -164.4), (10.35, -164.4)], skirt_edges=(1, 2))
     edge_skirt("LotE", "earth", [(6.36, -180.0), (10.35, -180.0)], G, -0.03, (8, -170))
@@ -1285,9 +1375,12 @@ def build_ground_south():
     crowned_road("RoadS", zl, W, C, E)
     edge_skirt("RoadS", "road", [(W, 260.0), (E, 260.0)], ROAD_Y, -0.03, (0, 250))
     # walks (east side cut at Maple Ave), curbs
-    walk_strip("WalkS", [(W, 80.0), (W, 260.0)], [(-7.76, 80.0), (-7.76, 260.0)], ends=(False, True))
-    walk_strip("WalkS", [(E, 80.0), (E, 125.9)], [(9.3, 80.0), (9.3, 125.9)], ends=(False, True))
-    walk_strip("WalkS", [(E, 134.2), (E, 260.0)], [(9.3, 134.2), (9.3, 260.0)])
+    # (curb u: the scene's west curb reaches z 80 with u 15.7755; its east curb starts there with u 0)
+    walk_strip("WalkS", [(W, 80.0), (W, 260.0)], [(-7.76, 80.0), (-7.76, 260.0)], ends=(False, True),
+               u0=15.7755, sign=1.0, uvfn=SCENE_CONC_UV)
+    walk_strip("WalkS", [(E, 80.0), (E, 125.9)], [(9.3, 80.0), (9.3, 125.9)], ends=(False, True),
+               u0=0.0, sign=-1.0, uvfn=SCENE_CONC_UV)
+    walk_strip("WalkS", [(E, 134.2), (E, 260.0)], [(9.3, 134.2), (9.3, 260.0)], uvfn=SCENE_CONC_UV)
     # Maple Ave east of Main St: road z 125.9 .. 134.2, walks
     mz = (125.9 + 134.2) / 2
     poly_flat("RoadS", "road", [(E, 125.9), (E, 134.2), (9.3, 134.2), (9.3, 125.9)], ROAD_Y,
@@ -1313,9 +1406,14 @@ def build_ground_south():
     lot("Paths", "concrete", [(9.3, 120.6), (16.1, 120.6), (16.1, 122.1), (9.3, 122.1)], y=G + 0.012)
     lot("Paths", "concrete", [(9.3, 141.1), (15.45, 141.1), (15.45, 142.6), (9.3, 142.6)], y=G + 0.012)
     # west side: lawns behind the walk (houses set back behind lawns, big trees: 1907 card)
-    for z0, z1 in ((58.4, 110.0), (110.0, 160.0), (160.0, 210.0)):
+    # joins pass 2026-12-01: from z 58.4 to 80 the lawn's edge is the back line of the scene's walk
+    # (js/ground.js WEST_BACK_S: x -7.8775 at z 58.4, -7.84 at 65, -7.76 at 80); a straight edge at
+    # -7.76 lay over that walk by up to 12 cm at the same height and flickered.
+    lot("LawnW", "grass", [(-45.0, 58.4), (-7.8775, 58.4), (-7.84, 65.0), (-7.76, 80.0), (-7.76, 110.0),
+                           (-45.0, 110.0)], skirt_edges=(5,))
+    for z0, z1 in ((110.0, 160.0), (160.0, 210.0)):
         lot("LawnW", "grass", [(-45.0, z0), (-7.76, z0), (-7.76, z1), (-45.0, z1)], skirt_edges=(3,))
-    edge_skirt("LawnW", "grass", [(-45.0, 58.4), (-7.76, 58.4)], G, -0.05, (-20, 70))
+    edge_skirt("LawnW", "grass", [(-45.0, 58.4), (-7.8775, 58.4)], G, -0.05, (-20, 70))
     edge_skirt("LawnW", "grass", [(-45.0, 210.0), (-7.76, 210.0)], G, -0.05, (-20, 200))
     edge_skirt("WalkS", "concrete", [(-7.76, 210.0), (-7.76, 260.0)], G, -0.05, (-6, 230))
 
