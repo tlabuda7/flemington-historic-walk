@@ -139,6 +139,12 @@ people have no name and only general period small talk.
 | **A shopper** (woman, about 35) | **Invented.** No name. Based on women seen on the east walk in a 1914 card. | New Jersey women's suffrage and the first presidential vote in November 1920; the Nevius store sold dress goods. | Everything else is small talk. Her clothes follow 1920 fashion sources, not a photo of her. |
 | **The grocer's boy** (about 17) | **Invented.** No name. A young man in a light work jacket stands at this porch in the c. 1906–10 Stryker plate, ten years too early. | Sugar prices peaked in May 1920 and fell later that year (national); grocery delivery by wagon (a 1910 photo of a different grocer's wagon). | Produce in season, delivery offer, "come in out of the heat". He never names the grocer. |
 | **Store porter** sweeping outside the Nevius store (background figure, one line: "Afternoon! Mind the dust.") | **Invented.** | Nothing. Based loosely on a clerk and goods seen at the Nevius door in 1907–1912 cards. | Everything. |
+| **Motorist** by the parked Model T at the Union Hotel (background figure, one line: "Fine afternoon for a drive.") and the **driver** of the passing Model T (the same figure, seated) | **Invented.** | Nothing. Cars parked at the Union Hotel appear in postcards of the 1910s–20s. | Everything. |
+| **Two men talking** at the County Hotel porch (background figures, silent) | **Invented.** | Nothing. Men standing at this spot appear in photographs of about 1905–08. | Everything. |
+| **Two women talking** outside the Bank Building shops (background figures, silent) | **Invented.** | Nothing. Women in pairs on this walk appear in a 1914 card. | Everything. |
+| **Shoeshine boy** at 44–46 Main (background figure, one line: "Shine, mister?") | **Invented.** | The 1921 Sanborn map labels the shop "Shoe Shine & Fruits". | Everything else. |
+| **Boy at the grocer's crates**, 84 Main (background figure, silent) | **Invented.** | Nothing. | Everything. |
+| **Delivery man** shifting crates by the wagon at the Rea Building (background figure, silent) | **Invented.** | Nothing. A grocer's delivery wagon appears in a c. 1910 photograph. | Everything. |
 
 ## (d) General choices
 
@@ -177,7 +183,7 @@ of a particular day.
   digitised by a Freesound user.
 - The church bell is a bell in La Loupe, France; the train whistle is a steam whistle in France.
   Which Flemington church rang a bell is not documented (a guess: the Baptist church).
-- Horses and cars are heard but not seen moving; the parked vehicles do not move.
+- One Model T drives along the street every minute or two (invented traffic, with an invented driver); horses and wagons are heard but not seen moving; the parked vehicles do not move.
 
 ## (e) Things a local historian should check
 
