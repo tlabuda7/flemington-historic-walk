@@ -871,9 +871,75 @@ const EXTRAS = {
   kitVersions: { man: 3, woman: 1, boy: 1 },
   kitUrl: (kit) => 'assets/models/extras-' + kit + '.glb?v=' + (EXTRAS.kitVersions[kit] || 1),
   atlasUrl: 'assets/textures/extras-atlas.jpg?v=5',
-  maxShadows: 32,
-  fullRateWithin: 15        // m: mixers every frame inside this, every 2nd frame beyond
+  maxShadows: 48,
+  fullRateWithin: 15,       // m: mixers every frame inside this, every 2nd frame beyond
+  // Clothing tints (PLAN.md "Street crowd, round 2", C3): `extra="...; tint: navy"` recolours the
+  // figure's main garments at their own lightness. [hex, gain]; '' = untinted.
+  tints: {
+    charcoal: ['#4A4A4C', 0.8], navy: ['#2C3E66', 1.0], slate: ['#5A6A78', 1.0],
+    olive: ['#5F6236', 1.0], sand: ['#B39A72', 1.6], green: ['#2F4F3A', 1.0],
+    blue: ['#3B5A85', 1.1], rose: ['#A0646E', 1.0], rust: ['#8A4B2E', 1.0],
+    plum: ['#5E3A55', 1.0], brown: ['#6B4A2E', 1.0]
+  },
+  // Atlas blocks (col, row) = (floor(u*4), floor(v*4)), glTF v (top-down). Skin and props blocks are
+  // never tinted; an outfit's tint mask (when its GLB has no _TINT attribute) = its own block.
+  blocks: {
+    skin_man: [0, 0], skin_woman: [1, 0], skin_boy: [2, 0], props: [3, 0],
+    sweeper: [0, 1], clerk: [0, 1], derby: [1, 1], cap: [2, 1], delivery: [3, 1],
+    knickers: [0, 2], basket: [1, 2], navy: [1, 2], shirtwaist: [2, 2], shoeshine: [3, 2],
+    shirtboy: [3, 2], motorist: [0, 3], boater: [1, 3], boyprops: [2, 3], girl: [3, 3]
+  },
+  // Without the kit's _TINT attribute the block mask would also take in the hats (they share
+  // the outfit's block): untinted above this rest-pose height (m, below the hat, above the collar).
+  hatAbove: { man: 1.52, woman: 1.44, boy: 1.30 },
+  // Whites protection (C3: smoothstep 0.45 .. 0.70 on the brightest channel). The motorist's
+  // light linen duster sits in that band and would hardly take a tint; his block has no whites
+  // (collar and shirt are in the skin block), so his tint materials use a higher band.
+  whiteBand: { motorist: [0.72, 0.92] },
+  walkSpeed: {}             // m/s per kit at scale 1 (part B: the builder's WALK_SPEED values)
 };
+
+// One tint material per tint name, all sharing the atlas texture and ONE shader program.
+// GLSL from PLAN.md C3 (linear colour, after the map is applied; whites protected).
+function extrasTintShader(shader, mat) {
+  shader.uniforms.uTint = mat.userData.uTint;
+  shader.uniforms.uTintOn = mat.userData.uTintOn;
+  shader.uniforms.uWhite = mat.userData.uWhite;
+  shader.vertexShader = 'attribute float tintMask;\nvarying float vTint;\n' +
+    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvTint = tintMask;');
+  shader.fragmentShader = 'uniform vec3 uTint;\nuniform float uTintOn;\nuniform vec2 uWhite;\nvarying float vTint;\n' +
+    shader.fragmentShader.replace('#include <map_fragment>', [
+      '#include <map_fragment>',
+      '\tfloat hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));',
+      '\tfloat w = uTintOn * vTint * (1.0 - smoothstep(uWhite.x, uWhite.y, hi));',
+      '\tfloat g = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));',
+      '\tdiffuseColor.rgb = mix(diffuseColor.rgb, g * uTint, w);'
+    ].join('\n'));
+}
+
+// Per-vertex tint mask for one outfit geometry (once per geometry, shared by every clone): the
+// kit's `_TINT` attribute (three.js: `_tint`) if present, else 1 inside the outfit's atlas block
+// and below the kit's hat line.
+function ensureTintMask(geometry, outfit, kit) {
+  if (geometry.getAttribute('tintMask')) return;
+  const given = geometry.getAttribute('_tint');
+  if (given) { geometry.setAttribute('tintMask', given); return; }
+  const uv = geometry.getAttribute('uv');
+  const pos = geometry.getAttribute('position');
+  const hat = EXTRAS.hatAbove[kit] || Infinity;
+  const n = geometry.getAttribute('position').count;
+  const mask = new Float32Array(n);
+  const block = EXTRAS.blocks[outfit.replace(/_lo$/, '')];
+  if (!block) console.warn('extra: no atlas block for outfit ' + outfit + ' (left untinted)');
+  if (uv && block) {
+    for (let i = 0; i < n; i++) {
+      const col = Math.min(3, Math.floor(uv.getX(i) * 4));
+      const row = Math.min(3, Math.floor(uv.getY(i) * 4));
+      mask[i] = (col === block[0] && row === block[1] && pos.getY(i) < hat) ? 1 : 0;
+    }
+  }
+  geometry.setAttribute('tintMask', new THREE.BufferAttribute(mask, 1));
+}
 
 // Port of three.js SkeletonUtils.clone (examples/jsm/utils/SkeletonUtils.js, MIT): a deep copy
 // of a skinned hierarchy whose meshes point at the CLONED bones. Geometry and material shared.
@@ -903,6 +969,7 @@ AFRAME.registerSystem('extras', {
     this.members = [];       // extra components
     this.frame = 0;
     this.material = null;
+    this.tinted = {};        // tint name -> material (same atlas, same shader program)
     this.shadowDirty = true;
     this.tmpM = new THREE.Matrix4();
     this.tmpP = new THREE.Vector3();
@@ -922,6 +989,35 @@ AFRAME.registerSystem('extras', {
       name: 'extras', map: tex, metalness: 0, roughness: 0.8, side: THREE.DoubleSide
     });
     return this.material;
+  },
+
+  // The material for one tint ('' = untinted): a clone of the one material (same `map`, so still
+  // one GPU texture), with its own uniforms but one shared program (customProgramCacheKey).
+  // Outfits with their own whites band (EXTRAS.whiteBand) get their own material per tint.
+  getTintMaterial(tint, outfit) {
+    const name = EXTRAS.tints[tint] ? tint : '';
+    if (tint && !name) console.warn('extra: unknown tint "' + tint + '" (left untinted)');
+    const band = (name && EXTRAS.whiteBand[outfit]) || [0.45, 0.70];
+    const key = name + (name && EXTRAS.whiteBand[outfit] ? '|' + outfit : '');
+    if (this.tinted[key]) return this.tinted[key];
+    const base = this.getMaterial();
+    const mat = base.clone();
+    mat.name = 'extras' + (key ? '-' + key : '');
+    mat.map = base.map;
+    const uTint = new THREE.Vector3(1, 1, 1);
+    if (name) {
+      const [hex, gain] = EXTRAS.tints[name];
+      const c = new THREE.Color(hex);                 // three.js converts hex sRGB -> linear
+      const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+      uTint.set(c.r, c.g, c.b).multiplyScalar(gain / lum);
+    }
+    mat.userData.uTint = { value: uTint };
+    mat.userData.uTintOn = { value: name ? 1 : 0 };
+    mat.userData.uWhite = { value: new THREE.Vector2(band[0], band[1]) };
+    mat.onBeforeCompile = (shader) => extrasTintShader(shader, mat);
+    mat.customProgramCacheKey = () => 'extras-tint';
+    this.tinted[key] = mat;
+    return mat;
   },
 
   loadKit(kit) {
@@ -1005,7 +1101,18 @@ AFRAME.registerComponent('extra', {
     barkRearm:   { default: 8 },
     voiceHeight: { default: 1.62 },
     captionHeight: { default: 2.05 },   // m above his feet (lower for a sitting boy)
-    voiceGain:   { default: 1.3 }
+    voiceGain:   { default: 1.3 },
+    // Round 2 (PLAN.md "Street crowd, round 2"): variety without new models.
+    tint:        { default: '' },         // EXTRAS.tints name ('' = as painted)
+    mirror:      { default: false },      // model mirrored left-right (basket on the other arm)
+    // Part B (schema only for now, no behaviour yet): far meshes and walkers.
+    lod:         { default: true },       // use <outfit>_lo beyond lodNear when the kit has it
+    lodNear:     { default: 16 },
+    path:        { default: '' },         // 'x z [pause theta], ...' (walkers)
+    walkRate:    { default: 1 },
+    start:       { default: -1 },
+    walkClip:    { default: 'Walk' },
+    idleClip:    { default: 'Idle' }
   },
 
   init() {
@@ -1022,7 +1129,7 @@ AFRAME.registerComponent('extra', {
     this.headPos = new THREE.Vector3();
     this.myPos = new THREE.Vector3();
     this.tmpC = new THREE.Vector3();
-    const material = this.sys.getMaterial();
+    const material = this.sys.getTintMaterial(this.data.tint, this.data.outfit.replace(/_lo$/, ''));
     this.sys.loadKit(this.data.kit).then((gltf) => {
       if (!this.el.parentNode) return;    // removed meanwhile
       this.build(gltf, material);
@@ -1041,7 +1148,11 @@ AFRAME.registerComponent('extra', {
     });
     if (!keep) { console.error('extra: no outfit "' + d.outfit + '" in kit ' + d.kit); return; }
     drop.forEach((o) => o.parent.remove(o));
+    ensureTintMask(keep.geometry, d.outfit, d.kit);
     keep.material = material;
+    // Mirror on the model root (not the entity: the caption and blob shadow stay as they are).
+    // The material is DoubleSide and three.js flips the front face for a negative determinant.
+    if (d.mirror) root.scale.x = -1;
     // By hand (spec): the rest pose (e.g. the broom behind him) is not where he is drawn.
     // The spec's 1.3 m was too small for X1: his broom head reaches 1.46 m from (0, 0.9, 0).
     keep.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), d.cullRadius);

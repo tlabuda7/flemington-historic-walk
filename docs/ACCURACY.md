@@ -146,6 +146,12 @@ people have no name and only general period small talk.
 | **Shoeshine boy** at 44–46 Main (background figure, one line: "Shine, mister?") | **Invented.** | The 1921 Sanborn map labels the shop "Shoe Shine & Fruits". | Everything else. |
 | **Boy at the grocer's crates**, 84 Main (background figure, silent) | **Invented.** | Nothing. | Everything. |
 | **Delivery man** shifting crates by the wagon at the Rea Building (background figure, silent) | **Invented.** | Nothing. A grocer's delivery wagon appears in a c. 1910 photograph. | Everything. |
+| **Three court-day men** talking at the foot of the Court House steps: a lawyer, a travelling man and a farmer (background figures, silent) | **Invented.** | Nothing. People in twos and threes on the walks appear in 1905–1914 cards. | Everything. |
+| **Two women** talking at the 65 Main gate, one with a market basket, one in a shirtwaist (background figures, silent) | **Invented.** | Nothing. People in twos and threes on the walks appear in 1905–1914 cards. | Everything. |
+| **Commercial traveller** on the County Hotel veranda (background figure, silent) | **Invented.** | Nothing. People in twos and threes on the walks appear in 1905–1914 cards. | Everything. |
+| **A couple** at the Palace Theatre posters (background figures, silent) | **Invented.** | Nothing. People in twos and threes on the walks appear in 1905–1914 cards. | Everything. |
+| **Woman with a market basket** at the bakery window, 32–38 Main (background figure, silent) | **Invented.** | Nothing. People in twos and threes on the walks appear in 1905–1914 cards. | Everything. |
+| **Woman with a market basket** at the confectionery window, 57 Main (background figure, silent) | **Invented.** | Nothing. People in twos and threes on the walks appear in 1905–1914 cards. | Everything. |
 
 ## (d) General choices
 
