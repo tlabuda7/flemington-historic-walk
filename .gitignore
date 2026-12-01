@@ -46,3 +46,16 @@ assets/audio/voices/_samples-elevenlabs/
 media/video-tour/frames/
 media/video-tour/build/
 media/video-tour/test/
+
+# Builder safety copies of models/lightmaps taken before a rework (local only; the
+# current model is rebuilt by its script in tools/blender/).
+assets/models/source/*-before-*
+assets/models/source/vehicles-v[0-9]*
+assets/models/source/vehicles-lightmap-v[0-9]*
+
+# Python caches
+__pycache__/
+
+# The owner's raw narration recordings and processing tests (only the finished
+# narration clips in media/video-tour/narration/ are committed).
+media/video-tour/my-voice/
