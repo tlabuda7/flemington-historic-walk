@@ -1332,7 +1332,10 @@ def build_ground_north():
                u0=18.3039 + (-180.0 - ZF) / 8.0, sign=1.0, uvfn=SCENE_CONC_UV)
     lot("LotE", "earth", [(6.36, -180.0), (10.6, -180.0), (10.6, -192.4), (6.29, -192.4)])
     lot("LotE", "earth", [(10.35, -180.0), (50.0, -180.0), (50.0, -164.4), (10.35, -164.4)], skirt_edges=(1, 2))
-    edge_skirt("LotE", "earth", [(6.36, -180.0), (10.35, -180.0)], G, -0.03, (8, -170))
+    # 2026-12-01 (integrator, NE yard): this riser faced north, into the lot, and the hidden-face pass
+    # deleted it, so the green base ground showed through the 14 cm step down to the scene's yard
+    # (y 0.01) for x 6.4 .. 8.8. It now faces south (side point inside the lot).
+    edge_skirt("LotE", "earth", [(6.36, -180.0), (10.35, -180.0)], G, -0.03, (8, -186))
     edge_skirt("LotE", "earth", [(10.35, -180.0), (10.35, -164.4)], G, -0.03, (20, -170))
     # (2026-11-12: the lawns of 2-10 Main, z -192.4 .. -307.2, are in north-approach.glb)
     lot("LotE", "grass", [(10.6, -180.0), (50.0, -180.0), (50.0, -192.4), (10.6, -192.4)])

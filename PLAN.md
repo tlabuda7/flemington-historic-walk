@@ -69,6 +69,7 @@ Decisions (2026-11-02):
 | Rough-spot fixes (north approach back lots, Methodist church shrubs, Bloomfield Ave lot grass; under "Background") | spec written 2026-11-12 by planner; owner approved 2026-11-12 ("go ahead") | `shared/shrub_leaves.jpg` generated (tools/prepare_shrub_leaves.py); rest reused | **built 2026-11-12 by blender-builder**: north-approach 4,676 tris / 1.37 MB / LM 1.0393; street-ends 5,394 / 1.59 MB / LM 1.0523; sidestreet-bloomfield 2,732 / 1.80 MB / LM 1.0575 (see section Status) | round 1: PASS | yes (2026-11-12: three GLBs `?v=` bumped, btree-end-3/-4 out, omaple-n-15…23 in) |
 | Fifth person R2-W: Furman R. Williamson, president of the Flemington National Bank (Bank Building, 56–66 Main; under "People") | owner approved 2026-11-12 | built 2026-11-12 | review round 2 PASS | in scene 2026-11-12; voiced 2026-11-12 (Kokoro am_puck) | — |
 | Far versions of heavy buildings (10 LOD shells + `lod` component + Court St maples band; under "Street ambiance") | spec written 2026-11-12 by planner; owner approved 2026-11-12; #1 Union Hotel far in scene 2026-11-16 (intensity 0.86, swap judged by eye from now on) | none needed (atlases baked from the near models) | — | — | — |
+| South-west houses 111–123 Main (`southwest-houses.glb`: Hawke House, 115, Reading-Large House + office, 121–123 store, optional grocery; under "Background") | spec written 2026-12-01 by planner; **approved by owner 2026-12-01** (grocery yes, street-ends re-bake yes, 115 Venetian red) | none needed (all reused) | built 2026-12-01: `southwest-houses.glb` 2,581 tris, 7 reused 1K maps, 1.06 MB, 2K lightmap, LIGHTMAP_SCALE 2.03; `street-ends.glb` re-baked (shadows of the houses; 2.03) | round 1: PASS (both) | yes (2026-12-01, commit COMMITHASH; street-ends `?v=6`) |
 
 ## Building specs
 
@@ -7992,6 +7993,183 @@ draw call, ≤ 2,770 tris.
 - The 1909 Methodist foreground bush (which lot) and the shrub sizes are photo estimates.
 - Bloomfield: earth vs grass split follows map use (shops vs houses), not a photo of the lots.
 
+### South-west houses: 111–123 Main, west side beyond the south walk limit (planner, 2026-12-01)
+
+**Status:** `integrated 2026-12-01 by scene-integrator (commit COMMITHASH): southwest-houses in the scene, street-ends re-bake v6` (reviewed 2026-12-01 (round 1): PASS (southwest-houses + street-ends re-bake)) (built 2026-12-01 by blender-builder) (spec approved by the owner 2026-12-01 with all three recommended answers: grocery yes, street-ends re-bake yes, 115 Venetian red). `southwest-houses.glb` 2,581 tris (SW1 428 · SW2 412 · SW3 949 · SW3a 112 · SW4 524 · SW5 48 · O1–O3 102 · ground 56, before 50 hidden ones were dropped), 7 reused 1024² maps, 1.06 MB, 2K lightmap, LIGHTMAP_SCALE 2.03; previews `previews/southwest-houses-*.png`. `street-ends.glb` re-baked with the houses as shadow casters (LIGHTMAP_SCALE 2.03; geometry unchanged except the NE-yard riser at z −180, which now faces south). Not yet in the scene. Owner wish: "build the houses
+nicer" (the four blank `landscape.glb` boxes were removed on 2026-12-01, `previews/qa-review-landscape-south-before-after.jpg`).
+New model **`assets/models/southwest-houses.glb`**, scripts `tools/blender/southwest_houses.py` + `southwest_houses_bake.py`
+(copy the pattern and helpers of `north_approach.py` / `_bake.py`: `wins`, `porch_g`, `canted_bay`, `chim`, `outb`,
+`bracket`, `post`; take the rest with `ast` as that script does). Deadline: the owner hands over on Fri 2026-12-04, so this
+is one blender-builder session. South and west walls are never seen and stay plain.
+
+*Sources.*
+- **Map**: Sept 1921 Sanborn **sheet 3**, px box x 2850–3700, y 2600–5100. Registration as street_ends.py (section 9.1,
+  ±1.5 m), tied in x to the built west walk back line (x −7.76 = the sheet-3 street line, px ≈ 3678 at y 3100 … 3683 at y 4500):
+  **x = −7.76 − (L − px) × 0.0521** (L = street-line px at that y), **z = (py − 1276) × 0.0521**. Check: the Maple Ave lines
+  give z 123.4 / 136.4 (built 123.7 / 136.4). Edges read with a darkness scan (±1 px), so footprints are ±0.3 m relative to
+  the walk and ±1.5 m absolute. (The CLAUDE.md "+5593" formula puts everything 1.6 m west and 1.6 m north: do not use it here.)
+- **Photos** (West Jersey History, local only, never commit):
+  `flemington_-_the_residence_of_dr_hawk_-_1812.jpg` ("Residence of Dr. W. W. Hawke", c. 1910; **primary for 111**, taken from
+  the street north-east of the house); `flmngtngeolargeres08.jpg` (1908 colour, **primary for 119** and for colours; its edges
+  show 115's south gable (salmon-red) and 121–123's buff north wall with dark shutters); `flemington_-_george_h_large_residence_-_c_1910.jpg`,
+  `flemington_-_the_george_large_residence_-_c_1910.jpg`, `flemington_-_home_of_former_senator_george_large.jpg`,
+  `flmngtnexsenatorlargeshouse11.jpg` (119 from the walk, c. 1910–11: lawn, two paths, lamp posts, no front fence).
+  HABS NJ-396 (Feb 1963, LoC nj0070): local `reading-large_house_-_119_main_street_-_flemington.jpg` is taken from the south-east.
+  Its right edge shows **115** (south gable with a porch roof at its foot, the taller shingled tower part behind) and its left
+  edge the NE corner of **123** (corner pilaster, wide eave). `…_view_2_…` is taken from the north-east: 119's north side and the
+  north gable wall of **123** (clapboard, small attic window, chimney).
+- **Web**: NRHP nomination, Flemington Historic District (1980), Item 7 pp. 104–105 and the style essay
+  (https://npgallery.nps.gov/GetAsset/1397179c-16a7-4dbf-8ec9-e635f23393f9):
+  - #111, the "Hawke House": Shingle style, 2½-storey stone and frame, steep intersecting slate gables, coursed-rubble 1st
+    floor, patterned shingles above, bay windows, cantilevered upper floor, porch with intersecting roof slopes, turned posts
+    and railings, paired windows.
+  - #115: 2½-storey frame Queen Anne, intersecting slate gables, **3-storey turret with a pyramid roof and finial**, shingled
+    3rd floor, upper sashes with a border of small panes, porch with a gable over the entrance bay, chamfered posts, turned
+    cross-rails.
+  - The office behind #119: 1 storey, narrow and long, flat roof, 2-bay porch with brackets and chamfered posts.
+  - #119 (1847, Mahlon Fisher for James N. Reading): 5 bays on a high foundation, a 2-storey portico of **6 fluted Ionic
+    columns**, bracketed entablature, **a square deck with railings on the hipped roof**.
+  - #123: 3-storey, 5-bay, corner pilasters, **low-pitched gable, wide overhang with modillions**, 5-bay porch on square
+    posts with cut-out trim.
+  - Hunterdon County Historical Society trail
+    (https://hunterdonhistory.org/wp-content/uploads/2018/08/Flemington-TRAIL-online8-1.pdf): 119 = Reading / Large
+    Residence, 1847, "the rooftop detailing no longer exists".
+  - Parcel record for 111 Main: built 1890 (https://www.njparcels.com/property/1009/21/23).
+
+*Placement.* **Entity at "0 0 0", rotation "0 0 0"**, in scene axes exactly as street_ends.py: **Blender X = scene x,
+Blender Y = −scene z, Blender Z = scene y**. West-side fronts face scene +x (Blender +X). The ground is the built
+`street-ends.glb` lawn `LawnW` (x −45 … −7.76, z 58.4 … 210, flat at y 0.15; west of x −45 the scene ground is lower).
+Walls start at y 0.15 and skirt down to y 0.0. This model adds **no lawn**: its paths, apron and Mine St stub lie at
+**y 0.162** (G + 0.012, like street-ends' own paths). Nothing goes at x > −7.76 (walk, curb and road stay in street-ends).
+
+*Buildings* (x; z in scene metres; heights above the lawn; tags as in section 7):
+
+| Id | Building (1921 label) | Evidence | Footprint (x; z) | Storeys, walls, roof | Porch, details |
+|---|---|---|---|---|---|
+| SW1 | **111 Main, Dr. W. W. Hawke House** ("STONE 1st", "2½", "D", old 501) | **PHOTO-BASED** (c. 1910 card) + NRHP-1980 + MAP | Stone body −32.56 … −18.28; 93.3 … 102.3. North "2D ONLY" cantilever −27.19 … −23.03; 92.2 … 93.3. South bay −30.3 … −24.0; 102.3 … 103.4 (1 storey, shed roof, plain). Rear 1-storey frame −33.97 … −32.56; 94.4 … 100.5 (shed roof). px x 3175–3525, y 3045–3262 | 2½ storeys. **1st storey coursed rubble stone** 0 … 3.6 (raised floor 0.75); **2nd storey and gables shingled**, small flare/belt at 3.6, eave 6.6. **Front gable to the street**, ridge E–W at 12.0 (50°, eave overhang 0.4, verge 0.3). **North cross gable** over the cantilever, ridge N–S at 10.5. Slate roof | **Porch −18.28 … −15.73 across the whole front** (z 93.3 … 102.3; map dashed, 2.55 m): deck 0.75 on a dark lattice skirt, **5 turned posts** (8-sided, 0.16), rail 0.75 (turned spindles: one rail quad), hip roof with eave at 3.4, **gabled entry hood over the steps at z 97.0** (2.4 m wide, apex 4.7; in the photo, right of centre seen from the NE), 4 steps out to x −14.6. Front gable face: 1st floor door + 2 windows behind the porch; 2nd floor a **pair** (2 × 0.85 × 1.7) north of centre + 1 single window south; attic: **recessed balcony** = band of 4 small windows (0.6 × 1.0) behind a railing on a projecting sill at 7.4, under a small pent roof; **oval window** (0.9 × 0.6) at 10.0. North face: stone floor 2 windows; cantilever on 3 brackets with 3 tall windows; its gable 2 narrow windows; 1 window per floor west of it. **2 tall brick chimneys** (0.6 × 0.9, corbelled cap): (−25.1, 93.0) top 12.8 and (−29.5, 97.8) top 13.2 (the photo shows two; positions guessed) |
+| SW2 | **115 Main** ("D", 2 + "3", old 412) | MAP + NRHP-1980 (form) + glimpses (1908 colour card, HABS 1963 edge) | Front block −23.75 … −18.34; 111.9 … 119.6. Rear wing −36.31 … −23.75; 112.5 … 118.1. SW wing −26.41 … −21.83; 118.1 … 125.5. **Tower** −21.83 … −17.55; 119.6 … 124.0. px x 3131–3541, y 3400–3685 | Frame, clapboard. Front block 2½: eave 6.4, **front gable to the street**, ridge E–W 10.7 (48°). Rear wing 2: eave 6.0, ridge E–W 8.4. SW wing 2½: eave 6.4, **gable to the south**, ridge N–S 9.2. **Tower 3 storeys, eave 9.4, 3rd floor (6.4 … 9.4) shingled, steep pyramid roof to 13.6 + finial to 14.3**, overhang 0.3. Slate roofs | **Porch −18.34 … −15.05, z 110.7 … 123.4**, NE corner canted (1.2 m chamfer, map), deck 0.6, **6 chamfered square posts** (0.16), turned cross-rail (rail quad), hip roof with eave at 3.3, **gable over the entrance bay** at z 116.5 (2.2 m wide), 3 steps out to x −14.2. Front block east face: door + 1 window (1st), 2 windows (2nd), 1 attic window. Tower: 1 window per floor on the east and north faces. North faces: front block 1 window per floor; rear wing 3 per floor. Windows 2/2 with the small-pane border (an atlas cell is enough). **2 brick chimneys**: (−29.0, 115.3) top 10.0; (−22.5, 115.7) top 11.5 (guess). The south-side porch on the map is left out (never seen) |
+| SW3 | **117–119 Main, Reading–Large House** ("2½ B", porch "1-2", old 411/410) | **PHOTO-BASED** (1908 colour card, 4 c. 1910 cards, HABS 1963 ×2) + NRHP-1980 + MAP | Main −33.08 … −22.35; 134.4 … 148.2. **Portico** −22.35 … −20.16, full width. Rear 1-storey −35.11 … −33.08; 135.3 … 143.6 (shed roof). Rear 2-storey wing −40.95 … −33.08; 143.6 … 148.2 (low hip). px x 3045–3446, y 3856–4122 | Greek Revival frame, smooth painted clapboard. **Raised basement 0 … 1.2** (small windows), 1st floor 1.2 … 5.6, 2nd 5.6 … 8.2, **entablature 8.2 … 9.4** (frieze band + bracket strip, cornice overhang 0.5) on all sides. **Low hipped roof** (18°) up to a **square deck 4.0 × 4.0 at the centre with a 0.9 m white railing panel and cornice** (top ≈ 11.6; the cards show it). **Cresting**: one flat white silhouette panel (0.12 thick) on the front cornice, 0.8 m high at the ends rising to **2.0 m at a central acroterion** (scroll outline cut into the polygon, no alpha), returning 3.0 m along each side | **Portico with 6 fluted Ionic columns** (10-sided, Ø 0.65 → 0.55, on 0.75 plinths, porch floor 1.2 → capital top 7.8; capital = slab 0.75 × 0.75 × 0.3 with two short volute cylinders), centres **evenly spaced at z 134.85 … 147.75** (2.58 m apart), entablature continuous with the house's. Low balustrade 0.8 between the columns except in the centre bay. **7 steps** centred on z 141.3, 2.6 m wide, x −20.16 … −18.06, low cheek walls with 2 urns. Front: 1st floor **4 tall windows** (1.1 × 2.6, small bracketed hoods) + **centre door with sidelights and transom** (2.4 × 3.2); 2nd floor **5 windows** (1.0 × 2.0); **dark green shutters**. North face (seen): 3 bays: 3 tall windows, 3 windows, **3 frieze windows with dark grilles** (0.9 × 0.5), 2 basement windows. No chimney shown |
+| SW3a | Office behind 119 ("OFF.", 1 storey) | MAP + NRHP-1980 | −47.15 … −37.92; 131.3 … 137.3. Porch −37.92 … −36.15; 131.3 … 134.9 | 1 storey frame, wall 3.6, **flat roof with a plain cornice** | 2-bay front to the east (door + window); 2-bay porch, 3 chamfered posts, 2 brackets, flat roof at 3.0. North face 2 windows. Cream |
+| SW4 | **121–123 Main, "Hardw' & Furniture"** ("3" front, "2" rear, "1" porch, old 409/408) | MAP + NRHP-1980 (form) + glimpses (1908 colour card, HABS 1963 ×2) | Front block −22.35 … −12.71; 153.4 … 168.4. North 2-storey projection −19.53 … −14.48; 151.7 … 153.4. Rear wing −31.62 … −22.35; 153.4 … 164.2 (2 storeys, low gable E–W, eave 6.4, ridge 7.8). Rear 1-storey −31.62 … −26.31; 164.2 … 168.4. px x 3225–3629, y 4186–4508 (the 3-storey rear sliver at −26.3 … −22.4, 163.1 … 168.4 is folded into the rear wing) | Frame, clapboard. **3 storeys**: store 0 … 4.0 (floor 0.3), 2nd 4.0 … 7.2, 3rd 7.2 … 10.2 = eave. **Low gable, ridge parallel to Main St at 11.8** (18°), gable ends N and S with cornice returns; **wide eaves 0.8 with a modillion band**; **corner pilasters** (0.45 wide, full height). North projection: eave 6.8, shed roof against the wall | **Porch −12.71 … −10.63 along the whole front** (z 153.6 … 168.4), floor 0.3, **6 square posts (5 bays)**, shed roof with eave at 3.6, plain valance board 0.35 (NRHP's cut-out trim; at 90 m a board reads the same). Front: 2nd and 3rd floors **5 windows each** (1.0 × 1.9 / 1.0 × 1.7) with **dark green shutters**; store floor: **2 shop windows** (2.8 × 2.4, sill 0.7) in bays 1–2 and 4–5, **double door with transom** in bay 3 (guess). **North face** (it closes the view): 2 windows per upper floor, 1 on the store floor, **small attic window** in the gable (HABS); projection: door + 1 window below, 1 window above. 1 brick chimney at the north gable (−17.5, 153.9), top 12.6. **No sign, no lettering, no gas pump** (the map has only "500 gal gasol. tank buried") |
+| SW5 | **"Gro."**, south corner of Mine St (3 storeys brick, "34'"), optional (decision 1) | MAP only (PLAIN-GUESS) | Corners (−17.0, 189.0), (−8.3, 187.2), (−8.3, 199.2), (−17.0, 199.2) (north wall along Mine St; south end ±2 m). px x 3505–3680, y 4870–5100 | 3 storeys red brick, 10.4 ("34'"), flat roof with a plain cornice | Main St front: shop front (2 windows + door), 3 windows on each upper floor; Mine St face 3 windows per upper floor. ≤ 250 tris |
+| O1 | "Storage" behind lot 101 | MAP | −45.43 … −36.78; 71.9 … 76.5 | 2 storeys frame ("x" = wood shingle), eave 5.5, gable ridge E–W (35°) | Weathered grey boards; east gable end: barn doors 2.4 × 2.6 + loft door; north face 2 small windows. **The nearest building to the walk limit (≈ 31 m)** |
+| O2 | Shed, lot 115 | MAP | −38.76 … −33.03; 124.9 … 127.3 | 1 storey, 2.8, shed roof | Plain, one door to the east |
+| O3 | "Storage", lot 121 | MAP | −46.07 … −35.55; 150.2 … 157.8 (the skewed west part beyond x −46 is left out) | 2 storeys, eave 5.5, gable ridge E–W | Wagon doors on the east end; south ground floor open (never seen) |
+
+Lot lines (map; for paths and fences only): z 69.0 (north edge of lot 101), 107.0 (111 | 115), 126.8 (115 | 117), 150.3
+(119 | 121). **No front fences** (all the c. 1910 cards of 119 show an open lawn; 111's card shows none).
+
+*Ground (this model, y 0.162).*
+- Concrete paths from the walk edge x −7.76: SW1 1.2 m at z 96.4 … 97.6 to x −14.6; SW2 1.2 m at z 115.9 … 117.1 to
+  x −14.2; SW3 **centre path 1.5 m** at z 140.55 … 142.05 to x −18.06 and a **north side path 1.2 m** at z 132.5 … 133.7 to
+  the office porch at x −36.15 (c. 1910 cards: two paths); SW4 **concrete apron** x −10.63 … −7.76, z 153.6 … 168.4 (store
+  front; guess).
+- **Two short lamp posts** at the mouth of 119's centre path, (−8.4, 139.9) and (−8.4, 142.7): dark pole 0.08 × 2.4,
+  pale globe 0.3 (cards), ~20 tris each.
+- **Mine St stub** (earth, `ground_detail.jpg` × the EARTH tint, as street-ends' lots): the 1921 property lines run
+  WSW from the Main St line at z 169.0 (north) and 184.1 (south), with a slope of 0.369 m of z per m of x (20.2°). Road
+  polygon inset 2.5 m from each line: corners (−7.76, 171.7), (−7.76, 181.4), (−45.0, 195.1), (−45.0, 185.4). The grass
+  verges are the existing lawn. The street-ends west walk keeps running across it (acceptable at this distance).
+- Trees stay instanced (`#backdrop-trees-south-end`, `backdrop-tree.glb`); see *Scene changes*.
+
+*What the visitor sees (put the detail here).* South and west walls: no openings, flat colour, no detail.
+- **(−8.5, 60) looking S** (west walk at the limit): on the right the tree row at x −10.8; through it O1 (≈ 31 m, on the
+  lawn of lot 101), then **SW1's north face and front gable** at 34 m (cantilever with brackets, porch, the two chimneys),
+  **SW2's porch front and north faces** with the tower top above them at 51 m, SW3's portico almost edge-on with the
+  **cresting silhouette** at 75 m, and **SW4's porch front and north wall**, standing furthest forward (x −10.6), at 94 m;
+  SW5 beyond on the street line.
+- **(0, 60) looking S/SW**: the fronts at 30–45°: SW1's whole front gable with the balcony band and oval; SW2's tower;
+  SW3's columns start to separate; SW4's porch, 5-bay upper floors and modillioned eave.
+- **(8.5, 60) looking SW**: the best frontal view, across the road: the full row of fronts; SW3's six columns, deck and
+  cresting readable at ≈ 80 m; the SW3a office through the gap between SW2 and SW3; O3 through the gap between SW3 and SW4.
+- **From further north** (west walk z −50 … 40, looking S): only the parts nearest the street line show, on the right
+  beyond z 94: SW4's porch and 3-storey front (x −10.6) close the view, then SW1's and SW2's porches (x −15.7, −15.05)
+  with roofs, chimneys and SW2's tower above them. So porch fronts, eaves, chimneys and the tower must read in silhouette.
+
+*Materials and colours* (1920; reuse only, **no new downloads**; per-part colour by the `Tint` attribute as in north_approach):
+- `house-65-main/clapboard_cream.jpg` (tile 1.0): SW2 **muted Venetian red #9A6656** (1908 colour card, low confidence),
+  SW3 **cream-white #E6E0D0** (1908 card, HABS), SW3a cream #E4DFD2, SW4 **pale buff-grey #D3CBB4** with **white trim**
+  (1908 card), O1–O3 weathered grey-brown #8E8676.
+- `polyhaven/roof_slates_03.jpg` (tile 1.5): slate roofs grey #5A5C62 (SW1, SW2, SW4); SW3's (mostly hidden) roof dark tin
+  grey. The same map at **tile 0.9 for shingle walls**: SW1's upper walls **dark brown-red #5E4535**, SW2's tower 3rd floor
+  dark red-brown #6E4436; O1 and O3 shingle roofs brown #6B5A4A.
+- `shared/backdrop_block_rockfaced.jpg` (tile 2.0): SW1's coursed-rubble storey, **warm grey-brown #8A7F72**.
+- `polyhaven/red_brick.jpg` (tile 1.4): chimneys; SW5 walls (#7A4436 as in street-ends).
+- `shared/backdrop_windows.jpg` + `.json` cells: windows (`win_cream_*`, `win_green_*` for SW3/SW4 shutters), doors
+  (`door_brown`, `door_green`), `barn_doors`, `attic_window`, `small_window`, `pickets` (rails, lattice), `iron_dark`
+  (grilles, lamp poles), `paint_white` / `paint_cream` (trim, columns, cresting, posts), `tin_dark`.
+- `polyhaven/sidewalk_concrete.jpg` (tile 3.0): paths, apron, steps. `ground/ground_detail.jpg` × EARTH #8C7B62 (tile 2.0): Mine St.
+- Trim: SW1 cream #D8CDB0 (sash frames, porch), SW2 cream, SW3 white #EEEBE2, SW4 white. No `glass` material (backdrop).
+
+That is **7 colour maps**, all 1024², in one merged draw call as in street_ends_bake.py.
+
+*Lighting / bake.* `southwest_houses_bake.py` as street_ends_bake.py: own **2K lightmap**
+`assets/textures/southwest-houses-lightmap.jpg`, Cycles DIFFUSE direct + indirect, grime mask (bottom 0.8 m band,
+streaks under the sills), print LIGHTMAP_SCALE. **Sun**: CLAUDE.md's west-side vector (−0.40, 0.90, 0.36) is for a model
+whose front faces −Y. This model is in scene axes, so use **the same world sun as street_ends_bake.py: `TO_SUN =
+(−0.90, −0.40, 0.36)`** (from the WSW, 21° up; the east-facing fronts are in soft shade, as in a real late afternoon).
+Sky (0.42, 0.55, 0.78) × 0.9. Bake context (render-visible, not exported): `street-ends.glb` (0 0 0),
+`house-95-97.glb` (−13.00, 0.02, 54.01, rot 90) and the backdrop-tree instances listed under *Scene changes* (for shadows).
+
+*Budget* (**≤ 6,000 tris**, 1 draw call, GLB ≤ 3 MB, est. 1.6 MB): SW1 1,650 · SW2 1,250 · SW3 1,150 + SW3a 150 ·
+SW4 950 · SW5 250 · O1–O3 250 · paths, apron, Mine St, lamps 250 · reserve 100. Columns about 60 each, cresting about 60,
+porch posts as 6- or 8-sided prisms without caps.
+
+*Scene changes (scene-integrator, index.html only).*
+1. New entity after `#street-ends`: `<a-entity id="southwest-houses" position="0 0 0" rotation="0 0 0"
+   gltf-model="url(assets/models/southwest-houses.glb)" baked-lighting="lightmap: assets/textures/southwest-houses-lightmap.jpg;
+   intensity: <LIGHTMAP_SCALE, then match by eye as for street-ends>" hide-beyond="x: -25; z: 130; distance: 230">`
+   (not drawn from the north end: (0, −170) is 301 m away, which keeps the worst view under 300k).
+2. **Remove `btree-end-20` (−13.2, 99)**: it stands 2.5 m in front of SW1's porch and its crown would hide the
+   photo-matched gable (it was only put there to screen the old box). Keep `btree-end-19` and the x −10.8 row
+   (9–13): their trunks clear every wall (nearest: (−10.8, 127) is 3.6 m off SW2's porch corner; crowns may overhang porch roofs).
+3. **`#back-fences`**: add the line `-47.6 69 -47.6 150.2` (2.2 m board fence behind the lots, so the view west between the
+   houses no longer runs out to the empty plain; clear of SW3a at −47.15).
+4. **`street-ends.glb`: unchanged** by default. Only if the owner answers yes to decision 2: add
+   `("southwest-houses.glb", (0.0, 0.0, 0.0), 0)` to `NEIGHBOURS` in `tools/blender/street_ends_bake.py` and re-run it (no
+   geometry change), so the houses' shadows fall on the lawn, walk and road; then bump its `?v=` and set the new intensity.
+
+*Acceptance checks for the reviewer.*
+1. Every footprint within 0.3 m of the table (top view over the street-ends lawn); nothing at x > −7.76; no wall, path or
+   roof intersects a tree trunk; no flicker where the paths, apron and Mine St lie on the lawn.
+2. SW1: rubble-stone ground storey under dark shingled upper walls, front gable with the balcony band and oval window,
+   cantilevered north bay on brackets under a cross gable, full-front porch with turned posts and a gabled entry hood,
+   two tall chimneys (compare the Hawke card).
+3. SW2: front gable + south gable + lower rear wing, **3-storey tower with a steep pyramid roof and finial at the SE
+   front corner**, porch with a canted NE corner and an entrance gable; Venetian-red walls.
+4. SW3: **six evenly spaced white Ionic columns** across the full 13.8 m front on a raised porch, centre steps, cresting
+   rising to a central acroterion, the roof deck box visible from (8.5, 60); cream walls, dark green shutters (compare the
+   1908 colour card).
+5. SW4: 3-storey, 5-bay front with a full-length 5-bay porch, low side gable with wide modillioned eaves, corner pilasters,
+   shuttered windows on the north wall; no sign.
+6. O1 has barn doors facing the street; SW3a's porch faces east; SW5 (if built) is red brick on the street line south of Mine St.
+7. South and west walls are plain; fronts and north walls carry all the windows; no interior, no `glass`.
+8. ≤ 6,000 tris, 1 draw call, ≤ 7 colour maps + one 2K lightmap, GLB ≤ 3 MB; with the entity in the scene the worst view
+   (0, −170) S stays ≤ 300k tris (hide-beyond working).
+9. The views from (−8.5, 60), (0, 60) and (8.5, 60) looking S/SW match the "What the visitor sees" list; no white boxes
+   remain anywhere on the west side south of z 75.
+
+*Decisions for the owner* (recommended answers first).
+1. **Also build the 3-storey brick grocery (SW5) south of Mine St?** It stands on the street line right behind 123 and is
+   visible from the middle of the road. **Recommended: yes, as a plain block (≤ 250 tris).**
+2. **Let the new houses cast shadows on the existing lawn and street?** That needs a re-bake of `street-ends.glb` (one line
+   added to its bake script, no shape change, ~15 s). **Recommended: yes** (with the late-afternoon sun the shadows reach
+   the road; without them the houses look pasted on).
+3. **115's colour**: the 1908 hand-tinted card shows it salmon-red. **Recommended: follow the card, muted (Venetian red with
+   cream trim)**; the alternative is the safer cream/white of its neighbours.
+
+*Open questions / guesses.* All heights (no lettered heights on these lots; storeys from the map, proportions from the
+photos for 111 and 119); SW1's porch depth (map 2.55 m) and chimney positions; for SW2, everything except the plan, the
+tower and the porch form (no clear period photo; colour from one tinted card); SW4's 1921 store front, roof direction (the
+HABS gable on the north wall → ridge along Main St) and colour; SW3's deck railing form; whether 119's cresting was intact
+in 1920 (the 1908–11 cards show it; the trail says it "no longer exists" today: assumed present); SW5's south end and
+store front; O1–O3 forms; the Mine St verge and walk layout.
+
+*Accuracy note* (for docs/ACCURACY.md, section (b): a new row, and change the last sentence of the "South end" row to
+"The Reading-Large House (119) is built with the south-west houses."):
+`| **South-west houses** (111–123 Main, west side south of the walk limit) | Hawke House (111) and Reading-Large House (119): PHOTO-BASED (c. 1908–1911 cards, HABS 1963) and the 1980 register text. 115 and 121–123: map plan and 1980 register text, colours from glimpses in one tinted 1908 card (guess). Grocery south of Mine St, sheds and the office behind 119: PLAIN GUESS from the 1921 map | Positions from Sanborn sheet 3 (±1.5 m). Heights, back walls and the 1921 store front of 121–123 are guesses. |`
+
+
 ## People
 
 (Character specs, written by the planner. Same pipeline as the buildings: planner → asset-scout →
@@ -9110,3 +9288,7 @@ Check licensing for every asset and note the source in the progress log.
 | 2026-12-01 | scene-integrator | **QA-fix re-exports placed in the scene (index.html only, no js change, script tag stays 20261201a).** New lightmap intensities: `#street-ends` 1.0523 -> 2.03, `#north-approach` 1.0393 -> 2.03, nevius-store 1.1239 -> 1.1246, block-40-46 1.2093 -> 1.2089, block-32-38 1.1463 -> 1.1461, rea-building 1.1726 -> 1.1736, `#sidestreet-southeast` 1.0015 -> 1.0105. Cache tags: landscape.glb v5, street-ends v4 and north-approach v3 (GLB + lightmap), nevius-store / rea-building / block-40-46 / block-32-38 / sidestreet-southeast v2 (GLB + lightmap); no other reference to these files in index.html or js/. Trees: `btree-se-2` moved to `100 0.15 -34`; 2nd tree of `#backdrop-trees-alleys-east` moved from `99 0 -16` to `99 0 -27` (trunk 4.7 m north of the garage wall, 7 m from btree-se-2, 7.7 m east of the shed; its crown overhangs the garage's north eave a little, trunk and walls clear); `hide-beyond` band left at zMin -24 / zMax 8 (the tree shows left of the garage down the lane from (9, -13.3); outside the band the moved tree is not in view from the street - checked by rendering with the group on/off from 30+ spots; a few-pixel sliver of the other alley tree (98, -2) shows around z 23-25.5, as before). In-scene check (local preview, new files confirmed by size): console clean, all 40 models load. Joins at z 80 and z -180: road, walks and lawns run through with no visible brightness step; the curb side faces are no longer near-black (east side, turned to the sun: walk-coloured; west side: mid grey like the scene's own shaded curb face). Still visible at both joins: the scene's light speckled granite curb stone stops and the models carry on with a plain walk-coloured curb, and the models have a ~0.5 m darker strip of road along the curb that starts at the join; north-east only: the scene's grey slab walk in front of 24 Main meets the model's tan walk at z -180 (was there before this batch), and the yard in front of the first north-approach house is very dark. Nevius, 40-46, 32-38 and Rea checked at 8 m and 2 m: shadows right, nothing dark or blown out (still frames only; the z-fighting fix itself was not re-tested in motion). Performance: start (0, 18) N 254.7k-262.5k tris / 89-90 calls (varies with the passing car), (0, -95) S 277.0k / 93; budget ~300k / ~150. Screenshots `assets/models/previews/qa-integrated-*.jpg` (9). Commit `f062b41`, pushed to main. |
 | 2026-12-01 | blender-builder | **Joins pass: street-ends.glb + north-approach.glb at z -180 / +80** (integrator's five leftovers). (1) Curbs are now js/ground.js's granite curb: `curb_stone()` in tools/blender/street_ends.py (0.24 m top strip + face, curb_stone.jpg with the scene's UVs running on from the joins, lightmap top = K, face = K x R(n)); curb_stone.jpg embedded at 512 x 32, so `baked-lighting` draws it as a 2nd call per model (its merge needs 1024 x 1024). (2) Road damp strip: Tint per corner (0.78 at the curb edge, 1 half a metre in, as buildRoad()) instead of a flat dark band. (3) Earth lots lit like the scene's lanes (K within 15 m of a join, >= 0.7 K beyond; flower beds keep their bake), their risers K x R; porch skirts of 12-16 / 18 Main are weathered boards instead of black iron (hotel skirt left); `lift_low()` keeps faces below 1.6 m from going under 0.106 and gives open step tops 0.55 K. (4) East walk z -180 .. -193.2 is the scene's bluestone flags (walk_bluestone_flags.jpg, 3.6 m tile; lot line of 12-16 Main is -192.4, slab joint -193.2), concrete beyond; Main St walks use the scene's concrete UVs; no other join has a material step (west north and both south are concrete). (5) West lawn edge z 58.4 .. 80 now follows the scene walk's back line (it lay over the walk by up to 12 cm: the striped fringe); the green sliver at the NE join was the earth lot's riser at z -180 with a starved lightmap, now earth-coloured. Also: lightmap unwrap was squeezed 16:1 by the 1024 x 64 curb map (active-face aspect) - fixed in both bake scripts; long curb faces packed short (`gm_squash_long`). Tris street-ends 5394 -> 5459, north-approach 4676 -> 4678; GLB 1.67 / 1.38 MB; lightmaps 2K, 0.74 / 0.71 MB. **LIGHTMAP_SCALE stays 2.03 for both.** Both GLBs and both lightmaps changed (bump all four `?v=`); +1 draw call per model. New tools/blender/joins_preview.py (renders from the exported files with js/ground.js's ground ported as context). Backups `source/<name>-before-joins.glb`, `<name>-lightmap-before-joins.jpg`; previews `street-ends-joins-{south,north,ne-yard,south-lawn-edge}-{before,after}.png`, `north-approach-joins-{before,after}.png`. Not checked in the browser: reviewer / integrator to confirm the curb's second draw call and the joins in the scene. |
 | 2026-12-01 | scene-integrator | **Joins pass placed (street-ends.glb + north-approach.glb, index.html only, no js change, script tag stays 20261201a).** Cache tags: street-ends GLB + lightmap v4 -> v5, north-approach GLB + lightmap v3 -> v4; intensities stay 2.03. New files confirmed in the local preview by size (1,670,604 / 1,375,712 B GLBs, 739,201 / 712,390 B lightmaps) and triangles (5,459 / 4,678); console clean; each curb draws as its own lightmapped call (console: "kept separate: StreetEnds_2 / NorthApproach_1 (texture not 1024²)", MeshBasicMaterial with lightMap, intensity 2.03, uv1). Seen in the scene against yesterday's `qa-integrated-*`: (1) granite curb runs on across all four corners at z 80 / -180 with no jump in width or texture, tone within ~3 % (sunlit and shaded faces read differently, so the lightmap is applied) - fixed; (2) dark road strip along the curb gone - fixed; (3) NE earth yard in front of 12-16 Main now tan (was near-black), Deats lot and Hotel Flemington back lot light tan, believable beside the lawns - fixed; porch skirts of 12-16 / 18 Main dark grey-brown instead of black (sampled 42,37,31 vs 7,7,5) - better, still darker than a sunlit west face would be; Hotel Flemington skirt still black (left as is by the builder); Doric House, Methodist shrubs/ivy, Deats, north-approach rows, Presbyterian church: low parts shaded and grounded, nothing glowing; (4) bluestone flags continue past z -180 on the east walk, concrete slab lines run through at the other three corners - fixed (faint tone step on the west walk at z -180); (5) SW lawn edge z 58-80 clean, no fringe - fixed; NE green sliver at z -180 - **same**: it is a 0.14 m gap with no riser between the scene's yard (y 0.01) and the model's earth lot (y 0.15) at x 6.4-8.8, through which the green base ground shows (the model's riser exists only from x 8.9 east). Performance: start (0, 18) N 254.7k-262.5k tris / 91-92 calls; (0, -95) S 277.1k / 94; budget ~300k / ~150. Screenshots `assets/models/previews/joins-integrated-*.jpg` (8). Commit `4f4b35d`, pushed to main. |
+| 2026-12-01 | planner | **Spec: South-west houses (111–123 Main)** under "Background": new `southwest-houses.glb` (≤ 6,000 tris, 7 reused maps, 2K lightmap, entity at 0 0 0) in place of the removed landscape boxes; 111 Hawke House and 119 Reading-Large House PHOTO-BASED, 115 and 121–123 map + NRHP-1980; scene: remove btree-end-20, back fence at x −47.6, hide-beyond. Awaiting owner approval (3 decisions). |
+| 2026-12-01 | blender-builder | **Built: South-west houses** `southwest-houses.glb` (`tools/blender/southwest_houses.py` + `_bake.py` + `_preview.py`, `source/southwest_houses.blend`): 2,581 tris, 1 mesh, 7 reused 1024² maps, 1.06 MB, 2K lightmap `southwest-houses-lightmap.jpg`, LIGHTMAP_SCALE 2.03; SW5 grocery built, 115 Venetian red. Deviations: paths keep their baked shade (K × shade, not flat K); paint Tints kept out of the shade-warming step so 115's red and 111's shingles keep their colour in the shaded fronts; 119's portico beam starts at 7.8 (capital top); SW4's north wall has 1 window on the 2nd floor beside the projection. **Side jobs:** `street-ends.glb` re-baked with southwest-houses.glb among NEIGHBOURS (lawn factor pinned to the pre-shadow value via new `GM_LAWN_FACTOR` in ground_match.py; baked shade put back on road / walk / curb tops south of z 81–87 only; west-lawn shade floor 0.30), LIGHTMAP_SCALE 2.03, geometry identical except the NE-yard riser at z −180 (x 6.36–10.35), which faced north and now faces south; porch skirts / step blocks of 12–16 and 18 Main raised to 0.6 × the scene's light on such a face. Safety copies `source/street-ends-before-southwest.glb` / `street-ends-lightmap-before-southwest.jpg`. Awaiting review; integrator: new entity, remove btree-end-20, fence line, bump street-ends `?v=`. |
+| 2026-12-01 | reviewer | **Review round 1: South-west houses + street-ends re-bake - PASS (both).** Files: southwest-houses.glb 1,063,768 B, 2,581 tris, 1 mesh / 7 primitives, 7 colour maps all 1024², TEXCOORD_0 + _1, bounds x -47.35 .. -7.76 (only paths reach -7.76), walls from y 0, z 71.6 .. 199.2; lightmap 2048². street-ends.glb 5,459 tris (same byte size as before but 56k bytes differ: lightmap UVs re-packed), lightmap 765,910 B 2048². In the scene (local preview, entity + hide-beyond added at run time, btree-end-20 zero-scaled, back-fence line -47.6 69 -47.6 150.2 added, new street-ends files loaded with a fresh query and confirmed by size): console clean; "southwest-houses: merged 7 materials → 1 call", street-ends merged 11 + curb kept separate as before. From (-8.5, 60), (0, 60), (8.5, 60) S and (0, 18) / (0, -40) S the four houses read as real houses (Hawke stone/shingle + gables + porch + chimneys, 115 muted red with cream trim, 119 columns + cresting, 121-123 3-storey + porch, grocery red brick on the street line); flat windows fine at these distances; sit on the lawn, no gaps or flicker; brightness matches 95-97 Main and the east side; no seam at z 80 / 81-87; shadows soft and believable. NE yard: olive line gone (tan step only); porch skirts of 12-16 / 18 warm tan, not black or glowing. Performance (settled): start (0,18) N 254.7k / 91; (0,-95) S 279.7k / 95 (houses drawn, +2.6k / +1); (0,60) S 30.9k / 17; (0,-170) S 234.6k / 100 (houses hidden by hide-beyond). **Integrator: bump ?v= on BOTH street-ends.glb and its lightmap (UV layout changed; a cached old GLB with the new lightmap would look broken).** Screenshots `assets/models/previews/southwest-review-*.jpg` (9). |
+| 2026-12-01 | scene-integrator | **South-west houses placed + street-ends re-bake (index.html only, no js change, script tag stays 20261201a).** New entity `#southwest-houses` after `#street-ends` (0 0 0, lightmap intensity 2.03, hide-beyond x -25 z 130 distance 230); `btree-end-20` removed; back-fence line `-47.6 69 -47.6 150.2` added to `#back-fences`; street-ends GLB + lightmap `?v=5` -> `?v=6` (lightmap UVs re-packed). docs/ACCURACY.md: new "South-west houses" row, 119 now built. Local check: new street-ends files served (lightmap 765,910 B, GLB 1,670,604 B), console clean, "southwest-houses: merged 7 materials → 1 call", loader reaches "Ready."; houses on the lawn, tree gone, fence present, no broken lighting on street-ends at either end. Performance (settled): start (0,18) N 254.7k / 91; (0,-95) S 278.9k / 95 (houses drawn); (0,-170) S 233.8k / 100 (houses hidden); (0,60) S 30.0k / 17 (49k / 23 with traffic in view); (0,-160) N 32-65k / 19-25. Screenshots `assets/models/previews/southwest-integrated-{west-walk-60,road-60,closeup-115,north-end}.jpg`. Commit COMMITHASH. |

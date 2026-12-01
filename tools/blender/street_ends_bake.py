@@ -93,7 +93,9 @@ TREES += [(-11.3, -206.0, 0.95, 0.15, "maple"), (-11.3, -224.0, 1.0, 0.15, "mapl
 # north approach are in scene axes already
 NEIGHBOURS = [("store-27.glb", (-10.30, 0.15, -158.49), 90), ("block-24-30.glb", (7.29, 0.15, -152.365), -90),
               ("store-100-102.glb", (10.30, 0.15, 52.01), -90), ("store-106.glb", (8.06, 0.15, 58.80), -90),
-              ("sidestreet-southeast.glb", (0.0, 0.0, 0.0), 0), ("north-approach.glb", (0.0, 0.0, 0.0), 0)]
+              ("sidestreet-southeast.glb", (0.0, 0.0, 0.0), 0), ("north-approach.glb", (0.0, 0.0, 0.0), 0),
+              # 2026-12-01: the south-west houses (111-123 Main) shade the west lawn, walk and road
+              ("southwest-houses.glb", (0.0, 0.0, 0.0), 0)]
 
 # 1. Geometry -----------------------------------------------------------------
 exec(open(PROJECT + r"\tools\blender\street_ends.py", encoding="utf8").read())
@@ -685,6 +687,10 @@ w = 0.12 + 0.63 * shade
 combined = combined * (1 - w) + lum * np.array([[1.0, 0.94, 0.80]]) * w
 # QA 2026-11-30: road / walk tops / lawns lit like js/ground.js's ground (tools/blender/ground_match.py)
 exec(open(_os.path.join(PROJECT, "tools", "blender", "ground_match.py"), encoding="utf8").read())
+# 2026-12-01: lawn factor pinned to the bake WITHOUT southwest-houses.glb among the NEIGHBOURS (measured
+# that day: 1.519 1.709 1.331). With the houses' shadows on LawnW the measured factor rises to about
+# 1.73 1.98 1.58 and the sunlit lawn would no longer match the scene's lawn at the joins.
+GM_LAWN_FACTOR = (1.519, 1.709, 1.331)
 combined, baked = match_ground(mesh, combined, baked, LIGHTMAP_SIZE, ("en_road",), ("en_concrete",), ("en_grass",),
                                {"en_grass": [0.13036 * 0.80, 0.19306 * 0.74, 0.04233 * 0.80]},
                                flag_mats=("en_flags",), curb_mats=("en_curb",), earth_mats=("en_earth",))
@@ -693,6 +699,66 @@ combined, baked = match_ground(mesh, combined, baked, LIGHTMAP_SIZE, ("en_road",
 combined, baked = match_curbs(mesh, combined, baked, LIGHTMAP_SIZE, ("en_curb",), riser_mats=("en_earth",))
 combined, baked = lift_low(mesh, combined, baked, LIGHTMAP_SIZE,
                            ("en_road", "en_grass", "en_earth", "en_flags", "en_curb", "en_leaves"))
+# 2026-12-01 (south-west houses): their late-afternoon shadows reach across the west walk and the road.
+# match_ground makes road, walk and curb tops flat K (the scene's ground has no cast shadows), so the
+# baked shade is put back SOUTH of the join only: full from z 87, fading to none at z 81 (the scene's
+# own ground ends at z 80 and stays unshaded). shade = raw baked light against the sunlit ground
+# (90th percentile), floor 0.30; southwest-houses' own paths are treated the same way.
+SW_SHADE_Z0, SW_SHADE_Z1, SW_SHADE_FLOOR = 81.0, 87.0, 0.30
+_names = [m.name for m in mesh.materials]
+_pl = mesh.polygons
+_up = lambda i: (_pl[i].normal.z > 0.9 and _pl[i].center.z < 0.3 and -_pl[i].center.y > 60.0
+                 and _names[_pl[i].material_index] in ("en_road", "en_concrete", "en_curb", "en_flags"))
+_pos = np.zeros((len(mesh.loops), 3), dtype=np.float32)
+for _l in mesh.loops:
+    _pos[_l.index, 0] = -mesh.vertices[_l.vertex_index].co.y          # scene z
+_gi, _gv = gm_face_index(mesh, LIGHTMAP_SIZE, want=_up, corner=_pos)
+_g = np.nonzero(_gi >= 0)[0]
+_L = light[_g, :3].mean(axis=1)
+_ref = float(np.percentile(_L, 90))
+_sh = np.clip(_L / _ref, SW_SHADE_FLOOR, 1.0)
+_w = np.clip((_gv[_g, 0] - SW_SHADE_Z0) / (SW_SHADE_Z1 - SW_SHADE_Z0), 0.0, 1.0)
+combined[_g] = combined[_g] * (1.0 - _w * (1.0 - _sh))[:, None]
+print("south-end ground shade: %d px, sunlit ref %.3f, shaded (< 0.6) %.1f%%"
+      % (len(_g), _ref, 100.0 * float(((_sh < 0.6) & (_w > 0.5)).mean())))
+# The west lawn (LawnW, x < -7) keeps its baked shade, but right under the houses' walls the bake
+# falls to near black; the same floor against the sunlit lawn (GM_SCENE_GRASS / the grass map's mean).
+_lw = lambda i: (_pl[i].normal.z > 0.9 and _pl[i].center.z < 0.3 and -_pl[i].center.y > 58.0
+                 and _pl[i].center.x < -7.0 and _names[_pl[i].material_index] == "en_grass")
+_li = gm_face_index(mesh, LIGHTMAP_SIZE, want=_lw)
+_lg = np.nonzero(_li >= 0)[0]
+_lit = GM_SCENE_GRASS / np.array([0.13036 * 0.80, 0.19306 * 0.74, 0.04233 * 0.80])
+_lfl = SW_SHADE_FLOOR * _lit.mean()
+_ll = combined[_lg].mean(axis=1)
+_lgain = np.maximum(1.0, _lfl / np.maximum(_ll, 1e-4))
+combined[_lg] = combined[_lg] * _lgain[:, None]
+print("west lawn: %d px, %d raised to the shade floor" % (len(_lg), int((_lgain > 1.0).sum())))
+# 2026-12-01 (integrator, optional leftover): the porch skirts and step blocks of 12-16 / 18 Main face
+# the sun but lie in the baked shadow of the west side, next to the scene's unshaded walk: they sat at
+# lift_low's floor and looked black. Their upright low faces get at least 0.6 x the scene's light on
+# such a face (K x R(n), as the curb faces), with the baked variation kept within +-15%.
+_tint = gm_corner_tint(mesh, "Tint")
+_sk = {}
+for _p in _pl:
+    _c = _p.center
+    if (abs(_p.normal.z) < 0.3 and 7.5 < _c.x < 10.7 and 164.0 < _c.y < 193.0
+            and max(mesh.vertices[v].co.z for v in _p.vertices) < 1.0
+            and _names[_p.material_index] in ("en_atlas", "en_concrete")):
+        _t = np.array(_tint[_p.loop_start]) if _tint is not None else np.ones(3)
+        _sk[_p.index] = 0.6 * gm_side_light(np.array((_p.normal.x, _p.normal.z, -_p.normal.y))) * _t
+_si = gm_face_index(mesh, LIGHTMAP_SIZE, want=lambda i: i in _sk)
+_n_sk = 0
+for _i, _t in _sk.items():
+    _px = np.nonzero(_si == _i)[0]
+    if not len(_px):
+        continue
+    _lum = combined[_px].mean(axis=1)
+    _var = np.clip(_lum / max(float(np.median(_lum)), 1e-4), 0.85, 1.15)
+    _new = _t[None, :] * _var[:, None]
+    _raise = _new.mean(axis=1) > _lum
+    combined[_px[_raise]] = _new[_raise]
+    _n_sk += int(_raise.sum())
+print("12-16 / 18 Main skirts and steps: %d faces, %d px raised" % (len(_sk), _n_sk))
 scale = float(np.percentile(combined[baked].max(axis=1), 99.5))
 scale = max(scale, float(GM_K.max()))
 img2 = combined.reshape(LIGHTMAP_SIZE, LIGHTMAP_SIZE, 3).copy()

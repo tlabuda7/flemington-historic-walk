@@ -162,6 +162,12 @@ def match_ground(mesh, combined, baked, size, road_mats, conc_mats, grass_mats, 
         cur = combined[grass] * tint[idx[grass]]                       # tint x lightmap
         lit = np.percentile(cur, 55, axis=0)   # many lawns lie in tree shade: 55th, not 75th
         f = GM_SCENE_GRASS / (tm * lit)
+        # 2026-12-01: a bake script may pin the factor (GM_LAWN_FACTOR = (r, g, b) set after this file is
+        # exec'd): new shadows on a lawn (the south-west houses on street-ends' LawnW) lower the 55th
+        # percentile, and the unshaded lawn would come out brighter than the scene's at the joins
+        if globals().get("GM_LAWN_FACTOR") is not None:
+            print("ground_match: lawn factor measured", np.round(f, 3), "-> pinned")
+            f = np.array(GM_LAWN_FACTOR, dtype=float)
         combined[grass] = combined[grass] * f[None, :]
         print("ground_match: lawn factor", np.round(f, 3))
     if earth.any():
