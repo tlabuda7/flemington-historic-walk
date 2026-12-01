@@ -865,9 +865,9 @@ function roundRect(ctx, x, y, w, h, r) {
  */
 const EXTRAS = {
   // Bump a kit's version when its GLB changes; ONE atlas URL for every kit (one GPU texture).
-  kitVersions: { man: 2, woman: 1, boy: 1 },
+  kitVersions: { man: 3, woman: 1, boy: 1 },
   kitUrl: (kit) => 'assets/models/extras-' + kit + '.glb?v=' + (EXTRAS.kitVersions[kit] || 1),
-  atlasUrl: 'assets/textures/extras-atlas.jpg?v=4',
+  atlasUrl: 'assets/textures/extras-atlas.jpg?v=5',
   maxShadows: 32,
   fullRateWithin: 15        // m: mixers every frame inside this, every 2nd frame beyond
 };
@@ -990,7 +990,7 @@ AFRAME.registerComponent('extra', {
     turns:       { default: 6 },          // seconds per turn (clip, alt, clip, ...)
     phase:       { default: 0 },          // 1 = start with alt (the partner of a pair)
     crossFade:   { default: 0.4 },
-    hideBeyond:  { default: 40 },
+    hideBeyond:  { default: 40 },         // m; 0 = riding: shown whenever its parents are drawn
     shadow:      { default: true },
     shadowWidth: { default: 0.9 },
     shadowDepth: { default: 0.6 },
@@ -1085,12 +1085,21 @@ AFRAME.registerComponent('extra', {
     this.el.object3D.getWorldPosition(this.myPos);
     this.dist = Math.hypot(this.headPos.x - this.myPos.x, this.headPos.z - this.myPos.z);
 
-    // Distance hiding, four times a second (hysteresis: back at D, gone past D + 10 %).
-    if (time - this.lastHideCheck > 250) {
-      this.lastHideCheck = time;
-      const far = this.data.hideBeyond;
-      const limit = this.shown ? far + Math.max(3, 0.1 * far) : far;
-      const vis = !(far > 0) || this.dist <= limit;
+    // Riding in something (hideBeyond: 0, e.g. the driver of the passing car): shown exactly
+    // while everything he sits in is drawn, checked every frame; no mixer time otherwise.
+    const riding = !(this.data.hideBeyond > 0);
+    if (riding || time - this.lastHideCheck > 250) {
+      let vis;
+      if (riding) {
+        vis = true;
+        for (let o = this.el.object3D.parent; o; o = o.parent) if (!o.visible) { vis = false; break; }
+      } else {
+        // Distance hiding, four times a second (hysteresis: back at D, gone past D + 10 %).
+        this.lastHideCheck = time;
+        const far = this.data.hideBeyond;
+        const limit = this.shown ? far + Math.max(3, 0.1 * far) : far;
+        vis = this.dist <= limit;
+      }
       if (vis !== this.shown) {
         this.shown = vis;
         this.model.visible = vis;

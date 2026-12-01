@@ -30,7 +30,8 @@ atlas file, so re-running all kit bakes rebuilds the whole atlas.
    ONE material `extras` (metallic 0, roughness 0.8; double-sided because the apron, rolled
    sleeves and trouser hems are open shells seen from inside), UV "UVMap" into the atlas.
    Rig + mesh scaled uniformly to 1.74 m; exports assets/models/extras-man.glb with NO embedded
-   texture and the clips Idle / Sweep / Talk / IdleHandsBack.
+   texture and the clips Idle / Sweep / Talk / IdleHandsBack / Sit / Shift / Drive (batch 5 adds
+   the outfit `delivery`, his crates in his own block, and the bone prop_R).
 """
 import bpy, bmesh, os, math
 import numpy as np
@@ -51,10 +52,10 @@ SIZE = 2048
 BLOCK = 512
 INSET = 10                       # px kept free inside each block edge (bake margin + mip bleed)
 FINAL_H = 1.74
-OUTFITS = ("sweeper", "derby", "cap", "motorist")
-OWN_BLOCKS = ("skin_man", "sweeper", "props", "derby", "cap", "motorist")
-MAIN_PART = {"sweeper": "vest", "derby": "jacket", "cap": "vest", "motorist": "duster"}
-HAND_CUT = {"derby": 0.62, "motorist": 0.62}      # |x| kept of the shared hands copy (inside the sleeve)
+OUTFITS = ("sweeper", "derby", "cap", "motorist", "delivery")
+OWN_BLOCKS = ("skin_man", "sweeper", "props", "derby", "cap", "motorist", "delivery")
+MAIN_PART = {"sweeper": "vest", "derby": "jacket", "cap": "vest", "motorist": "duster", "delivery": "duster"}
+HAND_CUT = {"derby": 0.62, "motorist": 0.62, "delivery": 0.62}      # |x| kept of the shared hands copy (inside the sleeve)
 LAYOUT = {"skin_man": (0, 0), "skin_woman": (1, 0), "skin_boy": (2, 0), "props": (3, 0),
           "sweeper": (0, 1), "derby": (1, 1), "cap": (2, 1), "delivery": (3, 1),
           "knickers": (0, 2), "basket": (1, 2), "shirtwaist": (2, 2), "shoeshine": (3, 2),
@@ -63,13 +64,15 @@ SRC_SLOTS = ("SKIN", "HAIR", "EYE", "VEST", "SHIRT", "TROUSERS", "APRON", "SHOE"
              "STRAW", "HANDLE", "WIRE",
              "SUIT_BROWN", "BOWTIE", "FELT", "HATBAND", "HAIR_GREY", "MOUST", "BUTTON",
              "CHAMBRAY", "WC_DARK", "BRACES", "TWEED", "BOOT_BROWN",
-             "DUSTER", "SUIT_GREY", "TIE", "CHECK", "OXFORD", "GLASS", "BRASS", "LEATHER", "HAIR_DARK")
+             "DUSTER", "SUIT_GREY", "TIE", "CHECK", "OXFORD", "GLASS", "BRASS", "LEATHER", "HAIR_DARK",
+             "WORKCOAT", "MOUST_DARK", "CRATE", "CRATE_END", "PRODUCE")
 PART_WEIGHT = {   # share inside its own block
     "head": 0.70, "hands": 0.30,
     "hair": 0.07, "vest": 0.24, "front": 0.05, "sleeves": 0.15, "trousers": 0.24, "apron": 0.15,
     "shoes": 0.08,
     "broom": 1.0,
     "jacket": 0.30, "duster": 0.34, "collar": 0.03, "cuffs": 0.015, "hat": 0.07, "moust": 0.006,
+    "crate": 0.05, "crates": 0.10, "moustache": 0.025,
 }
 
 
@@ -302,6 +305,63 @@ def build_source_materials_b2():
     flat("SRC_GLASS", "8FA4AE")
     flat("SRC_BRASS", "A8854E")
     cloth("SRC_LEATHER", LEA, 0.20, tint((0.7, 0.7, 0.7)))
+    build_source_materials_b5()
+
+
+def build_source_materials_b5():
+    """Batch 5: X4 delivery man's work coat, dark moustache, the produce crates."""
+    POP = os.path.join(TEX, "shirt_white_poplin.jpg")
+
+    def workcoat(g, c):            # tan cotton drill, handled and dusty, darker toward the hem
+        x, y, z = g.xyz()
+        c = g.mix(1.0, c, (0.50, 0.39, 0.23, 1.0), "MULTIPLY")          # darker than X9's linen duster
+        blot = g.maprange(g.noise((7.0, 7.0, 7.0), detail=4), 0.50, 0.72, 0.0, 0.22)
+        hem = g.maprange(z, 0.78, 0.56, 0.0, 0.25)
+        return g.mix(g.m("MINIMUM", g.m("ADD", blot, hem), 0.45), c, g.rgb(hexlin("6A5A44")))
+    cloth("SRC_WORKCOAT", POP, 0.22, workcoat)
+    flat("SRC_MOUST_DARK", "46342A", 0.30, 400.0)
+    PLANKS = os.path.join(ROOT, "assets", "textures", "street-props", "old_planks_02.jpg")
+
+    def crate_wood(name, ends):
+        """Boards from the crate-local UV 'Local' (u along, v up; lids u along, v across): a
+        different plank strip per board, dark gaps, weathered grey (as the street-props crates)."""
+        mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+        g = G(mat)
+        uvn = g.nt.nodes.new("ShaderNodeUVMap"); uvn.uv_map = "Local"
+        sep = g.nt.nodes.new("ShaderNodeSeparateXYZ"); g.link(uvn.outputs[0], sep.inputs[0])
+        U, V = sep.outputs[0], sep.outputs[1]
+        q = g.m("DIVIDE", V, 0.0933)                  # three boards up a 0.28 m crate
+        fr = g.m("FRACT", q); fl = g.m("FLOOR", q)
+        vx = g.m("ADD", g.m("ADD", 0.315, g.m("MULTIPLY", fr, 0.09)), g.m("MULTIPLY", fl, 0.1426))
+        cv = g.nt.nodes.new("ShaderNodeCombineXYZ"); g.link(vx, cv.inputs[0]); g.link(g.m("DIVIDE", U, 1.5), cv.inputs[1])
+        c, _ = g.img(PLANKS, vec=cv.outputs[0])
+        c = g.mix(0.30, c, g.rgb(hexlin("A09480")))
+        c = g.mix(1.0, c, (1.15, 1.10, 1.02, 1.0), "MULTIPLY")
+        gap = g.m("MAXIMUM", g.maprange(fr, 0.11, 0.06, 0, 1), g.maprange(fr, 0.94, 0.985, 0, 1))
+        c = g.mix(g.m("MULTIPLY", gap, 0.85), c, g.rgb(hexlin("17120D")))
+        if ends:                                    # hand hole in the end cleat, near the top
+            hu = g.band(U, 3.945, 3.955, 4.045, 4.055)
+            hv = g.band(V, 0.192, 0.198, 0.218, 0.224)
+            c = g.mix(g.m("MULTIPLY", g.m("MULTIPLY", hu, hv), 0.92), c, g.rgb(hexlin("120E0A")))
+        g.base(c)
+    crate_wood("SRC_CRATE", False)
+    crate_wood("SRC_CRATE_END", True)
+
+    # produce: apples, red and russet-green, dark gaps between them
+    mat = bpy.data.materials.get("SRC_PRODUCE") or bpy.data.materials.new("SRC_PRODUCE")
+    g = G(mat)
+    vo = g.nt.nodes.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value = 16.0
+    g.link(g.tc().outputs["Object"], vo.inputs["Vector"])
+    vd = g.nt.nodes.new("ShaderNodeTexVoronoi"); vd.feature = "DISTANCE_TO_EDGE"; vd.inputs["Scale"].default_value = 16.0
+    g.link(g.tc().outputs["Object"], vd.inputs["Vector"])
+    sepc = g.nt.nodes.new("ShaderNodeSeparateColor"); g.link(vo.outputs["Color"], sepc.inputs[0])
+    kind = g.maprange(sepc.outputs[0], 0.55, 0.62, 0, 1)
+    apple = g.mix(kind, g.rgb(hexlin("A8200F")), g.rgb(hexlin("8C9A2C")))
+    spot = g.maprange(g.noise((90.0, 90.0, 90.0)), 0.4, 0.7, 0.0, 0.35)
+    apple = g.mix(spot, apple, g.rgb(hexlin("C8A040")))           # russet / yellow flecks
+    shade = g.maprange(vd.outputs["Distance"], 0.02, 0.22, 0.0, 1.0)
+    apple = g.mix(shade, g.rgb(hexlin("1C120C")), apple)
+    g.base(apple)
 
 
 # ----------------------------------------------------------------------------------------------
@@ -497,6 +557,8 @@ REBAKE = {
     "derby": (("trousers", ("jacket",)), ("front", ("jacket", "collar")), ("sleeves", ("jacket", "cuffs"))),
     "cap": (("trousers", ("vest",)), ("front", ("vest",)), ("sleeves", ("vest",))),
     "motorist": (("trousers", ("duster",)), ("front", ("duster", "collar")), ("sleeves", ("duster", "cuffs"))),
+    "delivery": (("trousers", ("duster",)), ("front", ("duster", "collar")), ("sleeves", ("duster", "cuffs")),
+                 ("crates", ("crate",))),
 }
 
 

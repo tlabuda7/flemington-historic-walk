@@ -22,9 +22,11 @@
  * - A tiny body bounce and sway; a soft blob shadow under it (1 draw call).
  * - The wheels are not separate parts in vehicles.glb, so they do not turn.
  * - Driver: put a child entity inside, e.g.
- *     <a-entity id="passing-car" passing-car="..."><a-entity gltf-model="..." position="..."></a-entity></a-entity>
- *   Child positions are relative to the car: centre of the car at road level, front = +z.
- *   Children ride along (and are hidden between passes with the car).
+ *     <a-entity id="passing-car" passing-car="..."><a-entity extra="...; hideBeyond: 0" position="..."></a-entity></a-entity>
+ *   Child positions are in the `model-t` node's own frame (front = +z), the frame the
+ *   builder measures in: children are moved into the car's bounce/lean group, so they
+ *   bounce and lean with the body, and they are hidden whenever the car is (between passes,
+ *   beyond drawDistance). An `extra` with hideBeyond 0 follows that exactly.
  */
 (function () {
   const HALF_W = 0.85;       // half the Model T's width (m)
@@ -140,9 +142,17 @@
         this.shadow = shadow;
       }
       this.el.setObject3D('car', this.tilt);
+      this.adoptRiders();
       this.ready = true;
       console.info(`passing-car: ready (${shared.parts.length} part(s) shared with ${src.id})`);
       return true;
+    },
+
+    /* Child entities (a driver) ride inside the body group: same frame as the car's parts. */
+    adoptRiders() {
+      for (const c of this.el.children) {
+        if (c.object3D && c.object3D.parent !== this.body) this.body.add(c.object3D);
+      }
     },
 
     startPass() {
@@ -154,6 +164,7 @@
       this.pass = { pts, cum, len: cum[cum.length - 1], s: 0, v: this.data.speed, t: 0 };
       this.honked = false;
       this.waitTime = 0;
+      this.adoptRiders();
       this.place();
       this.startSound();
     },

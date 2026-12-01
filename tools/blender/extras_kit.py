@@ -21,6 +21,11 @@ Same pipeline as the talking townsfolk: tools/blender/npc_pickell.py is loaded a
     hips turned 20 deg to his left, two strokes from his right to his left with the bristles on the
     walk and a 3 cm lifted return; arms by analytic two-bone IK onto the broom handle, fingers
     curled round it. Talk / Walk stay in the .blend (fake user) for later batches.
+  * Sit (added in batch 4, exported from batch 5): UAL Sitting_Idle_Loop x2 slowed 1.2 = 4.0 s
+    (build_sit).
+  * Batch 5 (see the BATCH 5 section): outfit `delivery` (X4) with four crates, the bone prop_R
+    (child of root) carrying the moving crate, the clips Shift (8.0 s, crate moved between two
+    piles, feet planted) and Drive (UAL Driving_Loop re-posed into the Model T's left seat).
   Every part carries ob["block"] = the 512 px atlas block it is unwrapped into
   (skin_man | sweeper | props), see extras_kit_bake.py.
 
@@ -34,6 +39,8 @@ _ROOT = r"C:\Users\Tarik\AppFactory\Flemington Historic Walk"
 PICKELL_LIB_ONLY = True
 exec(open(os.path.join(_ROOT, r"tools\blender\npc_pickell.py"), encoding="utf-8").read())
 PICKELL_LIB_ONLY = False
+# the UAL Sitting_Idle_Loop is kept too: it becomes the clip `Sit` (build_sit; seated Model T driver)
+KEEP_CLIPS = dict(KEEP_CLIPS, Sitting_Idle_Loop="Sit", Driving_Loop="Drive")   # Drive: build_drive (batch 5)
 
 # ---------------------------------------------------------------------------------------------
 # overrides
@@ -1061,7 +1068,40 @@ def build_broom(G_hand_r, mb_local, arm, c):
     return ob
 
 
-def setup_tracks(arm, names=("Idle", "Sweep", "Talk", "IdleHandsBack")):
+def build_sit(arm, slow=1.2, cycles=2, reset=False):
+    """Sit: UAL Sitting_Idle_Loop (40 frames) played twice, slowed x1.2 -> 96 frames = 4.0 s at
+    24 fps; the last frame is frame 0 again (exact seam). The UAL keeps the feet still in this clip;
+    the seat (pelvis) sits behind the origin. Also used by the boy kit (extras_kit_boy.py)."""
+    a = bpy.data.actions.get("Sitting_Idle_Loop")
+    if a is None:
+        print("SIT: no Sitting_Idle_Loop (KEEP_CLIPS?)")
+        return None
+    for pb in arm.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+    L = a.frame_range[1] - a.frame_range[0]
+    total = int(round(cycles * L * slow))
+    sit = new_action_like("Sit", arm)
+    frames = []
+    for f in range(0, total + 1):
+        t = a.frame_range[0] + ((f / slow) % L if f < total else 0.0)
+        frames.append((f, sample_action(a, arm, t)))
+    write_pose_keys(arm, sit, frames)
+    sit.use_frame_range = True
+    sit.frame_start, sit.frame_end = 0, total
+    sit.use_fake_user = True
+    bpy.data.actions.remove(a)
+    # write_pose_keys leaves the last Sit pose on the pose bones: reset=True puts them back to rest,
+    # else every later step that evaluates the posed donor body (the sweeper's weight transfer) sees
+    # him sitting (the man kit; the boy kit keeps the default, so its built GLB stays reproducible)
+    if reset:
+        for pb in arm.pose.bones:
+            pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
+        bpy.context.view_layer.update()
+    print("SIT clip", total, "frames")
+    return sit
+
+
+def setup_tracks(arm, names=("Idle", "Sweep", "Talk", "IdleHandsBack", "Sit", "Shift", "Drive")):
     arm.animation_data_create()
     for tr in list(arm.animation_data.nla_tracks):
         arm.animation_data.nla_tracks.remove(tr)
@@ -2034,6 +2074,529 @@ def build_batch2(G, sweeper_parts, arm):
     return outfits
 
 
+# =============================================================================================
+# BATCH 5: outfit `delivery` (X4, grocery delivery man) with his crates, the clip `Shift`
+# (feet planted: lift a crate off the low pile on his right, turn, set it on the stack on his
+# left, straighten, pause, then carry it back), the bone `prop_R` (child of root) that carries
+# the moving crate, and the clip `Drive` (UAL Driving_Loop torso, re-posed onto the Model T's
+# left seat, steering wheel and floor: tools/blender/vehicles.py t_body / t_steering).
+# =============================================================================================
+MATS += ["WORKCOAT", "MOUST_DARK", "CRATE", "CRATE_END", "PRODUCE"]
+KIT_K = 1.006                       # the bake scales the kit ~0.6 % up to 1.74 m (see BROOM_L)
+
+# crates (grocer's produce crate: slatted sides, cleated end boards with hand holes)
+CR = dict(L=0.46, W=0.31, H=0.28, cleat=0.016)
+SHIFT_FRAMES = 192                  # 8.0 s at 24 fps
+SH = dict(phi1=math.radians(-58), phi2=math.radians(58), r1=0.54, r2=0.54, r_carry=0.36,
+          lift=0.12, n1=2, n2=3)    # piles of lidded crates: right n1 high, left n2 high
+SH_FEET = {"l": (Vector((0.125, -0.005, 0.0)), math.radians(9)),
+           "r": (Vector((-0.125, -0.005, 0.0)), math.radians(-9))}
+SH_POLE = {"l": Vector((1.0, 0.3, -0.4)), "r": Vector((-1.0, 0.3, -0.4))}
+SH_REACH = 0.95                     # bend just enough that neither arm is straighter than this
+
+
+def _crate_frame(phi, r, zb):
+    """Crate-local -> rig: origin at the bottom centre, +X along the crate (his left when he faces
+    it), +Y toward him, the crate standing on z = zb at distance r in direction phi (0 = ahead,
+    + = to his left)."""
+    d = Vector((math.sin(phi), -math.cos(phi), 0.0))
+    return Matrix.Translation(d * r + Vector((0, 0, zb))) @ Matrix.Rotation(phi, 4, "Z")
+
+
+def _quad(mb, loc, pts, nrm, mat):
+    a, b, c = Vector(pts[0]), Vector(pts[1]), Vector(pts[2])
+    if (b - a).cross(c - a).dot(Vector(nrm)) < 0:
+        pts = pts[::-1]
+    mb.poly([Vector(p) for p in pts], mat)
+    loc.extend([Vector(p) for p in pts])
+
+
+def _box(mb, loc, c, s, mat, skip=(), mats=None):
+    cx, cy, cz = c
+    sx, sy, sz = (v / 2 for v in s)
+    F = {"+X": ([(cx + sx, cy - sy, cz - sz), (cx + sx, cy + sy, cz - sz), (cx + sx, cy + sy, cz + sz), (cx + sx, cy - sy, cz + sz)], (1, 0, 0)),
+         "-X": ([(cx - sx, cy - sy, cz - sz), (cx - sx, cy + sy, cz - sz), (cx - sx, cy + sy, cz + sz), (cx - sx, cy - sy, cz + sz)], (-1, 0, 0)),
+         "+Y": ([(cx - sx, cy + sy, cz - sz), (cx + sx, cy + sy, cz - sz), (cx + sx, cy + sy, cz + sz), (cx - sx, cy + sy, cz + sz)], (0, 1, 0)),
+         "-Y": ([(cx - sx, cy - sy, cz - sz), (cx + sx, cy - sy, cz - sz), (cx + sx, cy - sy, cz + sz), (cx - sx, cy - sy, cz + sz)], (0, -1, 0)),
+         "+Z": ([(cx - sx, cy - sy, cz + sz), (cx + sx, cy - sy, cz + sz), (cx + sx, cy + sy, cz + sz), (cx - sx, cy + sy, cz + sz)], (0, 0, 1)),
+         "-Z": ([(cx - sx, cy - sy, cz - sz), (cx + sx, cy - sy, cz - sz), (cx + sx, cy + sy, cz - sz), (cx - sx, cy + sy, cz - sz)], (0, 0, -1))}
+    for k, (pts, n) in F.items():
+        if k in skip:
+            continue
+        _quad(mb, loc, pts, n, (mats or {}).get(k, mat))
+
+
+def crate_local(mb, loc, open_top):
+    """One crate in crate-local coords (bottom centre origin): body box, an inset produce top
+    (open) or a flush lid (closed), a cleat board on each end (hand hole painted)."""
+    L, W, H, t = CR["L"], CR["W"], CR["H"], CR["cleat"]
+    if open_top:
+        _box(mb, loc, (0, 0, H / 2), (L, W, H), "CRATE", skip=("+Z",))
+        rim = 0.016
+        dz = 0.022                  # apples heaped nearly to the rim
+        o = [(-L / 2, -W / 2), (L / 2, -W / 2), (L / 2, W / 2), (-L / 2, W / 2)]
+        i_ = [(-L / 2 + rim, -W / 2 + rim), (L / 2 - rim, -W / 2 + rim), (L / 2 - rim, W / 2 - rim), (-L / 2 + rim, W / 2 - rim)]
+        for k in range(4):
+            j = (k + 1) % 4
+            _quad(mb, loc, [(o[k][0], o[k][1], H), (o[j][0], o[j][1], H), (i_[j][0], i_[j][1], H), (i_[k][0], i_[k][1], H)],
+                  (0, 0, 1), "CRATE")
+            mid = Vector(((i_[k][0] + i_[j][0]) / 2, (i_[k][1] + i_[j][1]) / 2, 0))
+            _quad(mb, loc, [(i_[k][0], i_[k][1], H), (i_[j][0], i_[j][1], H), (i_[j][0], i_[j][1], H - dz),
+                            (i_[k][0], i_[k][1], H - dz)], tuple(-mid.normalized()), "CRATE")
+        _quad(mb, loc, [(p[0], p[1], H - dz) for p in i_], (0, 0, 1), "PRODUCE")
+    else:
+        _box(mb, loc, (0, 0, H / 2), (L, W, H), "CRATE")
+    for ex in (-1, 1):
+        _box(mb, loc, (ex * (L / 2 + t / 2), 0, H / 2 - 0.004), (t, W - 0.02, H - 0.012), "CRATE",
+             skip=("-X",) if ex > 0 else ("+X",), mats={"+X" if ex > 0 else "-X": "CRATE_END"})
+
+
+def build_crates(c):
+    """PART_delivery_crate (the moving one, on prop_R; rest = on the right pile) and
+    PART_delivery_crates (the two piles, on root)."""
+    out = {}
+    H = CR["H"]
+    piles = [(SH["phi1"], SH["r1"], k * H, False) for k in range(SH["n1"])] +             [(SH["phi2"], SH["r2"], k * H, False) for k in range(SH["n2"])]
+    for name, items in (("crate", [(SH["phi1"], SH["r1"], SH["n1"] * H, True)]), ("crates", piles)):
+        mb = MBX(name)
+        loc = []
+        for k, (phi, r, zb, open_top) in enumerate(items):
+            n0 = len(mb.v)
+            crate_local(mb, loc, open_top)
+            M = _crate_frame(phi, r, zb)
+            mb.v[n0:] = [M @ v for v in mb.v[n0:]]
+        ob = mb.build(c)
+        for p in ob.data.polygons:
+            p.use_smooth = False
+        lay = ob.data.uv_layers.new(name="Local")           # crate-local: u along the boards, v up
+        for poly in ob.data.polygons:
+            pts = [loc[vi] for vi in poly.vertices]
+            n = (pts[1] - pts[0]).cross(pts[2] - pts[0])
+            for li, vi in zip(poly.loop_indices, poly.vertices):
+                q = loc[vi]
+                if abs(n.z) > 0.7 * n.length:
+                    uv = (q.x, q.y + 2.0)
+                elif abs(n.y) > 0.7 * n.length:
+                    uv = (q.x, q.z)
+                else:
+                    uv = (q.y + 4.0, q.z)
+                lay.data[li].uv = uv
+        out[name] = named(ob, "delivery", name)
+    print("CRATES", {k: tri_count(v) for k, v in out.items()})
+    return out
+
+
+def add_prop_bone(arm):
+    """prop_R: child of root, rest = the moving crate's rest frame (bottom centre, on the right pile)."""
+    if "prop_R" in arm.data.bones:
+        return
+    M = _crate_frame(SH["phi1"], SH["r1"], SH["n1"] * CR["H"])
+    activate(arm)
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = arm.data.edit_bones.new("prop_R")
+    eb.head = M.translation
+    eb.tail = M.translation + Vector((0, 0, 0.15))
+    eb.roll = 0.0
+    eb.parent = arm.data.edit_bones["root"]
+    eb.use_deform = True
+    bpy.ops.object.mode_set(mode="OBJECT")
+    print("BONES", len(arm.data.bones))
+
+
+def build_delivery(G, src_hair, head):
+    """X4: knee-length tan cotton work coat buttoned at the waist over a white shirt and dark tie,
+    dark trousers, black derby, black boots, clipped dark moustache (decal)."""
+    o = "delivery"
+    parts = {}
+    cr = G.crotch
+    back = lambda phis: 0.5 - 0.5 * np.cos(phis)
+    D = offset_field(G.T, lambda s, ph: 0.024 + 0.008 * back(ph)
+                     + 0.020 * min(1.0, max(0.0, (cr + 0.11 - s) / 0.12))
+                     + 0.020 * np.maximum(np.cos(ph), 0.0) * min(1.0, max(0.0, (cr + 0.16 - s) / 0.12)),
+                     hang_from=1.22, hang_rate=0.0020, smooth=10, floor=0.022)
+    G.D5 = D
+    xo = lambda z: lin([(0.56, 0.070), (0.70, 0.040), (0.83, 0.010), (1.11, 0.010), (1.20, 0.040),
+                        (Z["gorge"], 0.075), (1.44, 0.090), (1.6, 0.1)], z)
+    btn = (0.875, 0.99, 1.10)
+    parts["duster"] = named(build_coat(G, "duster", D, 0.56, xo, "WORKCOAT", 1.12, z_mid=10, pockets=False,
+                                       buttons=btn,
+                                       off_fn=lambda z, p: 0.016 * smooth01((0.80 - z) / 0.24)), o, "duster")
+    parts["collar"] = named(build_coat_collar(G, D, "WORKCOAT", coat=parts["duster"]), o, "collar")
+    sl, cf = build_full_sleeves(G, "WORKCOAT", ease_add=0.004)
+    parts["sleeves"] = named(sl, o, "sleeves")
+    parts["cuffs"] = named(cf, o, "cuffs")
+    mb = MBX("front")
+    shirt_panel(mb, G, "SHIRT", 1.06)
+    soft_collar(mb, G, "SHIRT")
+    four_in_hand(mb, G, "TIE", 1.09)
+    parts["front"] = named(mb.build(bpy.data.collections[COLL], orient=G.ref_torso(0.02)), o, "front")
+    tro, sho = G.build_legs(bpy.data.collections[COLL])
+    close_crotch(tro, G.crotch)
+    parts["trousers"] = named(tro, o, "trousers")
+    parts["shoes"] = named(sho, o, "shoes")
+    parts["hat"] = named(build_derby_hat([src_hair, head]), o, "hat")
+    parts["hair"] = trimmed_hair(src_hair, o, derby_band, "HAIR_DARK")
+    m = build_moustache_decal(head)
+    remap(m, {"MOUST": "MOUST_DARK"})
+    m.data.update()
+    for v in m.data.vertices:            # 1.2 mm further off the lip: the dark decal must not z-fight
+        v.co += v.normal * 0.0012
+    parts["moust"] = named(m, o, "moust")
+    return parts
+
+
+def rig_props(crates, arm):
+    for name, bone in (("crate", "prop_R"), ("crates", "root")):
+        ob = crates[name]
+        for vg in list(ob.vertex_groups):
+            ob.vertex_groups.remove(vg)
+        g = ob.vertex_groups.new(name=bone)
+        g.add(list(range(len(ob.data.vertices))), 1.0, "REPLACE")
+        m = ob.modifiers.new("Armature", "ARMATURE")
+        m.object = arm
+        ob.parent = arm
+        ob.matrix_parent_inverse = arm.matrix_world.inverted()
+
+
+# ------------------------------------------------------------------ pose keying helper
+def key_pose(SP, P, f, pose, prev_q, curl=None, thumb=None, curl_k=None):
+    """Fill every bone not in `pose` from its parent (+ finger curls), then key all basis
+    transforms at frame f. curl_k: {"l": k, "r": k} finger-curl factors per hand."""
+    for n in SP.order:
+        if n in pose:
+            continue
+        p = SP.par[n]
+        base = pose[p] @ SP.R[p].inverted() @ SP.R[n]
+        parts_ = n.split("_")
+        ang = 0.0
+        side = parts_[-1]
+        if curl is not None and side in ("l", "r") and len(parts_) == 3:
+            k = (curl_k or {}).get(side, 1.0)
+            if parts_[0] in ("index", "middle", "ring", "pinky") and parts_[1] in curl:
+                ang = k * curl[parts_[1]] * (1.0 if parts_[0] != "pinky" else 1.08)
+            elif parts_[0] == "thumb" and parts_[1] in thumb:
+                ang = k * thumb[parts_[1]]
+            if ang:
+                ang *= CURL_SIGNS.get(parts_[0] + "_" + side, 1.0)
+                base = base @ Matrix.Rotation(ang, 4, "X")
+        pose[n] = base
+    for n in SP.order:
+        p = SP.par[n]
+        ref = (pose[p] @ SP.R[p].inverted() @ SP.R[n]) if p else SP.R[n]
+        loc, qn, _s = (ref.inverted() @ pose[n]).decompose()
+        if n in prev_q and prev_q[n].dot(qn) < 0:
+            qn = -qn
+        prev_q[n] = qn
+        pb = P[n]
+        pb.location = loc
+        pb.rotation_quaternion = qn
+        pb.scale = (1, 1, 1)
+        pb.keyframe_insert("location", frame=f, group=n)
+        pb.keyframe_insert("rotation_quaternion", frame=f, group=n)
+
+
+def _record(arm, act, frames, names):
+    sc = bpy.context.scene
+    arm.animation_data_create()
+    arm.animation_data.action = act
+    if hasattr(arm.animation_data, "action_slot") and len(getattr(act, "slots", [])):
+        arm.animation_data.action_slot = act.slots[0]
+    out = []
+    for f in frames:
+        sc.frame_set(f)
+        out.append({n: arm.pose.bones[n].matrix.copy() for n in names})
+    return out
+
+
+def _seg(f, keys):
+    """Piecewise smoothstep through (frame, value) keys (zero speed at every key)."""
+    if f <= keys[0][0]:
+        return keys[0][1]
+    for (f0, v0), (f1, v1) in zip(keys, keys[1:]):
+        if f <= f1:
+            return v0 + (v1 - v0) * smooth01((f - f0) / max(f1 - f0, 1e-6))
+    return keys[-1][1]
+
+
+# ------------------------------------------------------------------ clip Shift
+# timeline (frames): pause 0-10, reach the crate on the right pile 10-30, grip 30-34, carry to
+# the left stack 34-70, settle 70-76, let go + straighten 76-92, pause 92-106, reach 106-124,
+# grip 124-128, carry back 128-164, settle 164-170, let go + straighten 170-186, pause 186-192
+SH_W = [(0, 0.0), (10, 0.0), (30, 1.0), (76, 1.0), (92, 0.0), (106, 0.0), (124, 1.0), (170, 1.0),
+        (186, 0.0), (192, 0.0)]
+SH_CARRY = ((34, 70, +1), (128, 164, -1))
+
+
+def crate_state(f):
+    """Moving crate frame at frame f (rig space, crate-local origin = bottom centre)."""
+    H = CR["H"]
+    p1 = (SH["phi1"], SH["r1"], SH["n1"] * H)
+    p2 = (SH["phi2"], SH["r2"], SH["n2"] * H)
+    s = None
+    for a, b, dirn in SH_CARRY:
+        if a <= f <= b:
+            u = smooth01((f - a) / (b - a))
+            s = u if dirn > 0 else 1.0 - u
+            break
+    if s is None:
+        at2 = SH_CARRY[0][1] < f < SH_CARRY[1][0]
+        p = p2 if at2 else p1
+        return _crate_frame(*p), p
+    phi = p1[0] + (p2[0] - p1[0]) * smooth01((s - 0.14) / 0.72)
+    r = p1[1] + (p2[1] - p1[1]) * s - (p1[1] - SH["r_carry"]) * math.sin(math.pi * s) ** 0.8
+    zb = p1[2] + (p2[2] - p1[2]) * smooth01((s - 0.2) / 0.6) + SH["lift"] * math.sin(math.pi * s) ** 0.55
+    return _crate_frame(phi, r, zb), (phi, r, zb)
+
+
+def crate_grips(Mc):
+    """Hand contacts on the two end cleats: contact point, palm normal, thumb direction (rig)."""
+    L, W, H, t = CR["L"], CR["W"], CR["H"], CR["cleat"]
+    out = {}
+    for side, sg in (("l", 1.0), ("r", -1.0)):
+        cp = Mc @ Vector((sg * (L / 2 + t + 0.004), 0.06, H - 0.085))
+        palm = Mc.to_3x3() @ Vector((-sg, 0.0, 0.0))
+        thumb = Mc.to_3x3() @ Vector((0.0, 0.25, 1.0)).normalized()
+        out[side] = (cp, palm.normalized(), thumb)
+    return out
+
+
+def build_shift(arm):
+    SP = SweepPose(arm)
+    R = SP.R
+    P = arm.pose.bones
+    # hanging hands: Idle frame 0, relative to spine_03
+    rec = _record(arm, bpy.data.actions["Idle"], [0], ["spine_03", "hand_l", "hand_r"])[0]
+    hang = {s: rec["spine_03"].inverted() @ rec[f"hand_{s}"] for s in ("l", "r")}
+    act = bpy.data.actions.get("Shift")
+    if act:
+        bpy.data.actions.remove(act)
+    act = bpy.data.actions.new("Shift")
+    act.use_fake_user = True
+    arm.animation_data.action = act
+    for pb in P:
+        pb.rotation_mode = "QUATERNION"
+    Mc0 = _crate_frame(SH["phi1"], SH["r1"], SH["n1"] * CR["H"])
+    prev_q = {}
+    rep = dict(reach=[], hinge=[], grip=[], handz=[])
+    PRE = {"01": 0.75, "02": 0.85, "03": 0.6}
+    PTH = {"01": 0.15, "02": 0.35, "03": 0.3}
+
+    def torso(pose, yaw, H, look):
+        h = math.radians(H)
+        drop = 0.012 + 0.09 * (H / 60.0) ** 1.3
+        backs = 0.13 * math.sin(min(h, 1.2) * 0.8)
+        Rz = Matrix.Rotation(0.42 * yaw, 3, "Z")
+        ppos = R["pelvis"].translation + Rz @ Vector((0.0, backs, 0.0)) + Vector((0, 0, -drop))
+        Rp = Rz @ Matrix.Rotation(0.50 * h, 3, "X")
+        pose["root"] = R["root"].copy()
+        pose["pelvis"] = SP.fk(pose, "pelvis", Rp, ppos)
+        cum = Rp.copy()
+        for bn, ys, hs in (("spine_01", 0.20, 0.20), ("spine_02", 0.20, 0.17), ("spine_03", 0.18, 0.13)):
+            cum = Matrix.Rotation(ys * yaw, 3, "Z") @ cum @ Matrix.Rotation(hs * h, 3, "X")
+            pose[bn] = SP.fk(pose, bn, cum)
+        for side in ("l", "r"):
+            pose[f"clavicle_{side}"] = SP.fk(pose, f"clavicle_{side}", cum)
+        pose["neck_01"] = SP.fk(pose, "neck_01", cum)
+        hp = SP.fk(pose, "Head", cum).translation
+        fwd = (cum @ Vector((0, -1, 0))).normalized()
+        lk = (look - hp).normalized()
+        lk = fwd.lerp(lk, 0.6).normalized()
+        q = fwd.rotation_difference(lk)
+        pose["neck_01"] = SP.fk(pose, "neck_01", Quaternion().slerp(q, 0.4).to_matrix() @ cum)
+        pose["Head"] = SP.fk(pose, "Head", q.to_matrix() @ cum)
+        return cum
+
+    for f in range(SHIFT_FRAMES + 1):
+        ff = f % SHIFT_FRAMES
+        w = _seg(ff, SH_W)
+        Mc, (phi_c, r_c, zb_c) = crate_state(ff)
+        G4 = crate_grips(Mc)
+        yaw = phi_c * (0.30 + 0.65 * w)
+        look = Mc @ Vector((0, 0, CR["H"] * 0.6))
+
+        def targets(pose):
+            T = {}
+            for side in ("l", "r"):
+                palm_l, thumb_l, _g = SP.hand_loc[side]
+                cp, pn, th = G4[side]
+                H3g = _map(palm_l, thumb_l, pn, th)
+                Wg = cp - H3g @ (0.078 * Vector((0, 1, 0)) + 0.038 * palm_l.normalized())
+                Mh = pose["spine_03"] @ hang[side]
+                H3h = Mh.to_3x3().normalized()
+                Wh = Mh.translation
+                H3 = H3h.to_quaternion().slerp(H3g.to_quaternion(), w).to_matrix()
+                away = -pn * 0.10 + Mc.to_3x3().col[1].normalized() * 0.07 + Vector((0, 0, 0.05))
+                Wt = Wh.lerp(Wg, w) + away * math.sin(math.pi * w) ** 0.7
+                T[side] = (Wt, H3)
+            return T
+        best = None
+        for H in [0.0] + list(np.arange(2.0, 86.0, 2.0)):
+            pose = {}
+            torso(pose, yaw, H, look)
+            T = targets(pose)
+            worst = 0.0
+            for side in ("l", "r"):
+                S = SP.fk(pose, f"upperarm_{side}").translation
+                a, b = SP.len[f"arm_{side}"]
+                worst = max(worst, (T[side][0] - S).length / (a + b))
+            best = (H, pose, T, worst)
+            if worst <= SH_REACH * w + 1.0 * (1.0 - w):      # hanging arms are nearly straight
+                break
+        H, pose, T, worst = best
+        rep["hinge"].append(H)
+        rep["reach"].append(round(worst, 3))
+        for side in ("l", "r"):
+            S = SP.fk(pose, f"upperarm_{side}").translation
+            a, b = SP.len[f"arm_{side}"]
+            Wt, H3 = T[side]
+            pole = (pose["spine_03"].to_3x3() @ R["spine_03"].to_3x3().inverted() @ SH_POLE[side]).normalized()
+            Wr = SP.chain(pose, f"upperarm_{side}", f"lowerarm_{side}", f"hand_{side}", S, Wt, pole, (a, b))
+            SP.twist_split(pose, f"lowerarm_{side}", H3, 0.5)
+            pose[f"hand_{side}"] = Matrix.Translation(Wr) @ H3.to_4x4()
+            if w > 0.999:
+                rep["grip"].append(round((Wr - Wt).length, 4))
+            rep["handz"].append(round(Wr.z, 3))
+        for side in ("l", "r"):
+            A, fy = SH_FEET[side]
+            A = Vector((A.x, A.y, R[f"foot_{side}"].translation.z))
+            S = SP.fk(pose, f"thigh_{side}").translation
+            pole = Vector((math.sin(fy), -math.cos(fy), 0.0))
+            SP.chain(pose, f"thigh_{side}", f"calf_{side}", f"foot_{side}", S, A, pole, SP.len[f"leg_{side}"])
+            pose[f"foot_{side}"] = Matrix.Translation(A) @ (Matrix.Rotation(fy, 3, "Z") @ R[f"foot_{side}"].to_3x3()).to_4x4()
+        pose["prop_R"] = Mc @ Mc0.inverted() @ R["prop_R"]
+        key_pose(SP, P, f, pose, prev_q, PRE, PTH, {"l": 0.35, "r": 0.35})
+    for fc in iter_fcurves(act):
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
+    act.use_frame_range = True
+    act.frame_start, act.frame_end = 0, SHIFT_FRAMES
+    arm.animation_data.action = None
+    print("SHIFT hinge max", max(rep["hinge"]), "reach max", max(rep["reach"]),
+          "grip error max", max(rep["grip"]) if rep["grip"] else None,
+          "wrist z", min(rep["handz"]), max(rep["handz"]))
+    return rep
+
+
+# ------------------------------------------------------------------ clip Drive (Model T)
+# Model T (vehicles.py, Blender car coords, front -Y, ground z 0, driver on the LEFT = +X):
+# seat cushion top z 0.895 (y -0.15..0.35), seat back from y 0.38 leaning 12 deg, floor z 0.64,
+# steering rim centre (0.27, -0.126, 1.269), radius 0.19, column axis (0, 0.762, 0.648).
+CAR = dict(origin=Vector((0.27, 0.10, 0.64)),           # the driver's origin: on the car floor under him
+           rim_c=Vector((0.27, -0.126, 1.269)), rim_r=0.19,
+           rim_ax=Vector((0.0, 0.40, 0.34)).normalized(),
+           pelvis=Vector((0.27, 0.205, 0.955)), ankle_y=-0.37, ankle_x=0.105,
+           grip_deg=62.0, wobble_deg=3.0)
+DRIVE_FRAMES = 80                                       # Driving_Loop (40 f) twice = 3.33 s
+
+
+def car_to_kit(p):
+    return (Vector(p) - CAR["origin"]) / KIT_K
+
+
+def build_drive(arm):
+    src = bpy.data.actions.get("Driving_Loop")
+    if src is None:
+        print("DRIVE: no Driving_Loop (KEEP_CLIPS?)")
+        return None
+    SP = SweepPose(arm)
+    R = SP.R
+    P = arm.pose.bones
+    for pb in P:
+        pb.rotation_mode = "QUATERNION"
+    L = int(round(src.frame_range[1] - src.frame_range[0]))
+    f0 = int(round(src.frame_range[0]))
+    rec = _record(arm, src, [f0 + (f % L) for f in range(DRIVE_FRAMES + 1)], SP.order)
+    mean_p = Vector(np.mean([r["pelvis"].translation[:] for r in rec], 0))
+    shift = car_to_kit(CAR["pelvis"]) - mean_p
+    act = bpy.data.actions.get("Drive")
+    if act:
+        bpy.data.actions.remove(act)
+    act = bpy.data.actions.new("Drive")
+    act.use_fake_user = True
+    arm.animation_data.action = act
+    c = car_to_kit(CAR["rim_c"])
+    ax = CAR["rim_ax"]
+    rr = CAR["rim_r"] / KIT_K
+    X = Vector((1, 0, 0))
+    up = (Vector((0, 0, 1)) - ax.dot(Vector((0, 0, 1))) * ax).normalized()
+    prev_q = {}
+    rep = dict(reach=[], knee=[], grip=[])
+    for f, r in enumerate(rec):
+        pose = {}
+        for n in ("root", "pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "clavicle_r",
+                  "thigh_l", "thigh_r"):
+            pose[n] = R["root"].copy() if n == "root" else Matrix.Translation(shift) @ r[n]
+        wob = math.radians(CAR["wobble_deg"]) * math.sin(TAU * f / DRIVE_FRAMES)
+        for side, sg in (("l", 1.0), ("r", -1.0)):
+            th = sg * math.radians(CAR["grip_deg"]) + wob
+            radial = math.sin(th) * X + math.cos(th) * up
+            Pr = c + rr * radial
+            tang = math.cos(th) * X - math.sin(th) * up
+            toward12 = (-tang if sg > 0 else tang).normalized()
+            back = (radial + 0.55 * ax).normalized()
+            palm_l, thumb_l, grip_l = SP.hand_loc[side]
+            H3 = _map(palm_l, thumb_l, -back, toward12)
+            Wt = Pr - H3 @ grip_l
+            S = SP.fk(pose, f"upperarm_{side}").translation
+            a, b = SP.len[f"arm_{side}"]
+            rep["reach"].append(round((Wt - S).length / (a + b), 3))
+            pole = Vector((sg * 0.8, 0.3, -0.6))
+            Wr = SP.chain(pose, f"upperarm_{side}", f"lowerarm_{side}", f"hand_{side}", S, Wt, pole, (a, b))
+            SP.twist_split(pose, f"lowerarm_{side}", H3, 0.5)
+            pose[f"hand_{side}"] = Matrix.Translation(Wr) @ H3.to_4x4()
+            rep["grip"].append(round((Wr - Wt).length, 4))
+        for side, sg in (("l", 1.0), ("r", -1.0)):
+            A = car_to_kit(Vector((CAR["origin"].x + sg * CAR["ankle_x"], CAR["ankle_y"], CAR["origin"].z)))
+            A = Vector((A.x, A.y, R[f"foot_{side}"].translation.z))
+            S = SP.fk(pose, f"thigh_{side}").translation
+            kpole = Vector((0, -0.5, 1.0))
+            E, _w = SP.two_bone(S, A, *SP.len[f"leg_{side}"], kpole)
+            rep["knee"].append(tuple(round(v, 3) for v in (E * KIT_K + CAR["origin"])))
+            SP.chain(pose, f"thigh_{side}", f"calf_{side}", f"foot_{side}", S, A, kpole, SP.len[f"leg_{side}"])
+            fy = sg * math.radians(6)
+            pose[f"foot_{side}"] = Matrix.Translation(A) @ (Matrix.Rotation(fy, 3, "Z") @ R[f"foot_{side}"].to_3x3()).to_4x4()
+        key_pose(SP, P, f, pose, prev_q, CURL, THUMB, {"l": 0.9, "r": 0.9})
+    for fc in iter_fcurves(act):
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
+    act.use_frame_range = True
+    act.frame_start, act.frame_end = 0, DRIVE_FRAMES
+    arm.animation_data.action = None
+    bpy.data.actions.remove(src)
+    ks = rep["knee"]
+    print("DRIVE reach", min(rep["reach"]), max(rep["reach"]), "grip err", max(rep["grip"]),
+          "knee (car) z max", max(k[2] for k in ks), "y", min(k[1] for k in ks), max(k[1] for k in ks))
+    return rep
+
+
+def build_batch5(G, sweeper_parts, arm):
+    src_hair = sweeper_parts["hair"]
+    head = sweeper_parts["head"]
+    arm.data.pose_position = "REST"
+    bpy.context.view_layer.update()
+    add_prop_bone(arm)
+    parts = build_delivery(G, src_hair, head)
+    donor = bpy.data.objects["SRC_Body"]
+    stage_weights_b2(parts, donor, arm, G.crotch, "duster", "front")
+    # own atlas share for the dark moustache (the bake's PART_WEIGHT "moustache"; derby keeps "moust")
+    parts["moust"].name = parts["moust"].data.name = "PART_delivery_moustache"
+    crates = build_crates(bpy.data.collections[COLL])
+    rig_props(crates, arm)
+    parts.update(crates)
+    arm.data.pose_position = "POSE"
+    build_shift(arm)
+    build_drive(arm)
+    poke_check([("PART_delivery_trousers", "PART_delivery_duster", 0.56, 1.0),
+                ("PART_delivery_front", "PART_delivery_duster", 0.95, 1.36)], ("Shift", "Idle"))
+    tot = 0
+    for k, ob in parts.items():
+        t = tri_count(ob)
+        tot += t
+        print("PART delivery", k, t)
+    print("OUTFIT delivery clothes+crates", tot, "+ head", tri_count(head), "+ cut hands (bake)")
+    return parts
+
+
 # ---------------------------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------------------------
@@ -2041,6 +2604,7 @@ def build_all():
     new_file()
     with win_ctx():
         arm = stage_rig_x()
+        build_sit(arm, reset=True)
         src = stage_human()
         lm = head_landmarks(src["Body"], src["Eyes"])
         set_hairline(lm["top"], lm["eye_front"])
@@ -2073,6 +2637,9 @@ def build_all():
         # batch 2 (after the sweeper, so his build is unchanged)
         global OUTFITS2
         OUTFITS2 = build_batch2(G, parts, arm)
+        # batch 5 (after batch 2, so every earlier build is unchanged)
+        global OUTFITS5
+        OUTFITS5 = build_batch5(G, parts, arm)
         setup_tracks(arm)
         for o in bpy.data.collections[WORK].objects:
             o.hide_set(True)

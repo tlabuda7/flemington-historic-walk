@@ -1547,7 +1547,64 @@ AFRAME.registerComponent('foliage', {
  *
  * Leaf materials get the same treatment as `foliage` (hard cut-out, double-sided).
  * The trees are lit by the scene's lights, exactly as single gltf-model trees would be.
+ *
+ * Per-tree culling: three.js tests an InstancedMesh against the view as ONE sphere round
+ * all its trees, so a row spread over 90 m was drawn whenever that big sphere touched the
+ * view's edge. Just before each render (scene.onBeforeRender: after the VR camera is set,
+ * before three.js culls) only the trees whose own sphere is inside the view are kept in
+ * the instance list. The same test three.js uses per object, so nothing visible changes;
+ * the list is only rewritten when the set of trees in view changes.
  */
+const TREE_CULL = {
+  groups: [],
+  frustum: new THREE.Frustum(),
+  proj: new THREE.Matrix4(),
+  sphere: new THREE.Sphere(),
+  hooked: false,
+
+  add(sceneEl, g) {
+    this.groups.push(g);
+    if (this.hooked) return;
+    this.hooked = true;
+    const scene = sceneEl.object3D;
+    const prev = scene.onBeforeRender;
+    scene.onBeforeRender = (renderer, sc, camera, target) => {
+      if (prev) prev.call(scene, renderer, sc, camera, target);
+      this.cull(camera);
+    };
+  },
+
+  remove(g) {
+    const i = this.groups.indexOf(g);
+    if (i >= 0) this.groups.splice(i, 1);
+  },
+
+  cull(camera) {
+    this.proj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    this.frustum.setFromProjectionMatrix(this.proj);
+    for (const g of this.groups) {
+      if (!g.group.parent) continue;
+      let shown = true;
+      for (let o = g.group; o; o = o.parent) if (!o.visible) { shown = false; break; }
+      if (!shown) continue;                  // hidden anyway (hide-beyond)
+      g.group.updateWorldMatrix(true, false);
+      let key = '', n = 0;
+      for (let i = 0; i < g.spheres.length; i++) {
+        this.sphere.copy(g.spheres[i]).applyMatrix4(g.group.matrixWorld);
+        if (this.frustum.intersectsSphere(this.sphere)) { g.order[n++] = i; key += i + ','; }
+      }
+      if (key === g.key) continue;
+      g.key = key;
+      for (const inst of g.meshes) {
+        const arr = inst.instanceMatrix.array;
+        for (let j = 0; j < n; j++) arr.set(g.all.subarray(g.order[j] * 16, g.order[j] * 16 + 16), j * 16);
+        inst.count = n;
+        inst.instanceMatrix.needsUpdate = true;
+      }
+    }
+  }
+};
+
 AFRAME.registerComponent('instanced-trees', {
   schema: {
     src: { type: 'model' }
@@ -1586,9 +1643,23 @@ AFRAME.registerComponent('instanced-trees', {
       obj.geometry.dispose();
     });
     this.el.setObject3D('mesh', group);
+
+    // Per-tree culling data: one sphere per tree round all its parts (in this entity's frame).
+    const box = new THREE.Box3();
+    group.children.forEach((inst) => { inst.geometry.computeBoundingBox(); box.union(inst.geometry.boundingBox); });
+    const local = box.getBoundingSphere(new THREE.Sphere());
+    const all = new Float32Array(matrices.length * 16);
+    matrices.forEach((mx, i) => mx.toArray(all, i * 16));
+    this.cull = {
+      group, meshes: group.children.slice(), all, key: null,
+      order: new Int32Array(matrices.length),
+      spheres: matrices.map((mx) => local.clone().applyMatrix4(mx))
+    };
+    TREE_CULL.add(this.el.sceneEl, this.cull);
   },
 
   remove() {
+    if (this.cull) TREE_CULL.remove(this.cull);
     const group = this.el.getObject3D('mesh');
     if (!group) return;
     group.children.forEach((inst) => {

@@ -12,16 +12,16 @@
   <script src="https://cdn.jsdelivr.net/npm/aframe-extras@7.7.0/dist/aframe-extras.loaders.min.js"></script>
   <!-- Our own code: shared components, the building kit, the modelled landmarks,
        the townspeople you can talk to, and the street sounds. -->
-  <script src="js/components.js?v=20261130f"></script>
-  <script src="js/ground.js?v=20261130f"></script>
-  <script src="js/kit.js?v=20261130f"></script>
-  <script src="js/landmarks.js?v=20261130f"></script>
-  <script src="js/people.js?v=20261130f"></script>
-  <script src="js/ambience.js?v=20261130f"></script>
-  <script src="js/traffic.js?v=20261130f"></script>
-  <script src="js/minimap.js?v=20261130f"></script>
+  <script src="js/components.js?v=20261130g"></script>
+  <script src="js/ground.js?v=20261130g"></script>
+  <script src="js/kit.js?v=20261130g"></script>
+  <script src="js/landmarks.js?v=20261130g"></script>
+  <script src="js/people.js?v=20261130g"></script>
+  <script src="js/ambience.js?v=20261130g"></script>
+  <script src="js/traffic.js?v=20261130g"></script>
+  <script src="js/minimap.js?v=20261130g"></script>
   <!-- Start screen, help and About panel (page overlay; not shown inside VR). -->
-  <script src="js/ui.js?v=20261130f"></script>
+  <script src="js/ui.js?v=20261130g"></script>
 
   <style>
     /* ---- Page UI (js/ui.js): start screen, help, About. Not visible inside the headset. ---- */
@@ -600,7 +600,14 @@
          1-2 minutes, alternating north / south, keeping right. It stops 6 m short of you if
          you stand in its lane, honks and waits. A driver can be added as a child entity
          (position relative to the car's centre at road level, front = +z). -->
-    <a-entity id="passing-car" passing-car="source: #vehicles; node: model-t"></a-entity>
+    <a-entity id="passing-car" passing-car="source: #vehicles; node: model-t">
+      <!-- Driver (PLAN.md "Background extras", batch 5): a man-kit extra, clip Drive (hands on
+           the wheel), on the left seat. Position in the model-t node frame as the builder
+           measured it (tools/blender/extras_kit.py BATCH 5); hideBeyond 0 = shown exactly while
+           the car is drawn, no animation otherwise. No shadow of his own (the car has one). -->
+      <a-entity id="passing-car-driver" position="0.27 0.64 -0.10" rotation="0 0 0"
+        extra="kit: man; outfit: motorist; clip: Drive; hideBeyond: 0; shadow: false"></a-entity>
+    </a-entity>
     <!-- ============================================================
          STREET PROPS (tools/blender/street_props.py + street_props_bake.py
          → assets/models/street-props.glb; PLAN.md "Street ambiance", pass 1)
@@ -614,7 +621,7 @@
          the overhead wires between neighbouring poles plus the arc lamps' span wires
          (data-span) as one line mesh: 4 draw calls in total. Lit by the scene lights.
          ============================================================ -->
-    <a-entity id="street-props" street-props="src: url(assets/models/street-props.glb)">
+    <a-entity id="street-props" street-props="src: url(assets/models/street-props.glb); bands: -20, -60, -100">
       <!-- Poles stand 0.5 m behind the road edge. The street narrows south of Court St (W0)
            and north of Bloomfield Ave (E5-E7), so those four stand further in. -->
       <!-- Poles, west curb (S to N); W1, W2, W3, W5 carry a bracket lamp -->
@@ -815,6 +822,16 @@
          record --only shoeshine; data/dialogue/shoeshine.json). -->
     <a-entity id="extra-x8" position="7.9 0.15 -108.4" rotation="0 -60 0"
       extra="kit: boy; outfit: shoeshine; clip: Sit; hideBeyond: 40; voiceHeight: 1.05; captionHeight: 1.55; bark: Shine, mister?; barkVoice: assets/audio/voices/shoeshine/bark.ogg?v=20261130a"></a-entity>
+    <!-- X4, grocery delivery man at the Rea Building (48-52 Main), batch 5: man kit, outfit
+         `delivery` (the two crate piles and the moving crate are part of his mesh), clip Shift
+         (8 s, feet planted: lifts a crate off one pile, sets it on the other, and back). On the walk
+         at the tail of the parked delivery wagon (wagon ends at z -100.5), facing the street. Moved
+         from the spec spot (7.15, -99.6) to (7.40, -100.8): the piles (front edge x 6.82) stay 0.3 m
+         clear of the curb, 1.5 m of walk is left behind him (piles back edge x 7.75), and he is
+         no longer hidden behind the wagon from across the street. Shoeshine boy X8 7.6 m north.
+         Shadow blob widened to take in the piles. -->
+    <a-entity id="extra-x4" position="7.4 0.15 -100.8" rotation="0 -90 0"
+      extra="kit: man; outfit: delivery; clip: Shift; hideBeyond: 40; shadowWidth: 1.7; shadowDepth: 1.1"></a-entity>
 
     <!-- ============================================================
          BEYOND THE STARTER BLOCK: simple placeholders.
