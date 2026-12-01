@@ -95,7 +95,16 @@ AI assistants (Anthropic's Claude) working under the maker's direction.
   a 5-minute tour, troubleshooting, keeping it online).
 - [docs/ACCURACY.md](docs/ACCURACY.md): what is documented and what is a guess.
 - [docs/LICENSES.md](docs/LICENSES.md): who owns what, and what you may do with it.
+- [LICENSE](LICENSE) and [LICENSE-CONTENT.md](LICENSE-CONTENT.md): the project's licences.
 - [SOURCES.md](SOURCES.md): every outside file used, with its licence (detailed).
 - [HISTORY-SOURCES.md](HISTORY-SOURCES.md): a register of historical claims and their sources
   (compiled 4 November 2026; the newer details are in PLAN.md).
 - [PLAN.md](PLAN.md): the maker's full working notes, one section per building (very long).
+
+## Licence
+
+© 2026 Tarik Labuda. Code (`index.html`, `js/`, `tools/`): [MIT](LICENSE). Models, self-made
+textures, texts and documents: [CC BY 4.0](LICENSE-CONTENT.md), credit "Flemington Main Street,
+c. 1920, by Tarik Labuda (2026), CC BY 4.0". Material by others (maps, photos, textures, sounds,
+voices, the A-Frame libraries in `js/vendor/`) keeps its own licence: see
+[docs/LICENSES.md](docs/LICENSES.md) and [SOURCES.md](SOURCES.md).

@@ -136,7 +136,7 @@ Walking with a stick while your body stands still makes some people feel unwell.
   browsers block loading the 3D models that way. To run it on one computer without internet,
   someone can start a small local web server in the folder (for example
   `python -m http.server 8000`) and open http://localhost:8000 .
-- The page loads two free toolkits (A-Frame and aframe-extras) from public websites
-  (aframe.io and cdn.jsdelivr.net). If those ever go offline, the walk stops loading until
-  someone puts copies of them in the folder and changes the two links in `index.html`.
+- **Everything the walk needs is in the folder**, including the two free toolkits it is built
+  with (A-Frame and aframe-extras, in `js/vendor/`) and the Quest controller models. It does not
+  load anything from other websites, so it keeps working even if those sites go away.
 - Licences and what you may do with the files are in [LICENSES.md](LICENSES.md).

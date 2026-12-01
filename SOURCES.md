@@ -536,12 +536,16 @@ made offline by `tools/make_voice_pickell_kokoro.py`, `make_voice_rittenhouse.py
 before 2026-11-10 Mr. Pickell used Piper TTS `en_US-libritts-high` speaker 595 (LibriTTS data,
 CC BY 4.0, http://www.openslr.org/60/; `tools/make_voice_pickell.py`).
 
-## Code libraries (loaded from CDNs, not stored in the repo)
+## Code libraries (`js/vendor/`, copies stored in the repo since 2026-11-30)
+
+Downloaded unchanged on 2026-11-30 so the walk needs no other website; details and licence files
+in `js/vendor/README.md`.
 
 | Library | Version | URL | Licence | Used for |
 |---------|---------|-----|---------|----------|
 | A-Frame | 1.6.0 | https://aframe.io/releases/1.6.0/aframe.min.js | MIT | the WebXR scene |
 | aframe-extras, loaders bundle | 7.7.0 (pinned) | https://cdn.jsdelivr.net/npm/aframe-extras@7.7.0/dist/aframe-extras.loaders.min.js (https://github.com/c-frame/aframe-extras) | MIT | `animation-mixer`: plays the people's Idle / Talk clips |
+| Quest controller models (Quest 2 `oculus-touch-controller-v3-left/right.glb`; Quest 3 `quest-touch-plus-*`, Quest Pro `quest-touch-pro-*`) | as served for A-Frame 1.6.0 | https://cdn.aframe.io/controllers/oculus/ , https://cdn.aframe.io/controllers/meta/ (repo https://github.com/aframevr/assets) | no licence stated by aframevr/assets; the same Meta models are published under MIT in `@webxr-input-profiles/assets` | controller models shown in VR (`js/vendor/aframe-cdn/`, via `window.AFRAME_CDN_ROOT`) |
 
 ## Maps (`assets/maps/`)
 

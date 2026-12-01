@@ -11,10 +11,15 @@ This covers the web page and code (`index.html`, `js/`), the 3D models (`assets/
 textures and baked lighting the maker made, the scripts (`tools/`), the dialogue texts
 (`data/dialogue/`) and these documents.
 
-**Licence: NOT YET DECIDED.** The maker needs to choose one. Suggestion: **CC BY 4.0** for the
-models, textures and texts, and **MIT** for the code. Until a licence is chosen, ask the maker
-before copying or changing these files. (`SOURCES.md` already marks a few textures the maker
-drew as "own work (CC0)".)
+- **Code** (`index.html`, `js/` except `js/vendor/`, and `tools/`): **MIT licence**, see
+  [LICENSE](../LICENSE). "Copyright (c) 2026 Tarik Labuda".
+- **Models, self-made textures, dialogue texts and documents**: **CC BY 4.0**, see
+  [LICENSE-CONTENT.md](../LICENSE-CONTENT.md). Anyone may copy, change and share them, also
+  commercially, if they give credit. Credit line:
+  "Flemington Main Street, c. 1920, by Tarik Labuda (2026), CC BY 4.0"
+  with a link to https://creativecommons.org/licenses/by/4.0/ .
+- Textures that `SOURCES.md` marks "own work (CC0)" were already released as CC0 and stay CC0.
+- Everything made by others (below) keeps its own licence.
 
 ## Maps and survey photos: public domain
 
@@ -75,8 +80,10 @@ documented. `SOURCES.md` recommends swapping them if clean CC0 or public-domain 
 
 ## Code libraries
 
-- **A-Frame 1.6.0** and **aframe-extras 7.7.0**: MIT licence. They are loaded from public
-  websites (aframe.io, jsdelivr.net); they are not stored in the project.
+- **A-Frame 1.6.0** and **aframe-extras 7.7.0**: MIT licence. Copies are included in the
+  project folder (`js/vendor/`), so the walk does not depend on other websites. The Quest
+  controller models A-Frame shows in VR are included there too. Details and licence files:
+  `js/vendor/README.md`.
 
 ## Lettering in pictures
 
