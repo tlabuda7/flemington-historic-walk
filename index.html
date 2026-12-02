@@ -12,22 +12,22 @@
        the file names A-Frame asks for; see js/vendor/README.md). -->
   <script>window.AFRAME_CDN_ROOT = 'js/vendor/webxr-input-profiles-assets-1.0.20/';</script>
   <!-- A-Frame 1.6.0 (WebXR framework). -->
-  <script src="js/vendor/aframe-1.6.0.min.js?v=20261202c"></script>
+  <script src="js/vendor/aframe-1.6.0.min.js?v=20261202d"></script>
   <!-- aframe-extras 7.7.0, loaders bundle only: provides `animation-mixer`,
        which plays the people's animation clips (Idle, Talk). -->
-  <script src="js/vendor/aframe-extras-7.7.0.loaders.min.js?v=20261202c"></script>
+  <script src="js/vendor/aframe-extras-7.7.0.loaders.min.js?v=20261202d"></script>
   <!-- Our own code: shared components, the building kit, the modelled landmarks,
        the townspeople you can talk to, and the street sounds. -->
-  <script src="js/components.js?v=20261202c"></script>
-  <script src="js/ground.js?v=20261202c"></script>
-  <script src="js/kit.js?v=20261202c"></script>
-  <script src="js/landmarks.js?v=20261202c"></script>
-  <script src="js/people.js?v=20261202c"></script>
-  <script src="js/ambience.js?v=20261202c"></script>
-  <script src="js/traffic.js?v=20261202c"></script>
-  <script src="js/minimap.js?v=20261202c"></script>
+  <script src="js/components.js?v=20261202d"></script>
+  <script src="js/ground.js?v=20261202d"></script>
+  <script src="js/kit.js?v=20261202d"></script>
+  <script src="js/landmarks.js?v=20261202d"></script>
+  <script src="js/people.js?v=20261202d"></script>
+  <script src="js/ambience.js?v=20261202d"></script>
+  <script src="js/traffic.js?v=20261202d"></script>
+  <script src="js/minimap.js?v=20261202d"></script>
   <!-- Start screen, help and About panel (page overlay; not shown inside VR). -->
-  <script src="js/ui.js?v=20261202c"></script>
+  <script src="js/ui.js?v=20261202d"></script>
 
   <style>
     /* ---- Page UI (js/ui.js): start screen, help, About. Not visible inside the headset. ---- */
@@ -968,24 +968,27 @@
          doing one looping task. Each kit GLB (assets/models/extras-<kit>.glb) and the shared
          atlas (assets/textures/extras-atlas.jpg) load once; every extra is a clone (1 draw call),
          their blob shadows are one instanced mesh. Hidden beyond 40 m (back inside 40 m).
-         Built by tools/blender/extras_kit.py + extras_kit_bake.py (preview: extras_kit_preview.py). -->
+         Built by tools/blender/extras_kit.py + extras_kit_bake.py (preview: extras_kit_preview.py).
+         People round 3, stage A (PLAN.md "People, round 3"; code only): `build` (width, 0.92 slim ...
+         1.10 stout), `stoop` (older figures), `pair` (Talk/Idle turns on the pair's own clock) and
+         a glance (some nod) at a visitor within 4 m; `look: false` for busy figures and riders. -->
     <!-- X1, a store porter (about 20) sweeping the walk south of the Nevius door (entry
          z -8.18 ... -6.58, 1.3 m north of him), facing the curb; crates G1 1.9 m SE, Pickell 3.3 m
          NNE (outside his 2.5 m talk circle); 2 m of clear walk between him and the curb.
          Within 2.5 m he says his one line (ElevenLabs "Will", tools/make_voices_elevenlabs.py
          record --only sweeper; data/dialogue/sweeper.json). -->
     <a-entity id="extra-x1" position="8.55 0.15 -5.3" rotation="0 -100 0"
-      extra="kit: man; outfit: sweeper; clip: Sweep; hideBeyond: 40; bark: Afternoon! Mind the dust.; barkVoice: assets/audio/voices/sweeper/bark.ogg?v=20261116a"></a-entity>
+      extra="kit: man; outfit: sweeper; clip: Sweep; look: false; hideBeyond: 40; bark: Afternoon! Mind the dust.; barkVoice: assets/audio/voices/sweeper/bark.ogg?v=20261116a"></a-entity>
     <!-- X2 + X3, two men chatting at the south end of the County Hotel veranda (c. 1905-08
          photos: men standing and talking there, by the lamp standard at (-9.70, -102.2); moved 1 m
          north of the spec spot so X2 stands 1 m clear of the lamp post).
          X2, an older man in a brown suit and derby, and X3, a younger working man in a flat cap,
          face each other 1.1 m apart and take turns: one plays Talk while the other plays Idle,
          swapping every 6 s (phase 0 / 1). Silent. -->
-    <a-entity id="extra-x2" position="-9.1 0.15 -103" rotation="0 75 0"
-      extra="kit: man; outfit: derby; clip: Talk; alt: Idle; turns: 6; phase: 0; hideBeyond: 40"></a-entity>
-    <a-entity id="extra-x3" position="-8 0.15 -102.7" rotation="0 -105 0"
-      extra="kit: man; outfit: cap; clip: Talk; alt: Idle; turns: 6; phase: 1; hideBeyond: 40"></a-entity>
+    <a-entity id="extra-x2" position="-9.1 0.15 -103" rotation="0 75 0" scale="0.97 0.97 0.97"
+      extra="kit: man; outfit: derby; clip: Talk; alt: Idle; pair: county-porch; phase: 0; build: 1.08; stoop: 0.4; hideBeyond: 40"></a-entity>
+    <a-entity id="extra-x3" position="-8 0.15 -102.7" rotation="0 -105 0" scale="1.03 1.03 1.03"
+      extra="kit: man; outfit: cap; clip: Talk; alt: Idle; pair: county-porch; phase: 1; build: 0.96; hideBeyond: 40"></a-entity>
     <!-- X9, a motorist (about 40, tan linen duster, driving cap) with his hands behind his back,
          looking at the parked Model T (5.3, road, -30) outside the Union Hotel. On the walk
          1.3 m from the car's side, midway between street trees tree-hotel-4 (z -31.4) and
@@ -1002,10 +1005,10 @@
          tan skirt, cloche, handbag, does the talking in turns (Talk 6 s, Idle 6 s). They face each
          other 1.12 m apart (rotations -80 / 100: the spec's -100 / 80 had them looking 20 deg
          past each other). Shop stoops start at x 11.04 (2 m behind X6), curb 1.1 m from X7. Silent. -->
-    <a-entity id="extra-x6" position="8.95 0.15 -62.75" rotation="0 -80 0"
-      extra="kit: woman; outfit: basket; clip: IdleBasket; hideBeyond: 40"></a-entity>
-    <a-entity id="extra-x7" position="7.85 0.15 -62.55" rotation="0 100 0"
-      extra="kit: woman; outfit: shirtwaist; clip: Talk; alt: Idle; turns: 6; phase: 0; hideBeyond: 40"></a-entity>
+    <a-entity id="extra-x6" position="8.95 0.15 -62.75" rotation="0 -80 0" scale="0.97 0.97 0.97"
+      extra="kit: woman; outfit: basket; clip: IdleBasket; build: 1.08; hideBeyond: 40"></a-entity>
+    <a-entity id="extra-x7" position="7.85 0.15 -62.55" rotation="0 100 0" scale="1.03 1.03 1.03"
+      extra="kit: woman; outfit: shirtwaist; clip: Talk; alt: Idle; pair: bank-walk; phase: 0; build: 0.96; hideBeyond: 40"></a-entity>
     <!-- X5 + X8, two boys. Boy kit (assets/models/extras-boy.glb, same shared atlas; built by
          tools/blender/extras_kit_boy.py + extras_kit_boy_bake.py, preview extras_kit_boy_preview.py).
          X5, a boy of about 12 (newsboy cap, knickerbockers), kneels at the 84 Main grocer's crates
@@ -1014,7 +1017,7 @@
          dip to 0.21 m, would sink into it any closer). Shop door (z 12.4 ... 14.1) 1.4 m south of
          him, 2.1 m of walk to the curb. Silent. -->
     <a-entity id="extra-x5" position="9.11 0.15 10.73" rotation="0 90 0"
-      extra="kit: boy; outfit: knickers; clip: Kneel; hideBeyond: 40"></a-entity>
+      extra="kit: boy; outfit: knickers; clip: Kneel; look: false; hideBeyond: 40"></a-entity>
     <!-- X8, a shoeshine boy of about 13 sitting on his box (part of his mesh) just south of the
          44-46 Main "Shoe Shine & Fruits" door (door z -110.2 ... -109.3, 0.53 m north of him), at the
          passage corner (the passage to the Rea Building stays open behind him), facing the street and
@@ -1032,7 +1035,7 @@
          no longer hidden behind the wagon from across the street. Shoeshine boy X8 7.6 m north.
          Shadow blob widened to take in the piles. -->
     <a-entity id="extra-x4" position="7.4 0.15 -100.8" rotation="0 -90 0"
-      extra="kit: man; outfit: delivery; clip: Shift; hideBeyond: 40; shadowWidth: 1.7; shadowDepth: 1.1"></a-entity>
+      extra="kit: man; outfit: delivery; clip: Shift; look: false; hideBeyond: 40; shadowWidth: 1.7; shadowDepth: 1.1"></a-entity>
     <!-- STREET CROWD, ROUND 2, batch A (PLAN.md "Street crowd, round 2", C4): ten more silent
          figures from the same three kits, made to look different with `tint` (the main garments
          recoloured; skin, whites, hats and props kept) and `mirror` (basket on the other arm).
@@ -1040,20 +1043,20 @@
     <!-- X10-X12, court-day talk at the foot of the Court House steps, on the forecourt: a lawyer
          (derby, charcoal) and a travelling man (motorist duster, slate) face each other and take
          turns talking; a farmer (cap, olive) listens with his hands behind his back. -->
-    <a-entity id="extra-x10" position="-15.5 0.15 -8.9" rotation="0 63 0" scale="1.03 1.03 1.03"
-      extra="kit: man; outfit: derby; tint: charcoal; clip: Talk; alt: Idle; turns: 6; phase: 0; hideBeyond: 40"></a-entity>
-    <a-entity id="extra-x11" position="-14.5 0.15 -8.4" rotation="0 -117 0" scale="0.98 0.98 0.98"
-      extra="kit: man; outfit: motorist; tint: slate; clip: Talk; alt: Idle; turns: 6; phase: 1; hideBeyond: 40"></a-entity>
-    <a-entity id="extra-x12" position="-15.3 0.15 -7.8" rotation="0 161 0" scale="1.05 1.05 1.05"
-      extra="kit: man; outfit: cap; tint: olive; clip: IdleHandsBack; hideBeyond: 40"></a-entity>
+    <a-entity id="extra-x10" position="-15.5 0.15 -8.9" rotation="0 63 0" scale="1.06 1.06 1.06"
+      extra="kit: man; outfit: derby; tint: charcoal; clip: Talk; alt: Idle; pair: court-steps; phase: 0; hideBeyond: 40"></a-entity>
+    <a-entity id="extra-x11" position="-14.5 0.15 -8.4" rotation="0 -117 0" scale="0.96 0.96 0.96"
+      extra="kit: man; outfit: motorist; tint: slate; clip: Talk; alt: Idle; pair: court-steps; phase: 1; build: 0.95; hideBeyond: 40"></a-entity>
+    <a-entity id="extra-x12" position="-15.3 0.15 -7.8" rotation="0 161 0" scale="0.99 0.99 0.99"
+      extra="kit: man; outfit: cap; tint: olive; clip: IdleHandsBack; build: 1.10; hideBeyond: 40"></a-entity>
     <!-- X17 + X18, two women at the 65 Main gate, talking in turns: an older woman in a dark green
          dress (navy outfit, no basket, mirrored) and a younger woman (shirtwaist, blue skirt, mirrored).
          X17 was a basket woman until the final walk-through (2026-12-01): too many look-alike basket
          women near the bank. -->
-    <a-entity id="extra-x17" position="-9.0 0.15 -49.8" rotation="0 74 0" scale="0.98 0.98 0.98"
-      extra="kit: woman; outfit: navy; tint: green; mirror: true; clip: Talk; alt: Idle; turns: 6; phase: 1; hideBeyond: 40"></a-entity>
-    <a-entity id="extra-x18" position="-7.95 0.15 -49.5" rotation="0 -106 0" scale="1.03 1.03 1.03"
-      extra="kit: woman; outfit: shirtwaist; tint: blue; mirror: true; clip: Talk; alt: Idle; turns: 6; phase: 0; hideBeyond: 40"></a-entity>
+    <a-entity id="extra-x17" position="-9.0 0.15 -49.8" rotation="0 74 0" scale="0.95 0.95 0.95"
+      extra="kit: woman; outfit: navy; tint: green; mirror: true; clip: Talk; alt: Idle; pair: gate-65; phase: 1; build: 1.06; stoop: 0.3; hideBeyond: 40"></a-entity>
+    <a-entity id="extra-x18" position="-7.95 0.15 -49.5" rotation="0 -106 0" scale="1.05 1.05 1.05"
+      extra="kit: woman; outfit: shirtwaist; tint: blue; mirror: true; clip: Talk; alt: Idle; pair: gate-65; phase: 0; build: 0.96; hideBeyond: 40"></a-entity>
     <!-- X19, a commercial traveller (motorist duster, charcoal) on the County Hotel veranda before
          the bay-4 window, hands behind his back, looking out at the street. -->
     <a-entity id="extra-x19" position="-11.9 0.15 -111.0" rotation="0 90 0" scale="1.04 1.04 1.04"
@@ -1061,37 +1064,37 @@
     <!-- X20 + X21, a couple at the Palace Theatre poster pier: he (derby, sand) reads the posters,
          she (shirtwaist, rose skirt) turns to talk to him. -->
     <a-entity id="extra-x20" position="-9.4 0.15 -147.65" rotation="0 150 0" scale="0.99 0.99 0.99"
-      extra="kit: man; outfit: derby; tint: sand; clip: Idle; hideBeyond: 40"></a-entity>
-    <a-entity id="extra-x21" position="-8.75 0.15 -148.55" rotation="0 -36 0" scale="0.97 0.97 0.97"
-      extra="kit: woman; outfit: shirtwaist; tint: rose; clip: Talk; alt: Idle; turns: 6; phase: 0; hideBeyond: 40"></a-entity>
+      extra="kit: man; outfit: derby; tint: sand; clip: Idle; build: 1.05; hideBeyond: 40"></a-entity>
+    <a-entity id="extra-x21" position="-8.75 0.15 -148.55" rotation="0 -36 0" scale="0.95 0.95 0.95"
+      extra="kit: woman; outfit: shirtwaist; tint: rose; clip: Talk; alt: Idle; pair: palace-poster; phase: 0; hideBeyond: 40"></a-entity>
     <!-- X22, a woman with her market basket (plum) looking into the bakery window, 32-38 Main. -->
-    <a-entity id="extra-x22" position="7.65 0.15 -130.9" rotation="0 90 0" scale="1.02 1.02 1.02"
-      extra="kit: woman; outfit: basket; tint: plum; clip: IdleBasket; hideBeyond: 40"></a-entity>
+    <a-entity id="extra-x22" position="7.65 0.15 -130.9" rotation="0 90 0" scale="0.97 0.97 0.97"
+      extra="kit: woman; outfit: basket; tint: plum; clip: IdleBasket; build: 1.10; stoop: 0.3; hideBeyond: 40"></a-entity>
     <!-- X25, a young woman (shirtwaist, brown skirt, handbag, mirrored) at the confectionery window,
          57 Main, on the forecourt paving (a basket woman until the final walk-through, 2026-12-01). -->
-    <a-entity id="extra-x25" position="-11.4 0.15 -82.5" rotation="0 -90 0" scale="1.0 1.0 1.0"
-      extra="kit: woman; outfit: shirtwaist; tint: brown; mirror: true; clip: Idle; hideBeyond: 40"></a-entity>
+    <a-entity id="extra-x25" position="-11.4 0.15 -82.5" rotation="0 -90 0" scale="1.04 1.04 1.04"
+      extra="kit: woman; outfit: shirtwaist; tint: brown; mirror: true; clip: Idle; build: 0.94; hideBeyond: 40"></a-entity>
     <!-- STREET CROWD, ROUND 2, batch B (PLAN.md "Street crowd, round 2", C4/C5): new outfits from
          the round-2 kits (boater, clerk, navy, shirtboy; built by tools/blender/extras_kit*.py) and
          four walkers. Every extra shows its far mesh <outfit>_lo beyond lodNear (16 m). -->
     <!-- X13 + X14, two boys at the Court St corner of the Court House forecourt: one crouches at
          marbles, the other stands watching. -->
     <a-entity id="extra-x13" position="-11.3 0.15 -1.7" rotation="0 -41 0" scale="0.97 0.97 0.97"
-      extra="kit: boy; outfit: knickers; tint: rust; mirror: true; clip: Crouch; hideBeyond: 40"></a-entity>
+      extra="kit: boy; outfit: knickers; tint: rust; mirror: true; clip: Crouch; look: false; hideBeyond: 40"></a-entity>
     <a-entity id="extra-x14" position="-12.0 0.15 -0.9" rotation="0 139 0" scale="1.0 1.0 1.0"
       extra="kit: boy; outfit: shirtboy; clip: Idle; hideBeyond: 40"></a-entity>
     <!-- X15 + X16, two hotel guests talking on the Union Hotel veranda (floor y 0.95): a man in a
          navy suit and derby and a man in a grey summer suit and straw boater. -->
-    <a-entity id="extra-x15" position="13.1 0.95 -36.6" rotation="0 0 0" scale="1.02 1.02 1.02"
-      extra="kit: man; outfit: derby; tint: navy; clip: Talk; alt: Idle; turns: 6; phase: 0; hideBeyond: 40"></a-entity>
-    <a-entity id="extra-x16" position="13.1 0.95 -35.5" rotation="0 180 0" scale="0.97 0.97 0.97"
-      extra="kit: man; outfit: boater; clip: Talk; alt: Idle; turns: 6; phase: 1; hideBeyond: 40"></a-entity>
+    <a-entity id="extra-x15" position="13.1 0.95 -36.6" rotation="0 0 0" scale="1.05 1.05 1.05"
+      extra="kit: man; outfit: derby; tint: navy; clip: Talk; alt: Idle; pair: hotel-veranda; phase: 0; build: 1.04; hideBeyond: 40"></a-entity>
+    <a-entity id="extra-x16" position="13.1 0.95 -35.5" rotation="0 180 0" scale="0.95 0.95 0.95"
+      extra="kit: man; outfit: boater; clip: Talk; alt: Idle; pair: hotel-veranda; phase: 1; build: 0.94; hideBeyond: 40"></a-entity>
     <!-- X23 + X24, two men talking at the Democrat news stand, 96-98 Main: a man in a slate suit and
          derby and a printer's clerk in shirt-sleeves. -->
-    <a-entity id="extra-x23" position="8.9 0.15 41.6" rotation="0 0 0" scale="1.0 1.0 1.0"
-      extra="kit: man; outfit: derby; tint: slate; clip: Talk; alt: Idle; turns: 6; phase: 0; hideBeyond: 40"></a-entity>
+    <a-entity id="extra-x23" position="8.9 0.15 41.6" rotation="0 0 0" scale="1.03 1.03 1.03"
+      extra="kit: man; outfit: derby; tint: slate; clip: Talk; alt: Idle; pair: democrat; phase: 0; hideBeyond: 40"></a-entity>
     <a-entity id="extra-x24" position="8.9 0.15 42.7" rotation="0 180 0" scale="0.96 0.96 0.96"
-      extra="kit: man; outfit: clerk; clip: Talk; alt: Idle; turns: 6; phase: 1; hideBeyond: 40"></a-entity>
+      extra="kit: man; outfit: clerk; clip: Talk; alt: Idle; pair: democrat; phase: 1; build: 0.92; hideBeyond: 40"></a-entity>
     <!-- WALKERS X26-X29 (C5): back and forth on their own stretch of walk (never across the street),
          pausing at a window ('x z pauseSeconds facing'), turning at the ends, waiting when the
          visitor is in the way. Speed = the kit's walk speed x walkRate x scale (feet do not slide). -->

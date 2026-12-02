@@ -865,6 +865,12 @@ function roundRect(ctx, x, y, w, h, r) {
  * clip through js/ambience.js (caption only if sound is off) plus a small caption above him
  * for 3 s. Turn-taking pairs (later batches): clip + alt + turns (s) + phase (0|1).
  * The bark text must not contain ';' (A-Frame's attribute separator).
+ *
+ * People round 3, stage A (PLAN.md "People, round 3"): `build` widens/narrows the body (model root
+ * x/z, the head scaled back), `stoop` bends an older figure's back, both added after the clip;
+ * standing figures and walkers glance at a visitor within 4 m (and 6 in 10 nod on a new approach),
+ * `look: false` for busy figures (riders and horses never); `pair: name` replaces the shared 6 s turn
+ * clock with a seeded 4-9 s one per pair.
  */
 const EXTRAS = {
   // Bump a kit's version when its GLB changes; ONE atlas URL for every kit (one GPU texture).
@@ -912,8 +918,39 @@ const EXTRAS = {
   walkFade: 0.3,            // s, Walk <-> Idle crossfade (speed follows the Walk weight)
   walkerShow: 40,           // m: walkers shown inside this,
   walkerHideOut: 44,        //    hidden beyond this only when out of view,
-  walkerHideAll: 60         //    and always beyond this
+  walkerHideAll: 60,        //    and always beyond this
+  // People round 3, stage A (PLAN.md "People, round 3", P5 B1/B2, P4 V1/V2). The post-mixer layer
+  // bends these bones after the clip has posed them (degrees; + = forward / down):
+  stoopDeg: [3, 4, 4, 6, -6],     // spine_01, spine_02, spine_03, neck_01, Head (x stoop); gaze stays level
+  look: {
+    radius: 4,              // m: glance at the visitor inside this ...
+    leave: 4.5,             //    ... and look away again beyond this
+    front: 100,             // deg: only while the visitor is within this of the figure's front
+    maxYaw: 55, maxPitch: 15, // deg (more yaw reads like an owl)
+    neck: 0.4,              // share of the turn in neck_01 (the rest in Head)
+    ease: 0.5,              // s to turn the head toward the visitor (and back)
+    hold: 6,                // s at most, then look back ...
+    rest: 4,                // ... and wait at least this before looking again
+    rearm: 8,               // m: a new approach (a new chance to nod) after walking this far away
+    nodChance: 0.6, nodDeg: 10, nodDown: 0.25, nodUp: 0.35, nodAfter: 0.45   // nod: s down, s back, s into the glance
+  },
+  // Talk/Idle pairs (`pair: name`): turn lengths 4-9 s, seeded by the pair name; now and then 1.5x.
+  pairTurn: [4, 9], pairLong: 0.3
 };
+
+// Small seeded random numbers (mulberry32 on an FNV-1a hash of the name): the two of a pair get
+// the same turn lengths, and each pair its own.
+function seededRandom(name) {
+  let h = 2166136261;
+  for (let i = 0; i < name.length; i++) { h ^= name.charCodeAt(i); h = Math.imul(h, 16777619); }
+  let a = h >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 // One tint material per tint name, all sharing the atlas texture and ONE shader program.
 // GLSL from PLAN.md C3 (linear colour, after the map is applied; whites protected).
@@ -956,6 +993,11 @@ function ensureTintMask(geometry, outfit, kit) {
   }
   geometry.setAttribute('tintMask', new THREE.BufferAttribute(mask, 1));
 }
+
+// Axes for the post-mixer layer (stage A), in the model root's frame: across (pitch), up (yaw).
+const POSE_X = new THREE.Vector3(1, 0, 0);
+const POSE_Y = new THREE.Vector3(0, 1, 0);
+const POSE_SIDE = new THREE.Vector3();
 
 // Port of three.js SkeletonUtils.clone (examples/jsm/utils/SkeletonUtils.js, MIT): a deep copy
 // of a skinned hierarchy whose meshes point at the CLONED bones. Geometry and material shared.
@@ -1006,6 +1048,36 @@ AFRAME.registerSystem('extras', {
       this.frustumFrame = this.frame;
     }
     return this.frustum;
+  },
+
+  // The camera's horizontal forward, once per frame (the glance skips figures behind the camera).
+  camForward() {
+    if (this.fwdFrame !== this.frame) {
+      this.fwd = this.fwd || new THREE.Vector3();
+      this.el.camera.getWorldDirection(this.fwd);
+      this.fwdFrame = this.frame;
+    }
+    return this.fwd;
+  },
+
+  // Talk/Idle pairs (B2): the turn number at `t` s on pair `name`'s own clock. Turn lengths are
+  // 4-9 s from a random sequence seeded by the name (both partners read the same one); now and
+  // then a turn runs 1.5x. Scene time only goes forward, so the clock just steps on.
+  pairTurn(name, t) {
+    this.pairs = this.pairs || {};
+    let p = this.pairs[name];
+    if (!p) {
+      p = this.pairs[name] = { rnd: seededRandom(name), n: 0, end: 0 };
+      p.end = this.pairLength(p);
+    }
+    while (t >= p.end) { p.n++; p.end += this.pairLength(p); }
+    return p.n;
+  },
+
+  pairLength(p) {
+    const [a, b] = EXTRAS.pairTurn;
+    const len = a + (b - a) * p.rnd();
+    return p.rnd() < EXTRAS.pairLong ? 1.5 * len : len;
   },
 
   // The one material per atlas: atlas colour (with baked AO), lit by the scene lights like the
@@ -1096,7 +1168,8 @@ AFRAME.registerSystem('extras', {
       c.el.object3D.updateMatrixWorld();
       c.el.object3D.matrixWorld.decompose(this.tmpP, this.tmpQ, this.tmpS);
       this.tmpP.y += 0.002;
-      this.tmpS.set(c.data.shadowWidth, 1, c.data.shadowDepth);
+      const b = c.build_ || 1;
+      this.tmpS.set(c.data.shadowWidth * b, 1, c.data.shadowDepth * b);
       mesh.setMatrixAt(n++, this.tmpM.compose(this.tmpP, this.tmpQ, this.tmpS));
     }
     mesh.count = n;
@@ -1156,7 +1229,12 @@ AFRAME.registerComponent('extra', {
     // 45-90 s one `horse-snort` (70 %) or a quiet `horse-neigh` (30 %) from its head (snortAt,
     // model frame). The first comes 10-40 s after you walk up. Uses js/ambience.js's buffers.
     snort:       { default: false },
-    snortAt:     { type: 'vec3', default: { x: 0, y: 1.6, z: 1.15 } }
+    snortAt:     { type: 'vec3', default: { x: 0, y: 1.6, z: 1.15 } },
+    // People round 3, stage A (PLAN.md "People, round 3", P6-A):
+    build:       { default: 1 },          // 0.92 slim ... 1.10 stout: width and depth (the head keeps its shape)
+    stoop:       { default: 0 },          // 0 ... 1: an older figure's bent back (added after the clip)
+    look:        { default: true },       // glance (and maybe nod) at a visitor within 4 m; never riders or horses
+    pair:        { default: '' }          // Talk/Idle turn-taking on the pair's own seeded clock (replaces `turns`)
   },
 
   init() {
@@ -1206,6 +1284,11 @@ AFRAME.registerComponent('extra', {
     // Mirror on the model root (not the entity: the caption and blob shadow stay as they are).
     // The material is DoubleSide and three.js flips the front face for a negative determinant.
     if (d.mirror) root.scale.x = -1;
+    // Build (stage A, V1): wider/deeper on the model root (feet stay on the ground, the blob shadow
+    // and caption stay on the entity); the Head bone is scaled back after the mixer (postPose).
+    this.build_ = d.kit === 'horse' ? 1 : THREE.MathUtils.clamp(d.build, 0.85, 1.2);
+    root.scale.x *= this.build_;
+    root.scale.z *= this.build_;
     // By hand (spec): the rest pose (e.g. the broom behind him) is not where he is drawn.
     // The spec's 1.3 m was too small for X1: his broom head reaches 1.46 m from (0, 0.9, 0).
     keep.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), d.cullRadius);
@@ -1214,6 +1297,7 @@ AFRAME.registerComponent('extra', {
     root.visible = false;
     this.el.setObject3D('mesh', root);
 
+    this.setupPose(root);
     this.mixer = new THREE.AnimationMixer(root);
     this.actions = {};
     this.animations = gltf.animations;   // for drive() (a horse pulling the moving buggy)
@@ -1326,8 +1410,11 @@ AFRAME.registerComponent('extra', {
     // Animation: every frame close by, every 2nd frame further out (time summed, no slow-down).
     this.acc += dt;
     if (this.dist <= EXTRAS.fullRateWithin || (frame & 1) === 0) {
-      this.mixer.update(this.acc);
+      const step = this.acc;
+      if (this.pose && this.pose.saved) this.restorePose();
+      this.mixer.update(step);
       this.acc = 0;
+      if (this.pose) this.postPose(step);   // only on frames where the mixer posed the bones
     }
 
     if (this.data.bark) this.updateBark(time);
@@ -1408,9 +1495,11 @@ AFRAME.registerComponent('extra', {
     this.timer = 0;
     this.clearFor = 0;
     this.walkW = 1;
-    this.speed = (EXTRAS.walkSpeed[d.kit] || 0.9) * d.walkRate * this.el.object3D.scale.x;
+    // Stage A: a stooped walker walks slower; a wider build has a longer stride (z scaled).
+    const rate = d.walkRate * (1 - 0.15 * THREE.MathUtils.clamp(d.stoop, 0, 1));
+    this.speed = (EXTRAS.walkSpeed[d.kit] || 0.9) * rate * this.el.object3D.scale.x * (this.build_ || 1);
     const w = this.actions[d.walkClip], idle = this.actions[d.idleClip];
-    if (w) { w.play(); w.timeScale = d.walkRate; w.time = Math.random() * w.getClip().duration; }
+    if (w) { w.play(); w.timeScale = rate; w.time = Math.random() * w.getClip().duration; }
     if (idle) { idle.play(); idle.time = Math.random() * idle.getClip().duration; }
     this.setWeights();
     this.place();
@@ -1518,11 +1607,169 @@ AFRAME.registerComponent('extra', {
   },
 
   // Which clip this extra plays at scene time `time` (ms): `clip`, or for a pair whose turn it is.
+  // With `pair`, the turn number comes from the pair's own seeded clock (the same for both
+  // partners, so they stay opposite), so pairs no longer all switch at the same instant.
   turnClip(time) {
     const d = this.data;
     if (!d.alt) return d.clip;
-    const n = Math.floor(time / 1000 / Math.max(0.5, d.turns)) + (d.phase ? 1 : 0);
+    const turn = d.pair ? this.sys.pairTurn(d.pair, time / 1000) : Math.floor(time / 1000 / Math.max(0.5, d.turns));
+    const n = turn + (d.phase ? 1 : 0);
     return (n & 1) ? d.alt : d.clip;
+  },
+
+  /* ---- stage A: build, stoop, glance and nod, on top of the clip (PLAN.md "People, round 3") ---- */
+
+  // Find the five bones and their chains up to the model root, and which axis of the Head bone
+  // is "up" (that one keeps scale 1 when the head is scaled back to its own shape).
+  setupPose(root) {
+    const d = this.data;
+    this.pose = null;
+    if (d.kit === 'horse') return;
+    const names = ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head'];
+    const found = {};
+    root.traverse((o) => { if (o.isBone && names.indexOf(o.name) >= 0 && !found[o.name]) found[o.name] = o; });
+    if (!names.every((n) => found[n])) return;
+    const bones = names.map((n) => found[n]);
+    const chains = bones.map((b) => {
+      const c = [];
+      for (let o = b; o && o !== root; o = o.parent) c.unshift(o);
+      return c;
+    });
+    const P = {
+      bones, chains,
+      look: d.look && d.hideBeyond > 0,     // never riders (hideBeyond 0)
+      stoop: THREE.MathUtils.clamp(d.stoop, 0, 1),
+      headUp: 1,
+      state: 'idle', t: 0,                  // idle | look | rest
+      w: 0,                                 // 0 ... 1: how far into the glance (eased)
+      yaw: 0, pitch: 0,                     // rad, smoothed aim toward the visitor (model frame)
+      nodWait: -1, nodT: -1, armed: true,
+      // The clip's pose of the five bones (and the head's scale) before the layer changed them.
+      // three.js's mixer writes a value only when it changes, so the layer's changes must be
+      // undone before the next mixer update, or they would add up.
+      saved: false, baseQ: bones.map(() => new THREE.Quaternion()), baseS: new THREE.Vector3(),
+      q: new THREE.Quaternion(), dq: new THREE.Quaternion(), a: new THREE.Vector3(),
+      cam: new THREE.Vector3(), head: new THREE.Vector3()
+    };
+    this.pose = P;
+    // Rest pose: the root frame's up, in the Head bone's frame; its largest component is "up".
+    const v = new THREE.Vector3(0, 1, 0).applyQuaternion(this.chainQ(chains[4], P.q).invert());
+    const av = [Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)];
+    P.headUp = av.indexOf(Math.max(av[0], av[1], av[2]));
+  },
+
+  // Rotation of the last bone of `chain` relative to the model root (product down the chain).
+  chainQ(chain, out) {
+    out.identity();
+    for (let i = 0; i < chain.length; i++) out.multiply(chain[i].quaternion);
+    return out;
+  },
+
+  // Turn bone `k` by `angle` (rad) about `axis`, given in the model root's frame (current pose).
+  turnBone(k, axis, angle) {
+    if (!angle) return;
+    const P = this.pose;
+    this.chainQ(P.chains[k], P.q).invert();
+    P.a.copy(axis).applyQuaternion(P.q);
+    P.dq.setFromAxisAngle(P.a, angle);
+    P.bones[k].quaternion.multiply(P.dq);
+  },
+
+  restorePose() {
+    const P = this.pose;
+    for (let k = 0; k < 5; k++) P.bones[k].quaternion.copy(P.baseQ[k]);
+    P.bones[4].scale.copy(P.baseS);
+    P.saved = false;
+  },
+
+  // After the mixer: head back to its own shape, stoop, then the glance and the nod.
+  postPose(dt) {
+    const P = this.pose, L = EXTRAS.look, D2R = Math.PI / 180;
+    for (let k = 0; k < 5; k++) P.baseQ[k].copy(P.bones[k].quaternion);
+    P.baseS.copy(P.bones[4].scale);
+    P.saved = true;
+    // 1) Build: undo the model root's width/depth scale on the head (and the hat on it).
+    if (this.build_ !== 1) {
+      const s = P.bones[4].scale, inv = 1 / this.build_;
+      if (P.headUp !== 0) s.x *= inv;
+      if (P.headUp !== 1) s.y *= inv;
+      if (P.headUp !== 2) s.z *= inv;
+    }
+    // 2) Stoop: forward pitch down the spine, the head tipped back so the gaze stays level.
+    if (P.stoop > 0) {
+      for (let k = 0; k < 5; k++) this.turnBone(k, POSE_X, EXTRAS.stoopDeg[k] * D2R * P.stoop);
+    }
+    // 3) Glance and nod.
+    if (!P.look) return;
+    this.updateLook(dt);
+    if (P.w <= 0 && P.nodT < 0) return;
+    // Behind the camera: keep the state, skip the bones (nothing pops when the visitor turns round).
+    const f = this.sys.camForward();
+    if ((this.myPos.x - this.headPos.x) * f.x + (this.myPos.z - this.headPos.z) * f.z < -0.5) return;
+    const e = P.w * P.w * (3 - 2 * P.w);              // smoothstep: ease in and out
+    const yaw = P.yaw * e, pitch = P.pitch * e;
+    let nod = 0;
+    if (P.nodT >= 0) {
+      const t = P.nodT, a = L.nodDown, b = L.nodUp;
+      const k = t < a ? 0.5 - 0.5 * Math.cos(Math.PI * t / a)
+        : 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, (t - a) / b));
+      nod = L.nodDeg * D2R * k;
+    }
+    // Yaw about the model's up; pitch (and nod) about the axis across the new line of sight.
+    POSE_SIDE.set(Math.cos(yaw), 0, -Math.sin(yaw));
+    this.turnBone(3, POSE_Y, yaw * L.neck);
+    this.turnBone(3, POSE_SIDE, pitch * L.neck);
+    this.turnBone(4, POSE_Y, yaw * (1 - L.neck));
+    this.turnBone(4, POSE_SIDE, pitch * (1 - L.neck) + nod);
+  },
+
+  // The glance (B1): idle -> look (at most 6 s) -> rest (at least 4 s) -> idle. Worked out in the
+  // model root's frame, so a mirrored or scaled figure turns the right way.
+  updateLook(dt) {
+    const P = this.pose, L = EXTRAS.look, D2R = Math.PI / 180;
+    if (this.dist > L.rearm) P.armed = true;
+    let inside = false, yawT = 0, pitchT = 0;
+    if (this.dist <= L.leave + 0.5) {
+      const m = P.bones[4].matrixWorld.elements;           // the head as drawn last frame
+      P.head.set(m[12], m[13], m[14]);
+      P.cam.copy(this.headPos);
+      this.model.worldToLocal(P.cam);
+      this.model.worldToLocal(P.head);
+      const dx = P.cam.x - P.head.x, dz = P.cam.z - P.head.z;
+      const ang = Math.atan2(dx, dz);
+      inside = Math.abs(ang) <= L.front * D2R && this.dist <= (P.state === 'look' ? L.leave : L.radius);
+      yawT = THREE.MathUtils.clamp(ang, -L.maxYaw * D2R, L.maxYaw * D2R);
+      pitchT = THREE.MathUtils.clamp(-Math.atan2(P.cam.y - P.head.y, Math.hypot(dx, dz)),
+        -L.maxPitch * D2R, L.maxPitch * D2R);
+    }
+    P.t += dt;
+    if (P.state === 'idle' && inside) {
+      P.state = 'look'; P.t = 0;
+      if (P.armed) {                                         // first glance of this approach
+        P.armed = false;
+        const panel = this.el.sceneEl.systems.dialogue;      // a townsperson talking: look only
+        if (!(panel && panel.active) && Math.random() < L.nodChance) P.nodWait = L.nodAfter;
+      }
+    } else if (P.state === 'look' && (!inside || P.t >= L.hold)) {
+      P.state = 'rest'; P.t = 0;
+    } else if (P.state === 'rest' && P.t >= L.rest) {
+      P.state = 'idle'; P.t = 0;
+    }
+    P.w = THREE.MathUtils.clamp(P.w + (P.state === 'look' ? dt : -dt) / L.ease, 0, 1);
+    if (inside) {                                            // the aim follows smoothly (no snapping)
+      const k = 1 - Math.exp(-dt / 0.15);
+      P.yaw += (yawT - P.yaw) * k;
+      P.pitch += (pitchT - P.pitch) * k;
+    }
+    // The nod: after the head has turned, down in 0.25 s and back in 0.35 s.
+    if (P.nodWait >= 0) {
+      P.nodWait -= dt;
+      if (P.state !== 'look') P.nodWait = -1;
+      else if (P.nodWait < 0) P.nodT = 0;
+    } else if (P.nodT >= 0) {
+      P.nodT += dt;
+      if (P.nodT > L.nodDown + L.nodUp) P.nodT = -1;
+    }
   },
 
   /* ---- the one line ---- */
