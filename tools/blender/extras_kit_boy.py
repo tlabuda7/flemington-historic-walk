@@ -361,7 +361,7 @@ def build_closed_shirt(G, mat):
         mid.append(q)
     rows += [mid, neck_row]
     mb.grid(rows, mat, closed=True)
-    soft_collar(mb, G, mat)
+    soft_collar(mb, G, mat, tuck_from=0.0)        # kit fix 2026-12-01: tucked into the neckline all round
     return mb.build(bpy.data.collections[COLL], orient=G.ref_torso())
 
 
@@ -400,7 +400,7 @@ def build_open_vest(G, mat):
 def build_front_braces(G, mat):
     """X8: shirt front in the waistcoat opening + soft collar + braces (build_cap)."""
     mb = MBX("front")
-    shirt_panel(mb, G, mat, 1.00, 1.425, n_rows=6, half=0.70, cols=5)
+    shirt_panel(mb, G, mat, 1.00, 1.425, n_rows=6, half=1.00, cols=5)    # kit fix 2026-12-01: was 0.70 (a see-through wedge beside the collar under the open waistcoat)
     soft_collar(mb, G, mat)
     S = G.S
     for sg in (1, -1):
@@ -506,7 +506,25 @@ def build_outfits(G, sk, donor, arm):
     def collar_f(p):
         rr = math.hypot(p.x, p.y + 0.005)
         return 0.85 * min(1.0, max(0.0, (p.z - 1.37) / 0.03)) * min(1.0, max(0.0, (0.15 - rr) / 0.04))
-    blend_to_bone(sh, "spine_03", collar_f)
+    # kit fix 2026-12-01: the collar's upper rows follow the neck as the man kit's shirt fronts do
+    # (it stayed on spine_03 and the bent neck left it in Kneel / Crouch), and the collar lid's
+    # inner ring (inside the neck: extras_kit.collar_lid) stays 100 % on the neck.
+    N = G.N
+
+    def in_neck(p):
+        if p.z < 1.42:
+            return False
+        c = N.centre(p.z); u1 = -p.y - c[0]; u2 = p.x - c[1]
+        return math.hypot(u1, u2) < N.radius(p.z, math.atan2(u2, u1)) - 0.012
+
+    def neck_f(p):
+        if in_neck(p):
+            return 1.0
+        if p.z > 1.42 and math.hypot(p.x, p.y + 0.01) < 0.085:
+            return 0.55 if p.y < 0.0 else 0.30
+        return 0.0
+    blend_to_bone(sh, "spine_03", lambda p: 0.0 if in_neck(p) else collar_f(p))
+    blend_to_bone(sh, "neck_01", neck_f)
     blend_to_bone(sh, "pelvis", lambda p: 0.85 * smooth01((ZX["band_lo"] + 0.03 - p.z) / 0.08))
     # ---- X8 shoeshine
     o = "shoeshine"
@@ -845,6 +863,8 @@ def build_all():
         for o in bpy.data.collections[WORK].objects:
             o.hide_set(True)
         bpy.ops.wm.save_mainfile()
+    global LAST
+    LAST = dict(G=G, arm=arm, K=K_, S=S_)
     return K_, S_
 
 

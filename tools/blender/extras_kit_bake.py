@@ -928,7 +928,9 @@ def clerk_fix(ob, by):
     print("CLERK FIX: hip rings flared + crotch closed as the cap's (+20 tris, no new texels); tris", _tris(ob))
 
 
-VARIANT_FIX = {"clerk": clerk_fix}
+# kit fix 2026-12-01: extras_kit.build_legs now makes every pair of trousers one connected surface
+# (fork at the crotch, no hip step), so the clerk needs no patch any more (clerk_fix is kept for reference).
+VARIANT_FIX = {}
 
 
 def make_lo(body, max_tris=None):

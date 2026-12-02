@@ -28,6 +28,13 @@ Same pipeline as the talking townsfolk: tools/blender/npc_pickell.py is loaded a
     piles, feet planted) and Drive (UAL Driving_Loop re-posed into the Model T's left seat).
   Every part carries ob["block"] = the 512 px atlas block it is unwrapped into
   (skin_man | sweeper | props), see extras_kit_bake.py.
+  * KIT FIX 2026-12-01 (close-up audit; search "KIT FIX" / "kit fix" below): trousers are one
+    connected surface with a fork at the crotch and legs skinned to their own side only
+    (build_legs, own_side_legs); shirt collars tuck into the neckline, start their fall on the
+    stand and have a lid to the neck (soft_collar, club_collar, collar_lid, stand_mid, fall_row);
+    the neck skin is a column inside the collar (neck_column); hems clear the heel; the delivery
+    coat follows the trouser legs (coat_follow_legs). Used by the boy kit too. Check renders:
+    tools/blender/kitfix_preview.py.
 
 Blender: Z up, metres, front faces -Y, origin on the ground between the feet.
 """
@@ -147,6 +154,10 @@ class MBX(MB):
             ng.data[k].value = d is None
             for li, vi in zip(poly.loop_indices, poly.vertices):
                 lay.data[li].uv = d[vi] if d is not None else (0.0, 0.0)
+        lid = getattr(self, "lid", None)
+        if lid:                     # collar lid: inner ring vertices (neck_fill_weights)
+            at = me.attributes.new("lidin", "FLOAT", "POINT")
+            at.data.foreach_set("value", [1.0 if i in lid else 0.0 for i in range(len(me.vertices))])
         return ob
 
 
@@ -262,7 +273,9 @@ class GarmentsX(Garments):
 
     def zneck_v(self, p):
         pf = abs(((p + math.pi) % TAU) - math.pi)
-        return 1.398 + 0.018 * (pf / math.pi) ** 0.8
+        # kit fix 2026-12-01: the back of the neckline rises to just under the collar's fall (was
+        # + 0.018: a 3 cm band of shirt showed between the waistcoat and the collar at the back)
+        return 1.398 + 0.040 * (pf / math.pi) ** 0.8
 
     def build_vest(self, c):
         W, N = self.W, self.N
@@ -305,18 +318,7 @@ class GarmentsX(Garments):
                 for z in zs]
         mb.grid(rows, "SHIRT")
         # soft turn-down collar: stand + fall, open in a narrow V at the throat (top button done up)
-        zb = lambda p: 1.425 + 0.024 * (0.5 - 0.5 * math.cos(p))
-        phis = np.linspace(math.radians(8), math.radians(352), 15)
-        stand_b = [N.surf(zb(p) - 0.014, p, 0.0062) for p in phis]
-        stand0 = [N.surf(zb(p) + 0.002, p, 0.0040) for p in phis]
-        stand1 = [N.surf(zb(p) + 0.032, p, 0.0040) for p in phis]
-        fall = []
-        for t, dz, dr in ((0.0, 0.034, 0.0075), (1.0, -0.004, 0.0150)):
-            p0 = math.radians(10 + 18 * t)
-            fall.append([N.surf(zb(p0 + (TAU - 2 * p0) * u) + dz, p0 + (TAU - 2 * p0) * u, dr)
-                         for u in np.linspace(0.0, 1.0, 15)])
-        mb.grid([stand_b, stand0, stand1], "SHIRT")
-        mb.grid(fall, "SHIRT")
+        soft_collar(mb, self, "SHIRT")
         return mb.build(c, orient=self.ref_torso(0.02))
 
     # ------------------------------------------------------------------ shirt sleeves (rolled)
@@ -354,10 +356,26 @@ class GarmentsX(Garments):
         B = self.B; co = B.co
         mb = MBX("trousers")
         T = self.T
-        zs = np.linspace(self.crotch + 0.048, ZX["tr_top"], 4)
+        cr = self.crotch
+        # KIT FIX 2026-12-01: the trousers are ONE connected surface. The hip tube's lowest ring is
+        # the fork: it dips toward the crotch at the front and back mid line, and each leg hangs
+        # from its half of that ring + the crotch point (12 = 11 + 1 vertices, see `fork` below).
+        # Before, the hip tube and the two leg tubes were three loose shells closed by a cone: a
+        # step at the hips, and inner-thigh vertices skinned to the OTHER leg (a hanging wedge).
+        zs = np.linspace(cr + 0.048, ZX["tr_top"], 4)
         phis = np.linspace(0, TAU, 20, endpoint=False)
-        mb.grid([[T.surf(z, p, 0.008 if z > self.crotch + 0.06 else 0.002) for p in phis] for z in zs],
-                "TROUSERS", closed=True)
+
+        def hip_pt(zi, z, p):
+            if zi > 0:
+                return T.surf(z, p, 0.008)
+            pf = abs(((p + math.pi) % TAU) - math.pi)
+            d = min(pf, math.pi - pf)                       # 0 on the mid line (front or back)
+            return T.surf(z - 0.030 * max(0.0, 1.0 - d / math.radians(40)), p, 0.010)
+        hip0 = mb.grid([[hip_pt(zi, z, p) for p in phis] for zi, z in enumerate(zs)], "TROUSERS", closed=True)
+        yc = 0.5 * (mb.v[hip0].y + mb.v[hip0 + 10].y) + 0.004
+        ci = len(mb.v)
+        mb.v.append(Vector((0.0, yc, cr - 0.004)))          # the crotch point
+        leg_side = {}                                       # vertex index -> +1 (his left) / -1
         shoe_mb = MBX("shoes")
         for side, sg in (("l", 1), ("r", -1)):
             w = B.ws([f"thigh_{side}", f"calf_{side}", f"foot_{side}"])
@@ -375,11 +393,45 @@ class GarmentsX(Garments):
 
             def hem_z(p, base):
                 return base + 0.034 * max(0.0, math.cos(p)) ** 1.5    # front rests on the instep
-            zs = [0.12, 0.22, 0.33, 0.44, 0.53, 0.62, 0.71, self.crotch + 0.065]
-            rows = [[L.point(z, p, rad(z, p)) for p in ph] for z in zs]
-            inner = [L.point(hem_z(p, 0.050), p, rad(0.08, p) - 0.005) for p in ph]
-            hem = [L.point(hem_z(p, 0.040), p, rad(0.08, p) + 0.002) for p in ph]
-            mb.grid([inner, hem] + rows, "TROUSERS", closed=True)
+            z_top = cr - 0.030
+            zs = [0.12, 0.22, 0.33, 0.44, 0.53, 0.62, min(0.71, z_top - 0.045), z_top]
+
+            def own_side(q):                 # a trouser leg never crosses the mid line
+                if q.x * sg < 0.003:
+                    q.x = sg * 0.003
+                return q
+            # kit fix 2026-12-01: the hem clears the shoe's heel counter (the heel stuck out through
+            # the back of the hem as a ragged patch): behind the leg the three lowest rings are at
+            # least as far from the leg axis as the heel's back corners (+ 7 mm)
+            ffw = B.ws([f"foot_{side}", f"ball_{side}"])
+            ffm = (ffw >= 0.4) & (co[:, 0] * sg > 0.0) & (co[:, 2] < 0.10)
+            heel_back = float(co[ffm][:, 1].max()) + 0.010               # = the shoe's heel_y below
+
+            def cuff(z, p, r, k=1.0):
+                back = smooth01((-math.cos(p) - 0.15) / 0.5)
+                if back <= 0.0:
+                    return r
+                need = math.hypot(heel_back + 0.007 + L.centre(z)[0], 0.026)
+                return max(r, r + k * back * (need - r))
+            rows = [[own_side(L.point(z, p, cuff(z, p, rad(z, p), 0.5) if z < 0.13 else rad(z, p))) for p in ph]
+                    for z in zs]
+            inner = [L.point(hem_z(p, 0.050), p, cuff(0.05, p, rad(0.08, p)) - 0.005) for p in ph]
+            hem = [L.point(hem_z(p, 0.040), p, cuff(0.04, p, rad(0.08, p)) + 0.002) for p in ph]
+            lb = mb.grid([inner, hem] + rows, "TROUSERS", closed=True)
+            for i_ in range(lb, len(mb.v)):
+                leg_side[i_] = sg
+            # the fork: leg ring vertex j (j = 0 front, 3 = +x, 6 back, 9 = -x) hangs from the hip
+            # ring vertex k (k = 0 front mid, 5 = +x, 10 back mid, 15 = -x) or the crotch point
+            top = lb + (len(rows) + 1) * 12
+            if sg > 0:
+                fork = {9: ci, 10: hip0, 11: hip0 + 1}
+                fork.update({j: hip0 + j + 2 for j in range(0, 9)})
+            else:
+                fork = {3: ci, 2: hip0, 1: hip0 + 19, 0: hip0 + 18, 11: hip0 + 17, 10: hip0 + 16}
+                fork.update({j: hip0 + j + 6 for j in range(4, 10)})
+            for j in range(12):
+                j1 = (j + 1) % 12
+                mb.f.append((fork[j], fork[j1], top + j1, top + j)); mb.fm.append("TROUSERS"); mb.fuv.append(None)
             # shoe: a plain black work shoe (blucher last), low poly
             fw = B.ws([f"foot_{side}", f"ball_{side}"])
             fm = (fw >= 0.4) & (co[:, 0] * sg > 0.0) & (co[:, 2] < 0.10)
@@ -414,9 +466,12 @@ class GarmentsX(Garments):
             shoe_mb.fan(first, cb, "SHOE")
             shoe_mb.fan(last, ct, "SHOE")
         lx, rx = self.bones["thigh_l"][0].x, self.bones["thigh_r"][0].x
-        tro = mb.build(c, orient=lambda p: ((lx if p.x > 0 else rx) if p.z < self.crotch else 0.0,
-                                            -T.centre(min(max(p.z, T.ss[0]), T.ss[-1]))[0] if p.z >= self.crotch else 0.02,
+        zf = cr + 0.012                      # below: a leg (or the fork), facing away from its thigh axis
+        tro = mb.build(c, orient=lambda p: ((lx if p.x > 0 else rx) if p.z < zf else 0.0,
+                                            -T.centre(min(max(p.z, T.ss[0]), T.ss[-1]))[0] if p.z >= zf else 0.02,
                                             p.z))
+        at = tro.data.attributes.new("legside", "INT", "POINT")      # read by own_side_legs, then removed
+        at.data.foreach_set("value", [leg_side.get(i_, 0) for i_ in range(len(tro.data.vertices))])
         fl, fr = self.bones["foot_l"][0].x, self.bones["foot_r"][0].x
         sho = shoe_mb.build(c, orient=lambda p: ((fl if p.x > 0 else fr), -0.07, 0.035))
         return tro, sho
@@ -513,6 +568,47 @@ def fill_eye_sockets(ob, eyes):
     print("EYES socket verts moved", n)
 
 
+COLLAR_SHAPES = ((1.425, 0.024, 0.032, 8.0, 15),      # soft_collar: zb base, zb rise to the back, top, open deg, n
+                 (1.428, 0.028, 0.040, 9.0, 14))      # club_collar
+
+
+def neck_column(lo, N):
+    """KIT FIX 2026-12-01: inside the collars the neck skin is a column that fits inside the collar's
+    top edge. The collars are 14 / 15-sided rings through points of the neck field; where the neck
+    turns into the shoulder slope (about 120 deg from the front) the real skin bulges out between
+    two ring points, and the head part (cut from the body at z > 1.398 inside an ellipse) also took
+    in the start of the shoulder slope lower down: those faces stuck out through the collar as
+    small skin-coloured and dark triangles (the reviewer's "specks"). Every head vertex below the
+    collar top is pulled inside the collar's top polygon (2 mm clear of the cloth); just above the
+    top edge the limit opens as a cone, so the visible neck keeps its shape."""
+    c = np.array(N.centre(1.47), float)
+    polys = []
+    for z0, rise, top, open_deg, n in COLLAR_SHAPES:
+        zt = lambda ph, z0=z0, rise=rise, top=top: z0 + rise * (0.5 - 0.5 * math.cos(ph)) + top
+        pts = []
+        for ph in np.linspace(math.radians(open_deg), math.radians(360 - open_deg), n):
+            q = N.surf(zt(ph), ph, 0.002)
+            pts.append((-q.y, q.x))                     # (e1, e2) components: e1 = front, e2 = his left
+        polys.append((pts, zt))
+    n_in = 0
+    for v in lo.data.vertices:
+        u = np.array((-v.co.y, v.co.x)) - c
+        r = float(np.hypot(u[0], u[1]))
+        if r < 1e-6 or v.co.z > 1.53:
+            continue
+        ph = math.atan2(u[1], u[0])
+        lim = 1e9
+        for pts, zt in polys:
+            rr = ray_poly(pts, c, u / r)
+            lim = min(lim, rr + 1.5 * max(0.0, v.co.z - (zt(ph) - 0.004)))
+        if r > lim:
+            k = lim / r
+            v.co.x = c[1] + u[1] * k; v.co.y = -(c[0] + u[0] * k)
+            n_in += 1
+    lo.data.update()
+    print("NECK column: vertices pulled inside the collar ring", n_in)
+
+
 def stage_skin(src, garments, lm):
     work = bpy.data.collections[WORK]
     main = bpy.data.collections[COLL]
@@ -599,6 +695,7 @@ def stage_skin(src, garments, lm):
     bm_.to_mesh(lo.data); bm_.free()
     fill_eye_sockets(lo, src["Eyes"])
     decimate_to(lo, HEAD_TRIS)
+    neck_column(lo, garments.N)
     bm_ = bmesh.new(); bm_.from_mesh(lo.data); bm_.normal_update()
     for v in bm_.verts:                      # scalp never pokes through the thin hair shell
         t = min(1.0, max(0.0, (v.co.z - z_hair(az_of(v.co)) + 0.002) / 0.004))
@@ -699,6 +796,9 @@ def stage_weights(parts, donor, arm, crotch):
             blend_to_bone(ob, "spine_03", collar_f)
             blend_to_bone(ob, "pelvis", lambda p: 0.85 * smooth01((ZX["band_lo"] + 0.03 - p.z) / 0.08))
         finish_weights(ob, smooth=0 if name in ("head", "hands", "hair") else (3 if name in ("vest", "apron") else 2))
+        if name == "trousers":
+            own_side_legs(ob)
+        neck_fill_weights(ob)
         m = ob.modifiers.new("Armature", "ARMATURE")
         m.object = arm
     for ob in parts.values():
@@ -1376,37 +1476,123 @@ def wc_panels(mb, G, mat, x_open_fn, zs, cols=5, p1_deg=105):
         mb.grid(rows, mat)
 
 
-def club_collar(mb, G, mat, n=14):
+# KIT FIX 2026-12-01 (collars; "a hole in the neck of a boy"). Seen from behind and from above
+# (an adult looks down on a boy's collar) the shirt collars showed three faults:
+#   1. a see-through band at the back between the collar and the waistcoat / shirt neckline (the
+#      stand ended 2 cm above the neckline): the stand's lowest row now TUCKS INTO the neckline
+#      (collar_tuck: 1 cm below it, inside it) from the sides round the back;
+#   2. a dark slot between the stand and the fall (the fall started 3.5 mm outside the stand):
+#      the fall now starts ON the stand's top edge;
+#   3. the open gap between the neck and the collar: closed by a LID a few mm below the top edge,
+#      from the stand in to well inside the neck; its inner ring (attribute "lidin") is skinned to
+#      the neck (neck_fill_weights), so the lid bridges the gap when the head bends (Kneel, Crouch).
+COLLAR_LID = 0.022           # how far inside the neck surface the lid's inner ring sits
+
+
+def collar_tuck(G, zb, p, dz, tuck_from):
+    """Height of the stand's lowest row: `zb - dz` at the throat (as before), blending to 1 cm
+    below the garment neckline (GarmentsX.zneck_v) from `tuck_from` (rad from the front) on."""
+    k = smooth01((pf_of(p) - tuck_from) / math.radians(50))
+    return (1 - k) * (zb(p) - dz) + k * min(zb(p) - dz, G.zneck_v(p) - 0.010)
+
+
+def collar_lid(mb, G, mat, zb, phis, dz, top):
+    """`top` = the stand's top row; the lid's outer ring hangs straight below it."""
+    N = G.N
+    b = mb.grid([[Vector((t.x, t.y, zb(p) + dz)) for t, p in zip(top, phis)],
+                 [N.surf(zb(p) + dz - 0.006, p, -COLLAR_LID) for p in phis]], mat)
+    n = len(phis)
+    mb.lid = set(getattr(mb, "lid", ())) | set(range(b + n, b + 2 * n))
+
+
+def fall_row(G, zb, row, top_dz, lo, hi):
+    """Evens out one row of the collar's fall. The rows are points of the neck field + an offset;
+    where the neck turns into the shoulder slope the field's radius jumps between two neighbouring
+    points, which folded the fall into a sharp crease there (a dark slit from the side). Each
+    point keeps its direction and height, but its distance beyond the stand's top edge is kept
+    between `lo` and `hi` and smoothed along the row."""
+    N = G.N
+    c = N.centre(1.47)
+    pol = []
+    for q in row:
+        u1 = -q.y - c[0]; u2 = q.x - c[1]
+        ph = math.atan2(u2, u1)
+        t = N.surf(zb(ph) + top_dz, ph, 0.004)
+        pol.append((ph, math.hypot(u1, u2) - math.hypot(-t.y - c[0], t.x - c[1]), math.hypot(-t.y - c[0], t.x - c[1])))
+    d = [min(hi, max(lo, x[1])) for x in pol]
+    for _ in range(2):
+        d = [d[0]] + [0.25 * d[i - 1] + 0.5 * d[i] + 0.25 * d[i + 1] for i in range(1, len(d) - 1)] + [d[-1]]
+    out = []
+    for q, (ph, _d, rt), dd in zip(row, pol, d):
+        r = rt + dd
+        out.append(Vector((c[1] + r * math.sin(ph), -(c[0] + r * math.cos(ph)), q.z)))
+    return out
+
+
+def stand_mid(G, zb, phis, top, dz):
+    """The stand's middle row. At the throat it hugs the neck (+ 4 mm) as before. Round the back
+    the neck widens downward into the shoulder slope and the stand used to follow it, lying almost
+    in the plane of the fall above it: the two crossed each other in places, which baked a small
+    dark V into the fall (the reviewer's "V-notch"). There the row now hangs straight below the top
+    row (the neck skin inside is a column: neck_column), well clear of the fall."""
+    N = G.N
+    c = N.centre(1.47)
+    rad = lambda q: math.hypot(-q.y - c[0], q.x - c[1])
+    row = []
+    for t, p in zip(top, phis):
+        q = N.surf(zb(p) + dz, p, 0.004)
+        row.append(Vector((t.x, t.y, q.z)) if rad(q) > rad(t) else q)
+    return row
+
+
+def club_collar(mb, G, mat, n=14, tuck_from=0.0):
     N = G.N
     zb = lambda p: 1.428 + 0.028 * (0.5 - 0.5 * math.cos(p))
     phis = np.linspace(math.radians(9), math.radians(351), n)
-    mb.grid([[N.surf(zb(p) - 0.016, p, 0.0065) for p in phis], [N.surf(zb(p), p, 0.004) for p in phis],
-             [N.surf(zb(p) + 0.04, p, 0.004) for p in phis]], mat)
-    fall = []
-    for t, dz, dr in ((0.0, 0.041, 0.0075), (0.5, 0.022, 0.0128), (1.0, -0.006, 0.0160)):
+    top = [N.surf(zb(p) + 0.04, p, 0.004) for p in phis]
+    mb.grid([[N.surf(collar_tuck(G, zb, p, 0.016, tuck_from), p, 0.0065 - 0.002 * smooth01((pf_of(p) - tuck_from) / 0.9))
+              for p in phis], stand_mid(G, zb, phis, top, 0.0), top], mat)
+    collar_lid(mb, G, mat, zb, phis, 0.033, top)
+    fall = [list(top)]
+    for t, dz, dr in ((0.5, 0.022, 0.0128), (1.0, -0.006, 0.0160)):
         p0 = math.radians(11 + 16 * t ** 1.4)
         row = []
         for u in np.linspace(0.0, 1.0, n):
             p = p0 + (TAU - 2 * p0) * u
             corner = max(0.0, 1 - (pf_of(p) - p0) / math.radians(14)) if t > 0.9 else 0.0
             row.append(N.surf(zb(p) + dz + 0.010 * corner ** 1.5, p, dr))
-        fall.append(row)
+        fall.append(fall_row(G, zb, row, 0.04, 0.005 if t < 0.9 else 0.010, 0.016 if t < 0.9 else 0.030))
     mb.grid(fall, mat)
 
 
-def soft_collar(mb, G, mat, n=15):
-    """The sweeper's soft turn-down collar."""
+def soft_collar(mb, G, mat, n=15, tuck_from=0.0):
+    """The sweeper's soft turn-down collar (all shirt outfits of the man and boy kits)."""
     N = G.N
     zb = lambda p: 1.425 + 0.024 * (0.5 - 0.5 * math.cos(p))
     phis = np.linspace(math.radians(8), math.radians(352), n)
-    mb.grid([[N.surf(zb(p) - 0.014, p, 0.0062) for p in phis], [N.surf(zb(p) + 0.002, p, 0.0040) for p in phis],
-             [N.surf(zb(p) + 0.032, p, 0.0040) for p in phis]], mat)
-    fall = []
-    for t, dz, dr in ((0.0, 0.034, 0.0075), (1.0, -0.004, 0.0150)):
-        p0 = math.radians(10 + 18 * t)
-        fall.append([N.surf(zb(p0 + (TAU - 2 * p0) * u) + dz, p0 + (TAU - 2 * p0) * u, dr)
-                     for u in np.linspace(0.0, 1.0, n)])
-    mb.grid(fall, mat)
+    top = [N.surf(zb(p) + 0.032, p, 0.0040) for p in phis]
+    mb.grid([[N.surf(collar_tuck(G, zb, p, 0.014, tuck_from), p, 0.0062 - 0.002 * smooth01((pf_of(p) - tuck_from) / 0.9))
+              for p in phis], stand_mid(G, zb, phis, top, 0.002), top], mat)
+    collar_lid(mb, G, mat, zb, phis, 0.026, top)
+    p0 = math.radians(28)
+    mb.grid([list(top), fall_row(G, zb, [N.surf(zb(p0 + (TAU - 2 * p0) * u) - 0.004, p0 + (TAU - 2 * p0) * u, 0.0150)
+                                         for u in np.linspace(0.0, 1.0, n)], 0.032, 0.010, 0.030)], mat)
+
+
+def neck_fill_weights(ob):
+    """The collar lid's inner ring follows the neck (100 % neck_01), whatever the collar does."""
+    at = ob.data.attributes.get("lidin")
+    if at is None:
+        return
+    vals = [d.value for d in at.data]
+    g = ob.vertex_groups.get("neck_01") or ob.vertex_groups.new(name="neck_01")
+    idx = [i for i, v in enumerate(vals) if v > 0.5]
+    for vg in ob.vertex_groups:
+        if vg != g:
+            vg.remove(idx)
+    g.add(idx, 1.0, "REPLACE")
+    ob.data.attributes.remove(ob.data.attributes["lidin"])
+    print("COLLAR lid", ob.name, len(idx), "inner vertices on neck_01")
 
 
 def shirt_panel(mb, G, mat, z0, z1=1.435, n_rows=4, half=0.62, cols=5):
@@ -1460,9 +1646,40 @@ def bow_tie(mb, G, mat):
         mb.grid(rows, mat)
 
 
+def own_side_legs(ob):
+    """KIT FIX 2026-12-01: a trouser-leg vertex (attribute "legside" from build_legs) never follows
+    the OTHER leg's bones. The weights are copied from the body by nearest surface, and for the
+    inner-thigh vertices near the mid line that is sometimes the other thigh: those vertices
+    stayed behind with the other leg and hung between the thighs as a jagged wedge. Their
+    other-side weight is given to the same bone of their own side. Call after finish_weights."""
+    at = ob.data.attributes.get("legside")
+    if at is None:
+        return 0
+    side = [d.value for d in at.data]
+    names = {g.index: g.name for g in ob.vertex_groups}
+    n = 0
+    for v in ob.data.vertices:
+        sg = side[v.index]
+        if sg == 0:
+            continue
+        bad, good = ("_r", "_l") if sg > 0 else ("_l", "_r")
+        for gi, w in [(ge.group, ge.weight) for ge in v.groups]:      # copied: the loop edits v.groups
+            nm = names[gi]
+            if nm.endswith(bad) and w > 0.0:
+                tgt = ob.vertex_groups.get(nm[:-2] + good) or ob.vertex_groups.new(name=nm[:-2] + good)
+                names[tgt.index] = tgt.name
+                ob.vertex_groups[nm].remove([v.index])
+                tgt.add([v.index], w, "ADD")
+                n += 1
+    ob.data.attributes.remove(ob.data.attributes["legside"])
+    print("LEGS", ob.name, "other-leg weights moved to the own side:", n)
+    return n
+
+
 def close_crotch(tro, crotch):
-    """The sweeper's trousers are open between the legs under the hip tube (his apron hides it):
-    close it with a shallow cone from the hip tube's bottom ring down to the crotch."""
+    """(No-op since the kit fix of 2026-12-01: build_legs makes the fork itself.) Was: a shallow
+    cone from the hip tube's bottom ring down to the crotch."""
+    return
     me = tro.data
     ring = list(range(20))
     c = Vector(np.mean([me.vertices[i].co[:] for i in ring], 0))
@@ -1488,7 +1705,9 @@ def close_crotch(tro, crotch):
 
 def seat_flare(tro, G):
     """No coat over his hips (X3): widen the two lowest rings of the hip tube (build_legs: 4 rings
-    x 20, first in the mesh) so it laps over the tops of the leg tubes instead of leaving a step."""
+    x 20, first in the mesh) so it laps over the tops of the leg tubes instead of leaving a step.
+    (No-op since the kit fix of 2026-12-01: the legs hang from the hip tube, there is no step.)"""
+    return
     me = tro.data
     zs = np.linspace(G.crotch + 0.048, ZX["tr_top"], 4)
     phis = np.linspace(0, TAU, 20, endpoint=False)
@@ -1750,7 +1969,7 @@ def build_cap(G, src_hair, head):
     mb.grid(rows, "WC_DARK")
     parts["vest"] = named(mb.build(bpy.data.collections[COLL], orient=G.ref_torso()), o, "vest")
     mb = MBX("front")
-    shirt_panel(mb, G, "CHAMBRAY", 1.00, 1.425, n_rows=6, half=0.70, cols=5)
+    shirt_panel(mb, G, "CHAMBRAY", 1.00, 1.425, n_rows=6, half=1.00, cols=5)    # kit fix 2026-12-01: was 0.70 (a see-through wedge beside the collar under the open waistcoat)
     soft_collar(mb, G, "CHAMBRAY")
     # braces: two dark straps from the waistband up under the waistcoat shoulders
     S = G.S
@@ -1838,6 +2057,36 @@ def skirt_blend(ob, crotch, top, k_max=1.0, t_max=0.55):
                 g.remove([v.index])
 
 
+def coat_follow_legs(coat, tro, crotch, top=1.08):
+    """KIT FIX 2026-12-01 (delivery, clip Shift): below the waist the buttoned work coat takes the
+    weights of the trousers under it (nearest point), fading in over 5 cm below `top` and
+    out again toward the mid line (there skirt_blend's pelvis + both thighs stays, so the coat does
+    not split between the legs). Before, the coat's front only followed the thighs fully 17 cm
+    below the crotch while the trousers did at the crotch: bending over the crate (hips 54 deg)
+    pushed the thighs through the coat front as two dark blotches, and a slit opened at the hip."""
+    mask = coat.vertex_groups.new(name="LEGMASK")
+    n = 0
+    for v in coat.data.vertices:
+        k = smooth01((top - v.co.z) / 0.05) * smooth01((abs(v.co.x) - 0.012) / 0.04)
+        if k > 0.0:
+            mask.add([v.index], k, "REPLACE"); n += 1
+    m = coat.modifiers.new("DT3", "DATA_TRANSFER")
+    m.object = tro; m.use_vert_data = True
+    m.data_types_verts = {"VGROUP_WEIGHTS"}; m.vert_mapping = "POLYINTERP_NEAREST"
+    m.layers_vgroup_select_src = "ALL"; m.layers_vgroup_select_dst = "NAME"
+    m.vertex_group = "LEGMASK"; m.mix_mode = "REPLACE"; m.mix_factor = 1.0
+    for vg in tro.vertex_groups:
+        if vg.name not in coat.vertex_groups:
+            coat.vertex_groups.new(name=vg.name)
+    activate(coat)
+    while coat.modifiers[0] != m:                      # before the armature modifier
+        bpy.ops.object.modifier_move_up(modifier=m.name)
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    coat.vertex_groups.remove(coat.vertex_groups["LEGMASK"])
+    finish_weights(coat, smooth=1)
+    print("COAT", coat.name, "follows the trouser legs:", n, "vertices")
+
+
 def stage_weights_b2(parts, donor, arm, crotch, coat, hip_src):
     """Layers that sit on the coat / waistcoat take their weights from it (they never cross it);
     hat + moustache rigid on Head; the hair copy keeps the sweeper's weights."""
@@ -1904,6 +2153,9 @@ def stage_weights_b2(parts, donor, arm, crotch, coat, hip_src):
         if name == "duster":
             skirt_blend(ob, crotch, crotch + 0.16)
         finish_weights(ob, smooth=0 if name in ("hat", "moust") else (4 if name in ("jacket", "duster") else 2))
+        if name == "trousers":
+            own_side_legs(ob)
+        neck_fill_weights(ob)
         m = ob.modifiers.new("Armature", "ARMATURE"); m.object = arm
     for ob in parts.values():
         ob.parent = arm
@@ -2580,6 +2832,7 @@ def build_batch5(G, sweeper_parts, arm):
     parts = build_delivery(G, src_hair, head)
     donor = bpy.data.objects["SRC_Body"]
     stage_weights_b2(parts, donor, arm, G.crotch, "duster", "front")
+    coat_follow_legs(parts["duster"], parts["trousers"], G.crotch)
     # own atlas share for the dark moustache (the bake's PART_WEIGHT "moustache"; derby keeps "moust")
     parts["moust"].name = parts["moust"].data.name = "PART_delivery_moustache"
     crates = build_crates(bpy.data.collections[COLL])
@@ -2808,6 +3061,8 @@ def build_all():
             o.hide_set(True)
         apron_check()
         bpy.ops.wm.save_mainfile()
+    global LAST
+    LAST = dict(G=G, arm=arm, parts=parts)
     return parts
 
 

@@ -868,9 +868,9 @@ function roundRect(ctx, x, y, w, h, r) {
  */
 const EXTRAS = {
   // Bump a kit's version when its GLB changes; ONE atlas URL for every kit (one GPU texture).
-  kitVersions: { man: 4, woman: 2, boy: 2 },
+  kitVersions: { man: 5, woman: 2, boy: 3 },
   kitUrl: (kit) => 'assets/models/extras-' + kit + '.glb?v=' + (EXTRAS.kitVersions[kit] || 1),
-  atlasUrl: 'assets/textures/extras-atlas.jpg?v=6',
+  atlasUrl: 'assets/textures/extras-atlas.jpg?v=7',
   maxShadows: 48,
   fullRateWithin: 15,       // m: mixers every frame inside this, every 2nd frame beyond
   // Clothing tints (PLAN.md "Street crowd, round 2", C3): `extra="...; tint: navy"` recolours the

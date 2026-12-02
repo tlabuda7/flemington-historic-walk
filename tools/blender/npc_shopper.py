@@ -1231,6 +1231,14 @@ BASKET = dict(along=0.115, half_l=0.145, half_w=0.095, depth=0.115, handle_h=0.1
               sleeve_r=0.047)
 
 
+# Kit fix 2026-12-01 (audit: "her left hand sinks into the basket and cloth instead of holding the
+# rim or handle"): the basket hangs 5.5 cm further along the forearm, so its front rim lies under
+# her knuckles and the curled fingers rest over the rim (before, the hand hung in the air 7 cm
+# beyond the rim and read as dipping into the cloth from the front). Her pose is unchanged.
+# A separate constant: the extras woman kit reads BASKET["along"] for its own basket.
+BASKET_FWD = 0.055
+
+
 def build_basket(c, arm):
     pose_at(arm, "Idle", 0)
     P = arm.pose.bones
@@ -1238,7 +1246,7 @@ def build_basket(c, arm):
     Mr = arm.matrix_world @ arm.data.bones["lowerarm_l"].matrix_local
     a = (Mp.to_3x3() @ Vector((0, 1, 0))).normalized()
     e = Mp.translation.copy()
-    h = e + a * BASKET["along"]
+    h = e + a * (BASKET["along"] + BASKET_FWD)
     up = Vector((0, 0, 1))
     perp = a.cross(up); perp.z = 0; perp.normalize()
     if perp.x < 0:
