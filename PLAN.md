@@ -71,6 +71,7 @@ Decisions (2026-11-02):
 | Far versions of heavy buildings (10 LOD shells + `lod` component + Court St maples band; under "Street ambiance") | spec written 2026-11-12 by planner; owner approved 2026-11-12; #1 Union Hotel far in scene 2026-11-16 (intensity 0.86, swap judged by eye from now on) | none needed (atlases baked from the near models) | — | — | — |
 | South-west houses 111–123 Main (`southwest-houses.glb`: Hawke House, 115, Reading-Large House + office, 121–123 store, optional grocery; under "Background") | spec written 2026-12-01 by planner; **approved by owner 2026-12-01** (grocery yes, street-ends re-bake yes, 115 Venetian red) | none needed (all reused) | built 2026-12-01: `southwest-houses.glb` 2,581 tris, 7 reused 1K maps, 1.06 MB, 2K lightmap, LIGHTMAP_SCALE 2.03; `street-ends.glb` re-baked (shadows of the houses; 2.03) | round 1: PASS (both) | yes (2026-12-01, commit ac8bdab; street-ends `?v=6`) |
 | Street crowd, round 2 (20 more background extras: 16 standing X10–X25 + 4 walkers X26–X29; tints, far `_lo` meshes, Walk clip; under "People") | spec written 2026-12-01 by planner; auto-approved (owner asked for it 2026-12-01 and is away) | none needed (UAL walk clips already local; no downloads) | — | — | Part A placed 2026-12-01 by scene-integrator: tint + mirror code in js/people.js, batch A X10-X12, X17-X22, X25 (10 figures, old kits); all C2 views <= 285k with the car hidden (worst (0,-95) S 283.3k / 96 calls), nothing trimmed. Part B placed 2026-12-01 by scene-integrator: new kits, `_lo` far meshes beyond 16 m for all extras, walkers X26-X29, batch B X13-X16, X23, X24; all C2 views <= 274.7k with the car hidden (with the car <= 293.4k), nothing trimmed |
+| Street traffic, round 2 (standing horses on the parked buggy and wagon + a saddle horse; Model T coupe parked, Dodge touring moving, far `_lo` vehicles, turning wheels, traffic director; optional moving horse and buggy; under "People") | spec written 2026-12-01 by planner; **awaiting owner approval** (5 questions, T9) | none needed (no downloads) | — | — | — |
 
 ## Building specs
 
@@ -9206,6 +9207,157 @@ Limits: man GLB ≤ 3.0 MB, woman and boy ≤ 1.8 MB, no embedded images, one ma
 - The budget baselines are the orchestrator's 2026-12-01 figures (277k / 262k / 253k) and the last logged ones for the other views. Unknown views are measured in part A.
 - `_lo` at ≤ 1,400 tris reads like the full mesh beyond 16 m (about 120 px tall in the headset). If the reviewer sees a visible swap, raise `lodNear` to 20 m (+2.6k per figure in the 16–20 m band).
 
+### Street traffic, round 2: horses, cars and drivers (planner, 2026-12-01)
+
+**Status:** `spec written — awaiting owner approval (planner, 2026-12-01). Nothing built. Stages A, B, C are separate; each can ship alone.`
+
+**In plain words (for the owner).**
+- **Stage A, horses that stand still.** A horse is put in front of the parked buggy (at the bank) and the delivery wagon (at the Rea Building), and one saddle horse is tied to the hitching post by the Court House. They flick their tails and ears, shift their weight and snort now and then. The wagon horse eats from a nosebag.
+- **Stage B, more cars.** A second parked car: a closed **Model T coupe** at the Union Hotel, as on a 1910s hotel postcard. A second moving car: a bigger **Dodge Brothers touring car** with its top folded down and a family in it (Dodge was the third-biggest car maker in 1920). Different drivers and passengers. At most two vehicles move at once. Far-away cars are drawn in a simpler form, so the headset stays smooth.
+- **Stage C, a moving horse and buggy** (optional, the hardest). A farmer and a boy in a buggy pulled by a trotting horse, with hoof sounds. A trotting horse is hard to animate well. If it looks wrong, we drop it and keep A and B.
+- Every new thing has a visible reason to be there (a hotel guest's car, a bank customer's buggy, a delivery, a court visitor's horse). Nothing blocks a door, a crossing or a walker.
+- No downloads. The sounds we already have are reused. Questions for you are at the end (section T9).
+
+**What exists (checked 2026-12-01):** `#vehicles` (`vehicles.glb?v=3`: `model-t` 14,996 tris, `buggy` 7,796, `delivery-wagon` 5,888; shafts down on the ground; at (5.3, −30), (5.4, −72), (5.1, −99), all facing south; drawn within 80 m, never simplified). `#passing-car` (js/traffic.js: a shared copy of `model-t`, 8 m/s, one pass at a time every 60–120 s, right-hand lanes from js/ground.js, stops about 6 m short of the visitor and honks, engine `modelt-run` on the car; wheels do not turn, because they are not separate parts). Driver `#passing-car-driver` = man/motorist, no tint (the same look as X9 standing beside the parked T). js/ambience.js plays unseen horse passes (`horse-carriage`, `horse-buckboard`, with `horse-neigh` / `horse-snort` one-shots) on routes R1–R4. R4 is Main St far north. Hitching posts H1–H4 are at x −6.8 on the west walk (z −9.4, −14.6, −26.2, −35). The granite horse fountain is at (−7.7, −29.8). Extras system (js/people.js): kits man / woman / boy, tints, `_lo` far meshes beyond 16 m, riders with `hideBeyond: 0`. Man clips include `Drive` and `Sit`. The boy has `Sit`. **The woman has no `Sit`.**
+
+#### T1. Evidence (local photos only, never committed; web sources at the end)
+
+| Photo | Date | What it shows for this pass |
+|---|---|---|
+| `flmngtndcmuirheadsunionhtl10.jpg` = `flemington_-_union_hotel_-_union_hotel_-_1910s.jpg` (B. C. Muirhead card) | 1910s (car c. 1915–20) | **A closed 2-seat Ford-type coupe** (tall square cab, rear deck, artillery wheels) at the hotel curb, south half of the front, **nose to the south**. A second dark car at the left edge, also nose south. This is the basis for the coupe and for keeping "east curb, facing south". |
+| `flmngtnmainstrtvuwthhotel08.jpg` (looking S from Hotel Hunterdon) | 1908 | **A grey horse and a dark horse with a top buggy standing at the curb**, parallel to it, by the hotel. Basis for the grey coat. |
+| `flmnhtnwvfishergrocerydelivwagon10.jpg` | 1910 | Dark single delivery horse in **bridle with square blinkers, collar and hames, saddle pad, breeching, traces**. Pale shafts at the horse's sides at about elbow height. Basis for the harness. |
+| `flmngtnbankandpovu08.jpg`, `flmngntnmainststores14.jpg`, `flmngtnmainstrtvu.jpg`, `flmngntnmainstreetsouthfrmonument08.jpg`, `flmngtnmainstrtcountyhtlvu06.jpg` | 1906–1914 | **Single-horse top buggies driving in the street** (on the right-hand side for their direction) and one standing at a curb. Basis for stage C. |
+| `flemington_-_the_union_hotel_with_parked_cars.jpg`, `flmngtnunionhtlvu20s.jpg` | 1930s cars | Angle-parked 1930s cars. **Too late, not used.** |
+| `flmngtncarparade11.jpg`, `flemington_-_cars_in_a_parade.jpg` | 1911–13 | Brass-era touring cars in a parade. Too early for the body shapes. Not used. |
+
+No photo shows a horse blanket, a feed bag or a tie weight on Main St. In September (warm) **no blankets** are used. The nosebag and the tie weight are typical period practice (labelled TYPICAL).
+
+#### T2. Sense check of the placements (scene x, z; θ: front = (sin θ, cos θ), 0 = south)
+
+| # | What | Where | Why here | Clearances checked |
+|---|---|---|---|---|
+| A1 | Buggy horse (bay), hitched, **tie weight** on the road at its near (left, curb) fore | buggy (5.4, −72) + HITCH ≈ (5.4, road, −69.65), θ 0 | The owner is in the bank (56–66) | Shopper NPC (8.6, −70.5) 3.2 m, on the walk. X6/X7 at z −62.6 on the walk. Pole E4 z −76.5. Bloomfield crossing ends at z −77.3, behind the buggy. |
+| A2 | Wagon horse (dark brown), hitched, **nosebag** | wagon (5.1, −99) + HITCH ≈ (5.1, road, −96.45), θ 0, scale 1.04 | Delivery under way: X4 unloads at the wagon's tail | Pole E5 (6.8, −92.5) on the walk. The nose is about 5 m short of the Bloomfield crossing (z −89.9). |
+| A3 | Saddle horse (iron grey), lead rope tied to **hitch-H3**'s ring | (−5.75, road, −27.3), θ −10 (head toward the post) | Rider at the Court House / County Offices. The fountain trough is 2 m behind it. | Southbound lane edge (car half-width) x −4.69, rump/flank x −5.45: 0.76 m. Walker X26 (x −9.4) 3.6 m. H4 / bicycle on H2 untouched. |
+| B1 | Parked **Model T coupe**, empty | `model-t-coupe 5.3 road -22.5 0` | Hotel guest; the Muirhead card | Spans z −24.1 … −20.9: 5 m clear of the hotel/Nevius lane mouth (−15.9 … −11.3) and 4.4 m from the parked touring car's front (−28.3). Trees and pole E2 are on the walk. |
+| — | Existing parked T touring, buggy, wagon | unchanged, facing south at the east curb | photo practice (the cards show nose-south at this curb; 1920 had no local rule) | Northbound lane clears them by 0.64 m. The horses are narrower than the vehicles, on the same line. |
+
+Moving vehicles keep to the lanes of today's car: northbound uses the east lane, southbound the west lane (US right-hand rule). Walkers never step on the road (crowd round 2, C5). NPC talk circles are all on the walks. So movers only need to avoid the visitor and each other (T5).
+
+#### T3. Stage A: standing horses (blender-builder, then integrator)
+
+**Builder.** New `tools/blender/horse_kit.py` + `horse_kit_bake.py` + `horse_kit_preview.py`. They write `assets/models/extras-horse.glb` (≤ 1.5 MB, no embedded image, one material `horse`) + `assets/textures/horse-atlas.jpg` (1024²: coat, mane/tail, hooves, black harness leather, nickel and brass fittings, brown saddle leather, nosebag canvas, iron), and `assets/models/source/horse_kit.blend`. Built and textured by script. No downloads (asset-scout: **none**).
+- **Horse:** light harness type (Standardbred/Morgan), **1.57 m at the withers** (15.2 hands), 2.45 m nose to tail (head relaxed, poll ≈ 1.75 m), barrel 0.62 m wide. Clean silhouette: arched neck, short back, defined hocks and knees, hooves with a slight flare, full mane and tail. Origin = ground under the middle of the barrel. Front −Y (the vehicles' frame), Z up. (All sizes are typical, GUESS.)
+- **Rig ≈ 32 joints:** root, pelvis, spine ×3, neck ×3, head, jaw, ears L/R, tail ×4, and per leg upper / lower / cannon / pastern-hoof.
+- **Outfits** (each = body + its harness, **≤ 5,000 tris**, + `<outfit>_lo` **≤ 1,200 tris**, + point attribute `_TINT` = 1 on body coat only, 0 on points, mane, tail, hooves and tack):
+  - `buggy`: breast collar, light harness saddle with terrets, belly band, shaft tugs, breeching, bridle with square blinkers and check rein, reins back to the buggy's dash rail, and a strap from the left bit ring to a 0.2 m cast-iron tie weight on the ground by the near fore.
+  - `wagon`: full collar and hames, saddle pad, traces to the singletree, breeching, bridle with blinkers, reins to the wagon's seat rail, canvas nosebag.
+  - `saddle`: plain brown flat saddle with stirrups run up, bridle with reins lying on the neck, rope halter under it, lead rope ending at local (right 1.0, forward 1.15, up 0.95 m) = the post ring.
+  - Any strap end that touches a vehicle, the ground or the post is **skinned 100 % to `root`**, so it stays put. The head's bit moves ≤ 8 cm in the clips, so the reins never visibly stretch.
+- **Clips** (feet planted, 0 mm drift, loop seam 0): `Idle` 8.0 s (two tail swishes, ear flicks, slow head lower/raise, rests the right hind on its toe for half the clip, breathing 0.5 %); `Nosebag` 6.0 s (head 0.25 m lower, jaw chewing, one small head toss).
+- **vehicles.py / vehicles_bake.py:** `buggy` and `delivery-wagon` get their shafts **raised to the horse** (tips at tug height ≈ 1.0 m, lengths unchanged 2.40 / 2.55 m, singletree level with the traces). Then re-bake: `vehicles.glb` + lightmap, new LIGHTMAP_SCALE. Print `HITCH <node>` = horse origin in the node frame (expected 2.35 / 2.55 m in front of the vehicle origin) and the rein end points used.
+- Previews in `assets/models/previews/`: `horse-{buggy,wagon,saddle}-{side,front}.png` at 3 m, `horse-lo-compare.png` (16 m), `horse-idle-strip.png`, `vehicles-hitched.png` (buggy and wagon with horses, side and 3/4).
+
+**Integrator.**
+- js/people.js: kit `horse` (own atlas URL, its own tint material family on the existing `extras-tint` program). Coat presets: `bay` = as painted (#6E4026, black points), `brown` #3B2A20, `irongrey` #8F8C86, `darkbay` #4E3122. Points, mane and tail stay dark (true for bay, brown and young iron greys). Horse `cullRadius` 1.6 with centre y 1.0, oval blob shadow 2.6 × 1.0 m, `hideBeyond` 60 (a horse is big), `lodNear` 16.
+- index.html: the three horses of T2 (A1 `buggy`/bay/Idle, A2 `wagon`/brown/Nosebag/scale 1.04, A3 `saddle`/irongrey/Idle) with y = road height from a raycast, and A3 nudged so the rope end meets H3's ring (±5 cm). Update the "PARKED VEHICLES" comment (the "no horses" rule is lifted 2026-12-01). Bump `vehicles.glb`/lightmap `?v=4` and the script `?v=`.
+- Sound: while the visitor is within 12 m of a standing horse, every 45–90 s that horse gives one `horse-snort` (70 %, 0.5) or a quiet `horse-neigh` (30 %, 0.35) from its head. Use the existing buffers.
+- Optional (cheap): one small dropping from the existing decal sheet 1–1.5 m behind each tail (0 new calls).
+- docs/ACCURACY.md (T7).
+
+**Reviewer checks A:** (1) hooves on the road ±2 cm, no hoof inside the curb; (2) shafts pass the horse's sides at the tugs, no shaft inside the body, singletree behind the hocks with ≥ 0.15 m gap; (3) reins, tie strap and lead rope end where they should (dash rail, wagon seat rail, ground weight, H3 ring) and do not stretch or detach during the clips; (4) the three horses differ in coat and pose; (5) Idle and Nosebag loop with no pop; feet do not slide; (6) `_lo` swap at 16 m not noticeable; (7) at the bank and the Rea Building nothing is in a door, on the walk or in the moving car's lane (car passes ≥ 0.6 m clear); (8) budget as T6.
+
+#### T4. Stage B: new cars, far versions, a second moving car
+
+**Builder** (`tools/blender/vehicles.py` + `vehicles_bake.py`, same style as v2: smooth, bevelled, glossy `enamel`; no lettering, no badges):
+- **`model-t-coupe`** (Ford Model T coupe, 1917–20 form, PHOTO for type): same chassis, hood, radiator, fenders, lamps and 30 × 3½ wheels as `model-t` (reuse the code). Tall closed 2-seat cab with a flat leatherette-covered roof, two doors with drop glass, a 2-piece windshield, small rear window, rounded rear deck. **About 3.25 × 1.70 × 2.00 m** (length from the 1919 coupe listing; height near the 1919 Ford coupe's 78 in). Black. **≤ 10,000 tris.**
+- **`dodge-touring`** (Dodge Brothers touring car, 1919–20, TYPICAL): **114 in (2.90 m) wheelbase**, about 4.3 × 1.75 m, top **folded down** in its boot on the rear (≈ 1.45 m to the windshield top). Tall flat-faced radiator with rounded shoulders and a plain round badge (no lettering), louvred hood, crowned fenders, running boards, four doors, black leather seats, 12-spoke wood wheels of about 0.84 m with a spare at the rear. Black (period listings; colour is a GUESS). **≤ 12,000 tris.** It must read as clearly bigger, longer and lower than the Model T, with the open cockpit visible.
+- **Far versions** `<node>_lo` for all five vehicles, in the same lightmap: model-t ≤ 3,000, coupe ≤ 2,000, dodge ≤ 2,400, buggy ≤ 1,600, wagon ≤ 1,200 (silhouette, wheels as 16-sided discs with a dark spoke ring).
+- **Turning wheels:** for `model-t`, `model-t-coupe`, `dodge-touring` and `buggy`, the wheels become child objects `<node>-wheels-f` / `<node>-wheels-r` (one pair per axle, origin on the axle line). Print the axle heights / wheel radii.
+- **Seat points** printed in each node frame: `SEAT model-t driver|front`, `SEAT dodge-touring driver|front|rear-l|rear-r`, `SEAT buggy left|right` (for stage C).
+- **Woman kit `Sit` clip** (`extras_kit_woman.py` + bake, made like the man's `Sit`). It is used only inside the Dodge, so it is checked only above the door line. Old meshes and clips stay identical.
+- GLB ≤ 4.0 MB. One 2K lightmap. Previews: `cars-lineup.png` (touring, coupe, Dodge side by side), `cars-lo-compare.png`, `dodge-family.png` (with the seated extras at the seat points).
+
+**Integrator.**
+- `#vehicles`: place `model-t-coupe 5.3 road -22.5 0`. New `baked-lighting` option `lodNodes: 20`: show `<node>_lo` beyond 20 m and the full node again inside 18 m. `share` keeps the wheel children as separate parts, so they can spin.
+- js/traffic.js becomes a small **traffic director** with several movers:
+  - **Movers:** `#passing-car` (T touring, 8 m/s) and new `#passing-dodge` (7 m/s, deeper engine: `modelt-run` at rate 0.85, horn `horn-oogah` at 0.9). Each mover has its own route direction (alternating), speed, accel/decel, wheel radii and riders.
+  - **Starts:** at most **2 moving at once**. A new pass starts 30–70 s after the previous start, if fewer than 2 are out. Pick an idle vehicle at random.
+  - **Spacing:** a mover keeps ≥ 10 m behind the one ahead in its lane (the same braking rule it uses for the visitor), and never overtakes. A mover may start in a direction only if the last mover there is > 120 m along its route.
+  - **Visitor:** as today: brakes, stands about 6 m short, honks after 1.5 s.
+  - **Detail:** far version beyond 20 m (full inside 18 m). Wheels spin at ω = v / R. Same `drawDistance` 230 m.
+  - **Engine sound:** each mover carries its own engine. `MAX_VOICES` 6 → 7.
+- **Riders** (`hideBeyond: 0`, riders' `lodNear` 10 m):
+  - T touring driver → man/motorist/**sand** (no longer the twin of X9). On half of the passes a front passenger man/clerk/blue (`Sit`).
+  - Dodge: driver man/motorist/olive (`Drive`), front passenger woman/navy/plum (`Sit`), rear boy/knickers/navy (`Sit`).
+  - All four (outfit, tint) pairs are new on the street.
+- docs/ACCURACY.md (T7). Script and GLB `?v=` bumps.
+
+**Reviewer checks B:** (1) coupe and Dodge clearly differ from the touring T in a side-by-side preview (closed tall cab; long low open car, top folded); (2) no lettering anywhere; (3) parked coupe at the curb, wheels on the road, not in the lane mouth; (4) movers never overlap each other or a parked vehicle (watch 10 min of traffic from (0, −60)); the Dodge passes the parked wagon/buggy/horses ≥ 0.5 m clear; (5) wheels turn the right way at the right rate, no wobble; (6) the `_lo` swap is not noticeable at 20 m; (7) seated people sit on the seats (no floating, no legs through the doors), the driver's hands are on the wheel; (8) budget as T6.
+
+#### T5. Stage C (optional): a moving horse and buggy
+
+**How hard:** medium-hard. A **trot** is a 2-beat gait (left fore + right hind together, then the other pair). That is easier to key than the 4-beat walk and is what a buggy horse did in town. The risks are a rocking-horse look (stiff knees, no hock flexion) and sliding hooves. At 10–30 m in VR, a correct footfall pattern, knee and hock folding, a small body bob and a steady head read right. Fur, muscle and mane motion are not needed. **Budget 1–2 builder sessions.** If the reviewer fails it twice, fall back to a 4-beat `Walk` at 1.6 m/s, or drop stage C. The unseen hoof sounds stay either way.
+
+**Builder.**
+- Horse kit: `Trot` clip (in place, cycle ≈ 0.72 s, short suspension, knee and hock flexion, body bob ≈ 4 cm, head nearly steady, tail slightly lifted). Print `TROT_STRIDE` = metres per cycle from the planted hoof (expected ≈ 2.1). Add outfit `drive` (= `buggy` without the tie weight; reins end at the driver's hands, skinned to root) + `_lo`.
+- Man kit: clip `Reins` (as `Sit`, forearms forward, hands 0.2 m apart, 0.35 m in front of the chest, 0.25 m above the seat, 2 cm bob at 1.4 Hz). Print `REINS_HANDS`.
+- Buggy: wheels split and seat points (if not done in B).
+- Previews: `horse-trot-strip.png` (8 side-view frames), `buggy-rig.png`.
+
+**Integrator.**
+- New mover `#passing-buggy`: a shared `buggy` with riders: horse (`drive`/darkbay, clip `Trot`, timeScale = v × cycle / TROT_STRIDE so the hooves do not slide; `Idle` when stopped, 0.4 s crossfade); driver man/cap/brown `Reins`; passenger boy/shirtboy/olive `Sit` (all new pairs).
+- Speed 3.0 m/s (≈ 7 mph), accel 0.6, decel 1.2 m/s². When the visitor blocks it, it stops about 5 m short and plays a `horse-snort` after 1.5 s (no horn).
+- Cars behind it follow at its speed (T4 spacing rule). A car may start in the buggy's direction only when the buggy is > 250 m ahead.
+- Sound: `horse-carriage` looped on the horse (ref 6 m, max 100 m, rate 0.9–1.05 with speed; fade out on stop).
+- js/ambience.js: drop route R4 (Main St far north) from the unseen horse passes, so no invisible horse drives on Main St (new schema `mainHorses: false`). R1–R3 stay.
+- docs/ACCURACY.md (T7).
+
+**Reviewer checks C:** (1) diagonal leg pairs move together; each hoof stands still on the road while planted (≤ 3 cm slide per step, side view at 3 m and 15 m); (2) shafts stay at the horse's sides through the cycle; (3) the reins meet the driver's hands; (4) stops for the visitor, then trots on smoothly; (5) cars behind it slow and follow, never pass through it; (6) hoof sound follows the rig and stops when it stops; (7) budget as T6.
+
+#### T6. Budget (Quest 2: ≈ 300k triangles / 150 calls in view)
+
+Baselines, car hidden (last logged, 2026-12-01): (0, 55) N 277.9k / 110; (0, −120) S 274.8–281.7k / 97; start (0, 18) N 267.0k / 97; (0, −95) S 266.4k / 92. With today's car at 40 m: (0, 55) N 292.9k / 115.
+
+| Stage | Adds | Where the triangles come from | Worst views after |
+|---|---|---|---|
+| A | 3 horses: ≤ 5k each inside 16 m, 1.2k to 60 m, hidden beyond; +1 call each in view | Horses at (0, 55) N and (0, −120) S are > 60 m away or behind: +0. The saddle horse is +1.2k at the start view (45 m). The wagon horse is mostly outside the view from (0, −95) S. | start ≈ 268k; (0, −95) S ≤ 271k; others unchanged |
+| B | coupe parked; Dodge + 3 riders moving; far versions of all vehicles | **Parked T beyond 20 m: 15k → 3k (−12k at the start view)**, coupe far +2k. A mover at 40 m now costs 3k + riders 1.4k each instead of ≈ 19k. | start ≈ 258k; car-in-view cases ≈ 282–287k |
+| C | buggy 7.8k / 1.6k + horse 5k / 1.2k + 2 riders | same 2-mover cap; it replaces a car, not adds | same envelope as B |
+
+**Rules:** every view ≤ 285k with no mover in view (unchanged). With 2 movers in view, one of them inside 18 m: ≤ 302k (the round-2 ceiling). Calls ≤ 130 (2 movers ≈ +12 over today's +6).
+**If over:** (1) riders' `lodNear` 10 → 6 m; (2) vehicles' `lodNodes` 20 → 15 m; (3) the Dodge carries 2, not 3; (4) the director keeps the second mover > 60 m from the visitor at start.
+**Textures:** +1 (horse atlas 1K). The vehicles stay at one 2K lightmap. **Files:** `extras-horse.glb`, `horse-atlas.jpg`, `vehicles.glb` (v4 in A, v5 in B), `vehicles-lightmap.jpg`, `extras-woman.glb` (B), `extras-man.glb` (C).
+
+#### T7. Accuracy labels (docs/ACCURACY.md rows the integrator writes)
+
+| Row | Evidence level | What is guessed |
+|---|---|---|
+| **Parked vehicles** (rewrite the row): Model T touring at the Union Hotel, **Model T coupe at the Union Hotel**, buggy at the bank, delivery wagon at the Rea Building, **with horses** | PHOTO for the types (1908–1910s cards; the coupe and its nose-south place on the Muirhead hotel card) | Exact places; horse coats; harness from a 1910 Flemington delivery-wagon photo. Tie weight and nosebag are TYPICAL practice, not seen here. No lettering. |
+| **Saddle horse at the Court House hitching post** | Invented (the hitching post is PHOTO, 1909) | Everything about the horse and its rider. |
+| **Dodge Brothers touring car with a family** (moving) | Invented, TYPICAL: Dodge was the third-largest US maker in 1920 | The make in this street, colour, top down, the people. |
+| **Horse and buggy driving the street** (stage C) | PHOTO for the type (buggies driving Main St, 1906–1914 cards) | The farmer and boy, the trot, the timing. |
+| Section (d), "Sounds" and the traffic line | rewrite: "Two cars and (stage C) a horse and buggy drive the street, at most two at a time (invented traffic, invented drivers and passengers); standing horses snort now and then; the Dodge's engine is the Model T recording, pitched down." | |
+
+#### T8. Open questions / guesses
+
+- Horse size, build, coats, harness details, tie weight and nosebag: TYPICAL (GUESS), not seen at these spots.
+- Dodge body colour (black), its exact length and its top folded: GUESS from period listings. Coupe height: from one museum car.
+- Parking nose-south at the east curb follows the 1910s cards. In 1920, Flemington probably had no parking rule (not found).
+- HITCH and seat offsets above are estimates. The builder's printed values win.
+- Hoof-sound rhythm cannot match the trot exactly with one recording. That is acceptable at > 10 m.
+
+#### T9. Questions for the owner (recommendation first)
+
+1. **Three standing horses** (buggy, wagon, saddle horse at the Court House post)? *Recommended: yes, all three.* (Or only the two in harness.)
+2. **Second moving car: Dodge touring with a family, top down?** *Recommended: yes.* (Alternative: a small Ford delivery truck.)
+3. **Try the moving horse and buggy (stage C)**, and drop it if the trot looks wrong? *Recommended: yes, try.*
+4. **Traffic level:** up to 2 vehicles moving at once, a new one every 30–70 s (today: one car every 1–2 min)? *Recommended: yes.* (Or keep it quieter: one at a time.)
+5. **A little manure** on the road behind the standing horses (one small patch each)? *Recommended: yes.*
+
+Web sources: Model T coupe length 128 in (https://www.conceptcarz.com/s14456/ford-model-t.aspx); 1919 Ford coupe ≈ 78 in high (https://www.thehenryford.org/collections/explore/artifact/257925); 1918 Dodge Brothers touring, 114 in wheelbase (https://www.thehenryford.org/collections/explore/artifact/129507); 1920 production Ford 806k, Chevrolet 146k, Dodge 141k, Buick 115k, Willys-Overland 105k (https://wiki.riteme.site/wiki/U.S._Automobile_Production_Figures, https://www.antiquecar.com/history/vintage-car-history.php); 1920 black Dodge touring listings (https://classiccars.com/listings/view/1133650/1920-dodge-brothers-touring-for-sale-in-drake-colorado-80515); 19.8 million horses on US farms on 1 Jan 1920 (https://www.census.gov/library/publications/1933/dec/1930sr-farm-horse.html); hitching / tether weights (https://2014-stuhr-buggies.blogspot.com/2014/05/late-19th-century-auburn-square-box.html).
+
 ## Asset checklist
 
 ### Reference material
@@ -9453,3 +9605,4 @@ Check licensing for every asset and note the source in the progress log.
 | 2026-12-01 | blender-builder | **Tree-crown streaks + west horizon band (not committed, not yet in the scene's `?v=`).** (1) Streaks: proven in a headless-Chrome copy of the scene's lighting (A-Frame 1.6, same `instanced-trees` component, lights and fog) by drawing the lighting terms separately: texture, vertex colours and diffuse light are clean; the streaks are the **sun's specular highlight** on leaf cards. The cards carry the crown's outward normals, so at the crown's outline (and on far-side cards seen through gaps) the normal is side-on to or facing away from the viewer; three.js clamps N·V to 0 and the highlight term then returns its maximum whatever the roughness, times the 1.8 × π legacy-light sun. Fix in `tools/blender/street_tree.py`: leaf material Specular IOR Level 0 → exported as `KHR_materials_specular {specularFactor: 0}` (three.js loads the leaves as MeshPhysicalMaterial, specularIntensity 0). Geometry, UVs, normals, vertex colours and textures byte-identical. Re-exported `street-tree.glb` (888 tris, 700 KB), `backdrop-tree.glb` (840, 624 KB), `old-maple.glb` (1,430, 664 KB). Very pale leaf pixels (R > 150; leaves only, 8 views at 15 and 40 m): street tree 1.21 % → 0.005 %, backdrop 1.43 % → 0.04 %, old maple 2.32 % → 0.006 %; leaf pixel count unchanged. Previews `tree-streak-fix-before/after.png`. (2) Horizon band: it is the landscape model's terrain ring, not the ground disc: the first 70 m of the ring (rp 330-400) faded to a near-sky "seam" colour, a flat pale strip wherever the land rises above eye level (west, north-west). `tools/blender/landscape.py`: seam tint only on the sunk inner edge (ring 0, 40 %), near fields (true 0.7-4 km) meadow-green patchwork and a little darker, + 84 near hedgerow / tree-line quads at 0.72-1.6 km (own random generator; all older quads and the Town silhouettes unchanged). `landscape.glb` 6,976 → 7,144 tris, 661 KB. Pale pixels below the skyline: 10.7 % → 0.6 % at (0, −40) W, 11.0 % → 0.7 % at (−9, 10) W; what is left is the 1-2 px fogged rim of the scene's own ground disc. Previews `landscape-horizon-fix-before/after.png`. Safety copies `assets/models/source/{street-tree,backdrop-tree,old-maple}-before-streaks.glb`, `landscape-before-horizon.glb`. For the integrator: bump `landscape.glb?v=5` → 6, `street-tree.glb?v=2` → 3 and add a `?v=` to every `backdrop-tree.glb` / `old-maple.glb` URL. |
 | 2026-12-01 | orchestrator | **Tree streak + horizon fixes placed.** index.html: `street-tree.glb?v=3`, `backdrop-tree.glb?v=2` and `old-maple.glb?v=2` on every instanced-trees URL, `landscape.glb?v=6`. Local check: scene loads, console clean, 16 leaf instanced meshes all with specularIntensity 0, landscape 7,144 tris. Not re-measured: budget (landscape +168 tris), look in the full scene from the reviewer's viewpoints, Quest. Note: leaves now load as MeshPhysicalMaterial (because of KHR_materials_specular); watch the frame rate in the headset. |
 | 2026-12-01 | blender-builder | **Kit fix round (close-up audit: "a hole in the neck of a boy").** Man + boy kits rebuilt from the scripts (order man, woman, boy; woman re-run only for the shared atlas: her GLB is byte-identical). `tools/blender/extras_kit.py`: (1) shirt collars (all man + boy outfits): the stand tucks 1 cm into the neckline all round, the fall starts on the stand's top edge, a lid a few mm below the top edge closes the gap to the neck (its inner ring is skinned to neck_01, so it holds in Kneel / Crouch), waistcoat / shirt necklines rise to just under the fall at the back, the neck skin is a column inside the collar (the "specks" were skin triangles of the shoulder slope poking through the 15-sided collar), the fall no longer creases at the shoulder slope and no longer crosses the stand (the dark V); the knickers boy's collar now follows the neck like the others; (2) trousers (every trouser outfit, man + boy): ONE connected surface with a fork at the crotch instead of a hip tube + two loose leg tubes + a cone, and no trouser-leg vertex follows the other leg's bones (that was the hanging jagged wedge: inner-thigh vertices skinned to the opposite thigh); no hip step (the ragged waistband / zig-zag vest hem), hems clear the heel; `clerk_fix` in the bake retired; (3) delivery: below the waist the work coat takes the trousers' weights (no thighs through the coat, no hip slit in Shift); (4) cap + shoeshine shirt front widened under the open waistcoat. Triangles: sweeper 4,009, derby 4,233, cap 3,675, motorist 4,115, delivery 4,371, boater 4,199, clerk 3,721; knickers 3,577, shoeshine 3,711, shirtboy 3,639 (+54 … +76 each, under 2 %); every `_lo` 1,393-1,394. `extras-man.glb` 2,476,592 B, `extras-boy.glb` 1,137,304 B, `extras-woman.glb` 1,208,700 B (unchanged); same nodes, joints (66 / 65 / 65), clips (all keys identical), `_TINT`, atlas layout; WALK_SPEED unchanged (0.926 / 0.894 / 0.785). Atlas: the man and boy blocks re-baked (islands re-packed inside their own blocks), the woman's blocks and `props` unchanged. **NPC shopper** (`npc_shopper.py`, `BASKET_FWD` 5.5 cm): the basket hangs further along her forearm so its front rim lies under her knuckles and the fingers rest over the rim; only the 652 basket vertices moved, clips / weights / head height identical; `npc-shopper.glb` 1,321,888 B + `npc-shopper-atlas.jpg` re-baked. **Street props** (`tools/blender/street_props_extra.py`, new): nodes `marbles` (144 tris: 7 marbles + chalk ring 0.5 m) and `apple_crate_open` (140 tris) added to `street-props.glb` (850,612 B, 14 nodes); the 12 old nodes are bit-identical, the atlas only gained a painted patch in an unused corner. Previews `assets/models/previews/kitfix-*.jpg` (95); check helper `tools/blender/kitfix_preview.py`. Safety copies `assets/models/source/*-before-kitfix-20261201.*`. Not committed. For the integrator: bump `kitVersions` man + boy, the extras atlas `?v=`, `npc-shopper.glb?v=`, `street-props.glb?v=`; place `data-prop="marbles"` at X13 (-11.3, -1.7) and `data-prop="apple_crate_open"` in front of X5 (9.11, 10.73). |
+| 2026-12-01 | planner | **Spec: Street traffic, round 2** under "People", after "Street crowd, round 2": stage A standing horses (new skinned `extras-horse.glb` kit + 1K atlas, outfits buggy/wagon/saddle ≤ 5k tris + `_lo` ≤ 1.2k, clips Idle/Nosebag; buggy and wagon shafts raised; saddle horse at hitch-H3); stage B Model T coupe parked at the Union Hotel (Muirhead card), Dodge Brothers touring moving with a family, `_lo` far versions of all vehicles, turning wheels, a traffic director (≤ 2 movers, following, visitor stop), woman `Sit`; stage C optional trotting horse and buggy (Trot + Reins clips). Budget: no-traffic views ≤ 285k, worst transient ≤ 302k (parked T `_lo` saves 12k at the start view). Awaiting owner approval. |
