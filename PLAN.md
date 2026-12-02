@@ -71,7 +71,7 @@ Decisions (2026-11-02):
 | Far versions of heavy buildings (10 LOD shells + `lod` component + Court St maples band; under "Street ambiance") | spec written 2026-11-12 by planner; owner approved 2026-11-12; #1 Union Hotel far in scene 2026-11-16 (intensity 0.86, swap judged by eye from now on) | none needed (atlases baked from the near models) | — | — | — |
 | South-west houses 111–123 Main (`southwest-houses.glb`: Hawke House, 115, Reading-Large House + office, 121–123 store, optional grocery; under "Background") | spec written 2026-12-01 by planner; **approved by owner 2026-12-01** (grocery yes, street-ends re-bake yes, 115 Venetian red) | none needed (all reused) | built 2026-12-01: `southwest-houses.glb` 2,581 tris, 7 reused 1K maps, 1.06 MB, 2K lightmap, LIGHTMAP_SCALE 2.03; `street-ends.glb` re-baked (shadows of the houses; 2.03) | round 1: PASS (both) | yes (2026-12-01, commit ac8bdab; street-ends `?v=6`) |
 | Street crowd, round 2 (20 more background extras: 16 standing X10–X25 + 4 walkers X26–X29; tints, far `_lo` meshes, Walk clip; under "People") | spec written 2026-12-01 by planner; auto-approved (owner asked for it 2026-12-01 and is away) | none needed (UAL walk clips already local; no downloads) | — | — | Part A placed 2026-12-01 by scene-integrator: tint + mirror code in js/people.js, batch A X10-X12, X17-X22, X25 (10 figures, old kits); all C2 views <= 285k with the car hidden (worst (0,-95) S 283.3k / 96 calls), nothing trimmed. Part B placed 2026-12-01 by scene-integrator: new kits, `_lo` far meshes beyond 16 m for all extras, walkers X26-X29, batch B X13-X16, X23, X24; all C2 views <= 274.7k with the car hidden (with the car <= 293.4k), nothing trimmed |
-| Street traffic, round 2 (standing horses on the parked buggy and wagon + a saddle horse; Model T coupe parked, Dodge touring moving, far `_lo` vehicles, turning wheels, traffic director; optional moving horse and buggy; under "People") | spec written 2026-12-01 by planner; **awaiting owner approval** (5 questions, T9) | none needed (no downloads) | — | — | — |
+| Street traffic, round 2 (standing horses on the parked buggy and wagon + a saddle horse; Model T coupe parked, Dodge touring moving, far `_lo` vehicles, turning wheels, traffic director; optional moving horse and buggy; under "People") | spec 2026-12-01 by planner; **approved by owner 2026-12-02** (all five T9 recommendations); stage A building | none needed (no downloads) | — | — | — |
 
 ## Building specs
 
@@ -9209,7 +9209,7 @@ Limits: man GLB ≤ 3.0 MB, woman and boy ≤ 1.8 MB, no embedded images, one ma
 
 ### Street traffic, round 2: horses, cars and drivers (planner, 2026-12-01)
 
-**Status:** `spec written — awaiting owner approval (planner, 2026-12-01). Nothing built. Stages A, B, C are separate; each can ship alone.`
+**Status:** `APPROVED by the owner 2026-12-02, with all five T9 recommendations (three standing horses; Dodge touring with a family; try stage C and drop it if the trot looks wrong; max 2 moving, one every 30–70 s; manure patches). Stage A (standing horses) with blender-builder from 2026-12-02. Stages B and C not started.`
 
 **In plain words (for the owner).**
 - **Stage A, horses that stand still.** A horse is put in front of the parked buggy (at the bank) and the delivery wagon (at the Rea Building), and one saddle horse is tied to the hitching post by the Court House. They flick their tails and ears, shift their weight and snort now and then. The wagon horse eats from a nosebag.
