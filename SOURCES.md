@@ -517,7 +517,7 @@ Sutphin → "Sutfin", Fulper → "Fullper", '98 / '95 → "ninety-eight" / "nine
 |--------|-------|---------------------|-------|
 | Mr. Pickell | "Chris" (ElevenLabs premade voice) | `iP95p4xoKVk53GoZ742B` | 11 |
 | Mr. Rittenhouse | "Flemington - Rittenhouse" (Voice Design, sample rittenhouse-2) | `kJrC6Ce1DKYE05OMxjVh` | 7 |
-| the shopper | "Flemington - Shopper" (Voice Design, sample shopper-1) | `VXETo4fZIm6fD5khZeUn` | 5 |
+| the shopper | "Matilda" (ElevenLabs premade; replaced the designed voice shopper-1 on 2026-12-01, which sounded muffled) | `XrExE9yKIg1WjnnlVkGX` | 5 |
 | the grocer's boy | "Flemington - Grocer-Boy" (Voice Design, sample grocer-boy-2) | `PsaR0UfekCqtNkkrOkyu` | 5 |
 | Mr. Williamson | "Flemington - Williamson" (Voice Design, sample williamson-2) | `Ggv7JcNthHGF8NGKVaK1` | 7 |
 | the store porter (extra X1, one bark, `assets/audio/voices/sweeper/bark.ogg`, recorded 2026-11-16 with `record --only sweeper`) | "Will" (ElevenLabs premade voice) | `bIHbv24MWmeRgasZH58o` | 1 |

@@ -1,289 +1,289 @@
 {
  "start": {
-  "duration_s": 2.215,
+  "duration_s": 2.53,
   "words": [
    {
     "w": "Good",
-    "start": 0.098,
-    "end": 0.377
+    "start": 0.048,
+    "end": 0.269
    },
    {
     "w": "afternoon.",
-    "start": 0.411,
-    "end": 0.829
+    "start": 0.303,
+    "end": 0.837
    },
    {
     "w": "Warm",
-    "start": 0.899,
-    "end": 1.096
+    "start": 1.139,
+    "end": 1.395
    },
    {
     "w": "for",
-    "start": 1.131,
-    "end": 1.236
+    "start": 1.453,
+    "end": 1.546
    },
    {
     "w": "September,",
-    "start": 1.282,
-    "end": 1.7
+    "start": 1.592,
+    "end": 1.998
    },
    {
     "w": "isn't",
-    "start": 1.747,
-    "end": 1.956
+    "start": 2.057,
+    "end": 2.242
    },
    {
     "w": "it?",
-    "start": 1.99,
-    "end": 2.072
+    "start": 2.289,
+    "end": 2.416
    }
   ]
  },
  "again": {
-  "duration_s": 1.889,
+  "duration_s": 2.132,
   "words": [
    {
     "w": "Hello",
-    "start": 0.0,
-    "end": 0.318
+    "start": 0.035,
+    "end": 0.337
    },
    {
     "w": "again.",
-    "start": 0.399,
-    "end": 0.736
+    "start": 0.407,
+    "end": 0.72
    },
    {
     "w": "Still",
-    "start": 0.933,
-    "end": 1.154
+    "start": 1.022,
+    "end": 1.277
    },
    {
     "w": "out",
-    "start": 1.2,
-    "end": 1.305
+    "start": 1.324,
+    "end": 1.44
    },
    {
     "w": "in",
-    "start": 1.34,
-    "end": 1.386
+    "start": 1.486,
+    "end": 1.544
    },
    {
     "w": "this",
-    "start": 1.421,
-    "end": 1.537
+    "start": 1.591,
+    "end": 1.718
    },
    {
     "w": "heat?",
-    "start": 1.584,
-    "end": 1.816
+    "start": 1.776,
+    "end": 2.032
    }
   ]
  },
  "nevius": {
-  "duration_s": 2.217,
+  "duration_s": 2.23,
   "words": [
    {
     "w": "I'm",
-    "start": 0.0,
-    "end": 0.2
+    "start": 0.036,
+    "end": 0.233
    },
    {
     "w": "on",
-    "start": 0.258,
-    "end": 0.351
+    "start": 0.291,
+    "end": 0.361
    },
    {
     "w": "my",
-    "start": 0.397,
-    "end": 0.49
+    "start": 0.419,
+    "end": 0.5
    },
    {
     "w": "way",
-    "start": 0.548,
-    "end": 0.653
+    "start": 0.57,
+    "end": 0.698
    },
    {
     "w": "to",
-    "start": 0.687,
-    "end": 0.734
+    "start": 0.744,
+    "end": 0.791
    },
    {
     "w": "Nevius's",
-    "start": 0.792,
-    "end": 1.28
+    "start": 0.849,
+    "end": 1.325
    },
    {
     "w": "for",
-    "start": 1.338,
-    "end": 1.442
+    "start": 1.383,
+    "end": 1.476
    },
    {
     "w": "dress",
-    "start": 1.477,
-    "end": 1.697
+    "start": 1.522,
+    "end": 1.743
    },
    {
     "w": "goods.",
-    "start": 1.744,
-    "end": 2.069
+    "start": 1.789,
+    "end": 2.091
    }
   ]
  },
  "vote": {
-  "duration_s": 3.246,
+  "duration_s": 2.959,
   "words": [
    {
     "w": "This",
-    "start": 0.099,
-    "end": 0.401
+    "start": 0.019,
+    "end": 0.24
    },
    {
     "w": "November",
-    "start": 0.471,
-    "end": 0.842
+    "start": 0.309,
+    "end": 0.681
    },
    {
     "w": "we",
-    "start": 0.9,
-    "end": 1.005
+    "start": 0.739,
+    "end": 0.832
    },
    {
     "w": "women",
-    "start": 1.063,
-    "end": 1.341
+    "start": 0.89,
+    "end": 1.157
    },
    {
     "w": "vote",
-    "start": 1.388,
-    "end": 1.608
+    "start": 1.215,
+    "end": 1.412
    },
    {
     "w": "for",
-    "start": 1.643,
-    "end": 1.748
+    "start": 1.447,
+    "end": 1.54
    },
    {
     "w": "President",
-    "start": 1.806,
-    "end": 2.212
+    "start": 1.586,
+    "end": 1.993
    },
    {
     "w": "for",
-    "start": 2.258,
-    "end": 2.351
+    "start": 2.028,
+    "end": 2.12
    },
    {
     "w": "the",
-    "start": 2.386,
-    "end": 2.456
+    "start": 2.155,
+    "end": 2.225
    },
    {
     "w": "first",
-    "start": 2.502,
-    "end": 2.746
+    "start": 2.26,
+    "end": 2.48
    },
    {
     "w": "time.",
-    "start": 2.781,
-    "end": 3.118
+    "start": 2.515,
+    "end": 2.863
    }
   ]
  },
  "bye": {
-  "duration_s": 4.618,
+  "duration_s": 4.607,
   "words": [
    {
     "w": "Good",
-    "start": 0.082,
-    "end": 0.395
+    "start": 0.027,
+    "end": 0.248
    },
    {
     "w": "day",
-    "start": 0.43,
-    "end": 0.581
+    "start": 0.282,
+    "end": 0.422
    },
    {
     "w": "to",
-    "start": 0.616,
-    "end": 0.674
+    "start": 0.457,
+    "end": 0.515
    },
    {
     "w": "you.",
-    "start": 0.732,
-    "end": 0.883
+    "start": 0.573,
+    "end": 0.782
    },
    {
     "w": "Do",
-    "start": 1.208,
-    "end": 1.359
+    "start": 1.107,
+    "end": 1.234
    },
    {
     "w": "look",
-    "start": 1.429,
-    "end": 1.603
+    "start": 1.292,
+    "end": 1.455
    },
    {
     "w": "both",
-    "start": 1.661,
-    "end": 1.87
+    "start": 1.513,
+    "end": 1.722
    },
    {
     "w": "ways;",
-    "start": 1.928,
-    "end": 2.3
+    "start": 1.78,
+    "end": 2.163
    },
    {
     "w": "there's",
-    "start": 2.439,
-    "end": 2.683
+    "start": 2.465,
+    "end": 2.697
    },
    {
     "w": "always",
-    "start": 2.717,
-    "end": 2.95
+    "start": 2.732,
+    "end": 2.988
    },
    {
     "w": "a",
-    "start": 2.984,
-    "end": 3.019
+    "start": 3.022,
+    "end": 3.057
    },
    {
     "w": "wagon",
-    "start": 3.077,
-    "end": 3.414
+    "start": 3.115,
+    "end": 3.452
    },
    {
     "w": "or",
-    "start": 3.472,
-    "end": 3.553
+    "start": 3.498,
+    "end": 3.58
    },
    {
     "w": "a",
-    "start": 3.611,
-    "end": 3.635
+    "start": 3.626,
+    "end": 3.649
    },
    {
     "w": "motor",
-    "start": 3.681,
-    "end": 3.913
+    "start": 3.684,
+    "end": 3.928
    },
    {
     "w": "car",
-    "start": 3.96,
-    "end": 4.111
+    "start": 3.963,
+    "end": 4.114
    },
    {
     "w": "coming.",
-    "start": 4.18,
-    "end": 4.494
+    "start": 4.183,
+    "end": 4.497
    }
   ]
  },
  "_meta": {
   "engine": "ElevenLabs",
   "model": "eleven_multilingual_v2",
-  "voice": "Flemington - Shopper (designed, sample shopper-1)",
-  "voice_id": "VXETo4fZIm6fD5khZeUn",
+  "voice": "Matilda (ElevenLabs premade)",
+  "voice_id": "XrExE9yKIg1WjnnlVkGX",
   "settings": {
    "stability": 0.5,
    "similarity_boost": 0.75,

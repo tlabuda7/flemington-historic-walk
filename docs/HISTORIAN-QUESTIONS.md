@@ -81,7 +81,7 @@ of one in the background of another picture.
 - Was Main Street still unpaved (oiled earth) in 1920? When was it paved?
 - Did the arc lamps over the street still burn in 1920?
 - Where exactly did the granite horse fountain stand?
-- Was there a gasoline pump at 100–102 Main?
+- Was there a gasoline pump at the curb at 100–102 Main? (The map shows a buried tank; the walk shows no pump.)
 - Were trotting races held at the 1920 Fair, and what were its dates?
 
 **9. Colours.** Every paint colour in the walk is a guess from black-and-white photographs. If

@@ -296,7 +296,7 @@ def save(cid, n, name):
 LIVE_VOICES = {
     "pickell": {"voice_id": "iP95p4xoKVk53GoZ742B", "name": "Chris (ElevenLabs premade)"},
     "rittenhouse": {"voice_id": "kJrC6Ce1DKYE05OMxjVh", "name": "Flemington - Rittenhouse (designed, sample rittenhouse-2)"},
-    "shopper": {"voice_id": "VXETo4fZIm6fD5khZeUn", "name": "Flemington - Shopper (designed, sample shopper-1)"},
+    "shopper": {"voice_id": "XrExE9yKIg1WjnnlVkGX", "name": "Matilda (ElevenLabs premade)"},  # was the designed voice shopper-1 (VXETo4fZIm6fD5khZeUn) until 2026-12-01: owner found it muffled
     "grocer-boy": {"voice_id": "PsaR0UfekCqtNkkrOkyu", "name": "Flemington - Grocer-Boy (designed, sample grocer-boy-2)"},
     "williamson": {"voice_id": "Ggv7JcNthHGF8NGKVaK1", "name": "Flemington - Williamson (designed, sample williamson-2)"},
     # Background extras (one short "bark" each, data/dialogue/<id>.json with a single node "bark").

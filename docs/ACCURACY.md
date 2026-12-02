@@ -74,7 +74,7 @@ North to south. "W" = west side (odd numbers), "E" = east side (even numbers).
 | 91–93 Main (W) | Frame house used as offices, with a dwelling wing | **PLAIN GUESS** | No photo. Roof form from the 1980 NRHP text; all openings, porch, heights and the white-cream paint are guessed. Office tenant not found. |
 | 95–97 Main (W) | Brick house with a frame office annex | **PLAIN GUESS** | No photo. All openings, roof form, brick colour and porch are guessed. Office tenant not found. |
 | 96–98 Main (E) | Democrat building: cigar store, news stand, printing office | PHOTO-BASED | A frontal photo (c. 1900) and a c. 1918 view. The "DEMOCRAT" board is lettered; the cigar sign is a plain dark panel. The "News" lean-to is a plain guess. Colours guessed. |
-| 100–102 Main (E) | Auto supplies store | **PLAIN GUESS** | No photo found. The whole front (shop plus two open porch levels) is a guess. The gasoline pump at the curb is a guess (the map shows only a buried tank). |
+| 100–102 Main (E) | Auto supplies store | **PLAIN GUESS** | No photo found. The whole front (shop plus two open porch levels) is a guess. The map shows a buried gasoline tank here; no pump is shown in the walk, because none is documented. |
 | 106 Main (E) | Corner drugstore (Higgins Ave) | MAP + PARTIAL PHOTO | Only an 1890s photo. The three-level porch follows the 1921 map; its form, all openings and colours are guessed. No lettering. |
 
 **Count:** 28 rows (26 models: 35–41 and 40–46 are each one model, listed as two rows).
@@ -117,7 +117,7 @@ General rules used on every building:
 | **Hitching posts, stone mounting blocks, bicycles, sandwich boards, crates, waste-paper box** | PHOTO (1905–1914) | Positions approximate. |
 | **Hydrants** | MAP (positions) | Colour guessed (dark red-brown). |
 | **Barber poles** (30 Main, Union Hotel) | MAP (barbers on the 1921 map); form from a c. 1906–10 plate | Colours typical; hotel pole position guessed. |
-| **Gasoline pump** (100–102 Main) | MAP shows only a buried tank | Pump type and colour guessed. |
+| **Gasoline pump** (100–102 Main) | MAP shows only a buried tank | Not shown. A guessed pump was taken out on 1 Dec 2026; it can go back if a source confirms one. |
 | **Fences and hedge** (Wurts wire fence, 65 Main pickets, County Offices pipe rail and board fence, Rea Building hedge) | PHOTO (1908–1912 cards; Wurts from the "Dr. Tompkins" card) | |
 
 ## (c) The people

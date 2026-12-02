@@ -726,7 +726,7 @@
          Wooden utility poles along both curbs (1905–1910 cards), bracket lamps, two arc
          lamps hung over the Court St and Bloomfield crossings, the granite horse fountain
          in front of the County Offices, hitching posts, carriage steps, the two Sanborn
-         hydrants, shop goods, sandwich boards, bicycles and a curb gasoline pump.
+         hydrants, shop goods, sandwich boards and bicycles.
          Each child is one placement; data-prop = the kit node(s) to put there. West side
          rotation="0 90 0", east side "0 -90 0" (front faces the street).
          `street-props` (js/components.js) bakes them all into 3 meshes (z bands) and draws
@@ -784,8 +784,9 @@
       <a-entity id="bicycle-B1" data-prop="bicycle" position="-7.12 0.15 -14.6" rotation="0 180 0"></a-entity>
       <a-entity id="bicycle-B2" data-prop="bicycle" position="7.25 0.15 -76.5"></a-entity>
       <a-entity id="bicycle-B3" data-prop="bicycle" position="-7.25 0.15 -118" rotation="0 180 0"></a-entity>
-      <!-- Curb gasoline pump at 100–102 Main (Sanborn sheet 3: buried 500 gal tank) -->
-      <a-entity id="pump-P1" data-prop="gas_pump" position="6.95 0.15 47.2" rotation="0 -90 0"></a-entity>
+      <!-- The curb gasoline pump at 100–102 Main (6.95 0.15 47.2, data-prop="gas_pump") was taken
+           out on 2026-12-01: the map shows only a buried tank, and with no sign on the store the
+           pump looked random. The kit still has the model if the society confirms a pump. -->
     </a-entity>
 
     <!-- Nevius Store / Fulper's Dry Goods Building (78 Main, 3-storey brick Italianate store,
@@ -843,7 +844,7 @@
     <a-entity id="npc-shopper" position="8.6 0.15 -70.5" rotation="0 -60 0"
       gltf-model="url(assets/models/npc-shopper.glb?v=1)"
       animation-mixer="clip: Idle; crossFadeDuration: 0.4"
-      npc="dialogue: data/dialogue/shopper.json?v=20261116a; voice: assets/audio/voices/shopper/; voiceVersion: 20261116a; radius: 2.5; closeRadius: 4; voiceHeight: 1.52; randomIdleStart: true"
+      npc="dialogue: data/dialogue/shopper.json?v=20261116a; voice: assets/audio/voices/shopper/; voiceVersion: 20261201a; radius: 2.5; closeRadius: 4; voiceHeight: 1.52; randomIdleStart: true"
       blob-shadow="width: 0.8; depth: 0.55; opacity: 0.6"></a-entity>
     <!-- The grocer's boy (anonymous, about 17, light tan work jacket, long white apron; seen at
          this porch in the HCHS Stryker plate c. 1906-10), on the west walk in front of the grocery
