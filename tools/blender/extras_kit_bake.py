@@ -1109,6 +1109,15 @@ def export(arm, bodies):
 
 
 
+def build_reins_clip(arm):
+    """Stage C: the buggy driver's clip `Reins`, built on the final-scale kit by
+    tools/blender/extras_kit_reins.py (which can also add it to the saved kit on its own)."""
+    ns = dict(globals())
+    ns["EXTRAS_REINS_LIB_ONLY"] = True
+    exec(open(os.path.join(ROOT, "tools", "blender", "extras_kit_reins.py"), encoding="utf-8").read(), ns)
+    return ns["build_reins"](arm)
+
+
 def run():
     with win_ctx():
         build_source_materials()
@@ -1120,6 +1129,7 @@ def run():
         rescale(arm, bodies)
         level_new_clips(arm, bodies[0])
         walk_speed(arm)
+        build_reins_clip(arm)
         export(arm, bodies)
         bpy.ops.wm.save_as_mainfile(filepath=BLEND)
 

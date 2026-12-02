@@ -572,6 +572,11 @@ def elliptic_spring(B, c, half_w, half_h, along, mat, w=0.038, t=0.008, leaves=2
 #   hitch     horse origin, metres in front of the vehicle origin (HITCH <node>)
 #   scale     scale of the horse entity in the scene
 #   z_tug     shaft height at the shaft tugs on the harness saddle (vehicle frame)
+# Buggy top: height of the roof line at the front bow. Raised from 2.11 to 2.25 on 2026-12-02 (stage C
+# review): at 2.11 the top was 0.86 m above the cushion and a seated man stood 11 cm through it.
+# Only the roof, the bows, the top joints and the back curtain follow it.
+BUGGY_TOP_Z = 2.25
+
 #   rein_end  where the reins are tied (buggy: top of the dash rail; wagon: seat back rail)
 HORSE = {
     "buggy": dict(hitch=2.45, scale=1.0, z_tug=1.00, rein_end=(0.0, -0.838, 1.376),
@@ -1369,7 +1374,7 @@ def build_buggy():
     # folding top with bows, joints and the back curtain
     def zr(y):
         t = (y + 0.12) / 0.86
-        return 2.11 + 0.012 * t + 0.01 * math.sin(math.pi * t)
+        return BUGGY_TOP_Z + 0.012 * t + 0.01 * math.sin(math.pi * t)
     folding_top(B, 0.40, 0.345, [-0.10, 0.17, 0.42, 0.64], zr, (0.46, 1.30), 0.78, 1.24, 0.08, "top_fabric",
                 K, sag=0.014, bow_size=(0.014, 0.008), rows=8, corner=3, hood_ws=(0.0, 0.25, 0.5, 0.75, 0.97), hood_from=2)
     for s in (1, -1):        # top joints: jointed props from the front bow leg to the third bow leg
@@ -2233,7 +2238,7 @@ def build_buggy_lo():
 
     def zr(y):
         t = (y + 0.12) / 0.86
-        return 2.11 + 0.012 * t + 0.01 * math.sin(math.pi * t)
+        return BUGGY_TOP_Z + 0.012 * t + 0.01 * math.sin(math.pi * t)
     hw, hb = 0.40, 0.345
     bows = [-0.10, 0.17, 0.42, 0.64]
     R_ = [[Vector((l, y, zr(y) + (0.032 * (1 - (l / hw) ** 2) if n is None else n))) for l, n in

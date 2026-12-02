@@ -49,8 +49,9 @@
     [[-55, 1, 40], [-55, 1, -120]],    // R1 west back lane
     [[60, 1, -130], [60, 1, 40]],      // R2 east back lane
     [[220, 1, -84], [120, 1, -84]],    // R3 Bloomfield Ave, far east
-    [[3, 1, -270], [3, 1, -200]]       // R4 Main St, far north
+    [[3, 1, -270], [3, 1, -200]]       // R4 Main St, far north (horses only if mainHorses)
   ];
+  const MAIN_ROUTE = 3;
 
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -60,7 +61,11 @@
       enabled: { default: true },
       // Unseen Model T passes (sound only). Off when the visible passing car (js/traffic.js)
       // drives the street with its own engine sound; the wagon passes stay.
-      cars:    { default: true }
+      cars:    { default: true },
+      // Unseen horse passes on route R4 (Main St, far north). Off since 2026-12-02 (PLAN.md
+      // "Street traffic, round 2", T5): the visible #passing-buggy (js/traffic.js) drives Main St
+      // with its own hoof sound, so no invisible horse drives there. R1-R3 stay.
+      mainHorses: { default: true }
     },
 
     init() {
@@ -400,7 +405,7 @@
       const name = pick(['horse-carriage', 'horse-buckboard'].filter((n) => this.buffers[n]));
       if (!name) return false;
       const buf = this.buffers[name];
-      const route = this.orientedRoute();
+      const route = this.orientedRoute(!this.data.mainHorses);
       const len = this.routeLength(route);
       const seg = Math.min(len, buf.duration * 2.0);
       const near = this.nearestOnRoute(route) * len;
@@ -475,8 +480,8 @@
       }
     },
 
-    orientedRoute() {
-      const r = pick(ROUTES);
+    orientedRoute(noMain) {
+      const r = pick(noMain ? ROUTES.filter((x, i) => i !== MAIN_ROUTE) : ROUTES);
       return Math.random() < 0.5 ? r : [r[1], r[0]];
     },
 

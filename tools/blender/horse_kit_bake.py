@@ -727,6 +727,50 @@ def build_outfits(atlas):
         a.data.foreach_set("value", np.zeros(len(ob.data.vertices), np.float32))
     out = []
     for o in OUTFITS:
+        out += build_outfit(o, material)
+    drive_uvs()
+    out += build_outfit("drive", material)
+    arm.data.pose_position = "POSE"
+    report_outfits(out)
+    # the source parts stay in the file (hidden) so the bake can be re-run
+    for o in bpy.data.objects:
+        if o.name.startswith("PART_"):
+            o.hide_render = True
+            o.hide_set(True)
+    return out
+
+
+def drive_uvs():
+    """Outfit `drive` (stage C) has no atlas column of its own: its tack is the buggy's without
+    the tie weight and with longer reins, face for face in the same order (horse_kit.outfit_buggy),
+    so it takes the buggy tack's atlas UVs loop by loop."""
+    src, dst = bpy.data.objects["PART_buggy_tack"], bpy.data.objects["PART_drive_tack"]
+    while dst.data.uv_layers:
+        dst.data.uv_layers.remove(dst.data.uv_layers[0])
+    uvd = dst.data.uv_layers.new(name="UVMap").data
+    uvs = src.data.uv_layers["UVMap"].data
+    n = len(dst.data.polygons)
+    same = n <= len(src.data.polygons) and all(
+        dst.data.polygons[i].loop_total == src.data.polygons[i].loop_total
+        and dst.data.polygons[i].material_index == src.data.polygons[i].material_index for i in range(n))
+    if same:
+        nl = sum(p.loop_total for p in dst.data.polygons)
+        buf = np.empty(len(uvs) * 2, np.float32); uvs.foreach_get("uv", buf)
+        uvd.foreach_set("uv", buf[:nl * 2])
+    else:                                   # should not happen: fall back to the flat swatches
+        for p in dst.data.polygons:
+            u0, v0, u1, v1 = swatch_rect(dst.data.materials[p.material_index].name)
+            for li in p.loop_indices:
+                uvd[li].uv = ((u0 + u1) / 2, (v0 + v1) / 2)
+    a = dst.data.attributes.get("_TINT") or dst.data.attributes.new("_TINT", "FLOAT", "POINT")
+    a.data.foreach_set("value", np.zeros(len(dst.data.vertices), np.float32))
+    print("DRIVE tack UVs:", "copied from the buggy tack (%d faces)" % n if same else "FACES DIFFER, flat swatches used")
+
+
+def build_outfit(o, material):
+    """Near and far mesh of one outfit from its source parts. Returns [near, lo]."""
+    out = []
+    if True:
         cname = "Horse_" + o
         for nm in (o, o + "_lo"):
             old = bpy.data.objects.get(nm)
@@ -760,19 +804,16 @@ def build_outfits(atlas):
         v = np.empty(len(lo.data.vertices), np.float32); a.data.foreach_get("value", v)
         a.data.foreach_set("value", (v > 0.5).astype(np.float32))
         out += [near, lo]
-    arm.data.pose_position = "POSE"
+    return out
+
+
+def report_outfits(out):
     for ob in out:
         a = ob.data.attributes["_TINT"]
         v = np.empty(len(ob.data.vertices), np.float32); a.data.foreach_get("value", v)
         lim = LO_MAX if ob.name.endswith("_lo") else NEAR_MAX
         print("MESH", ob.name, "tris", tris(ob), "(limit %d)" % lim, "verts", len(ob.data.vertices), "tint verts", int((v > 0.5).sum()),
               "OVER BUDGET" if tris(ob) > lim else "")
-    # the source parts stay in the file (hidden) so the bake can be re-run
-    for o in bpy.data.objects:
-        if o.name.startswith("PART_"):
-            o.hide_render = True
-            o.hide_set(True)
-    return out
 
 
 def export(arm, meshes):
@@ -840,6 +881,37 @@ def run():
     export(arm, meshes)
     check_glb()
     coll(C_WORK).hide_viewport = True
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND)
+
+
+def stage_c():
+    """Stage C without a re-bake: builds only `drive` / `drive_lo` from the parts horse_kit.stage_c()
+    made (atlas, material and the six stage-A meshes are not touched) and exports all eight meshes
+    with the clips Idle, Nosebag, Trot."""
+    arm = bpy.data.objects[RIG]
+    for c in bpy.data.collections:
+        c.hide_viewport = c.name == C_WORK
+    for o in bpy.data.objects:
+        if o.name.startswith("PART_"):
+            o.hide_set(False)
+    ad = arm.animation_data
+    ad.action = None
+    reset_pose(arm)
+    arm.data.pose_position = "REST"
+    bpy.context.view_layer.update()
+    drive_uvs()
+    out = build_outfit("drive", bpy.data.materials["horse"])
+    arm.data.pose_position = "POSE"
+    report_outfits(out)
+    for o in bpy.data.objects:
+        if o.name.startswith("PART_"):
+            o.hide_render = True
+            o.hide_set(True)
+    meshes = [bpy.data.objects[n] for o in OUTFITS + ("drive",) for n in (o, o + "_lo")]
+    for ob in meshes:
+        ob.hide_set(False)
+    export(arm, meshes)
+    check_glb()
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
 
 

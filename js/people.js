@@ -868,7 +868,7 @@ function roundRect(ctx, x, y, w, h, r) {
  */
 const EXTRAS = {
   // Bump a kit's version when its GLB changes; ONE atlas URL for every kit (one GPU texture).
-  kitVersions: { man: 5, woman: 3, boy: 3, horse: 1 },
+  kitVersions: { man: 6, woman: 3, boy: 3, horse: 2 },
   kitUrl: (kit) => 'assets/models/extras-' + kit + '.glb?v=' + (EXTRAS.kitVersions[kit] || 1),
   atlasUrl: 'assets/textures/extras-atlas.jpg?v=7',
   // Kits with their own atlas (one more GPU texture each; their tints use the same shader program).
@@ -1216,6 +1216,7 @@ AFRAME.registerComponent('extra', {
 
     this.mixer = new THREE.AnimationMixer(root);
     this.actions = {};
+    this.animations = gltf.animations;   // for drive() (a horse pulling the moving buggy)
     this.walker = !!d.path.trim();
     const names = this.walker ? [d.walkClip, d.idleClip] : [d.clip].concat(d.alt ? [d.alt] : []);
     names.forEach((name) => {
@@ -1331,6 +1332,27 @@ AFRAME.registerComponent('extra', {
 
     if (this.data.bark) this.updateBark(time);
     if (this.data.snort) this.updateSnort(time);
+  },
+
+  /* ---- driven from outside (js/traffic.js, the horse of #passing-buggy) ----
+     Play clip `name` at playback speed `timeScale`: a different clip than now crossfades
+     in over `fade` s (the kit's clip is loaded on first use). Returns false until built. */
+  drive(name, timeScale, fade) {
+    if (!this.ready || this.walker) return false;
+    let a = this.actions[name];
+    if (!a) {
+      const clip = THREE.AnimationClip.findByName(this.animations, name);
+      if (!clip) return false;
+      a = this.actions[name] = this.mixer.clipAction(clip);
+    }
+    if (name !== this.current) {
+      const from = this.actions[this.current];
+      a.reset().play();
+      if (from) from.crossFadeTo(a, fade === undefined ? this.data.crossFade : fade, false);
+      this.current = name;
+    }
+    a.timeScale = timeScale;
+    return true;
   },
 
   /* ---- standing horses: a snort now and then ---- */

@@ -33,6 +33,11 @@ assets/models/source/horse_kit.blend, or re-run on that file: every object is re
               reins on the neck, rope halter, lead rope to the post ring at HITCH_RING.
     Strap ends that touch a vehicle, the ground or the post are skinned 100 % to `root`.
   * Clips (24 fps, NLA tracks, hooves held by IK): Idle 8.0 s, Nosebag 6.0 s.
+  * Stage C (moving horse and buggy, 2026-12-02): outfit `drive` (= buggy without the tie
+    weight, reins to the driver's hands at DRIVE_HANDS) and the in-place clip `Trot` (0.75 s,
+    section 6b; prints TROT_STRIDE). stage_c() adds both to the saved file without rebuilding
+    the body, so the stage-A meshes and clips stay bit-identical:
+        HORSE_LIB_ONLY = True; exec(open(r"<project>/tools/blender/horse_kit.py").read()); stage_c()
 
 Collections: Horse_Body (rig + body parts), Horse_buggy, Horse_wagon, Horse_saddle (tack parts),
 Horse_Work (high-resolution union, hidden).
@@ -56,6 +61,11 @@ FPS = 24
 # divided by that (to_horse).
 HITCH_RING = Vector((-1.00, -1.15, 0.95))                 # saddle horse: the post ring (right, forward, up)
 TIE_WEIGHT = Vector((0.36, -0.82, 0.0))                   # buggy horse: on the road by the near (left) fore
+# outfit `drive`: where the driver holds the reins, in the BUGGY's frame (x, y, z; +x = left).
+# The man kit's clip `Reins` (extras_kit.py, REINS) puts his knuckles here: 0.20 m apart,
+# 0.25 m above the cushion top (z 1.2275), in front of his belt: he sits upright, elbows bent
+# (extras_kit_reins.py; reviewer round 1 of stage C). The driver sits on the right, his origin at x -0.18.
+DRIVE_HANDS = {1: (0.10, 0.10, 1.50), -1: (-0.10, 0.10, 1.50)}
 
 
 def lerp(a, b, t):
@@ -1185,8 +1195,9 @@ def traces(T, lay, starts):
         T.tube(pts, 0.016, "SRC_HARNESS", span_weights(F, pts, F.weights(p0), ROOTW, 1.3), sides=4, flat=0.3, hint=X)
 
 
-def reins(T, lay, bits, ter):
-    """Bit -> along the neck -> terret -> over the croup -> tied on the vehicle (root)."""
+def reins(T, lay, bits, ter, hands=None):
+    """Bit -> along the neck -> terret -> over the croup -> tied on the vehicle (root).
+    hands: {side: vehicle-frame point} = the reins run to the driver's hands instead (outfit drive)."""
     F = T.F
     end = to_horse(lay, lay["rein_end"])
     for s in (1, -1):
@@ -1198,13 +1209,16 @@ def reins(T, lay, bits, ter):
         w = [HEADW] + [F.weights(p) for p in pts[1:]]
         n_body = len(pts)
         e = Vector((s * 0.035, end.y, end.z + 0.012))
+        sag = 0.10
+        if hands:
+            e, sag = to_horse(lay, hands[s]), 0.05          # held: nearly taut, clear of the dash rail
         for k in range(1, 7):
             t = k / 7
             p = b.lerp(e, t)
-            p.z -= 0.10 * 4 * t * (1 - t)
+            p.z -= sag * 4 * t * (1 - t)
             pts.append(push_up(F, p, 0.014))
         pts.append(e)
-        pts.append(e + Vector((0, 0.035, -0.07)))
+        pts.append(e + (Vector((0, 0.05, -0.10)) if hands else Vector((0, 0.035, -0.07))))
         # weights: body under the rein up to the croup, then blended to the tie point
         free = pts[n_body:]
         last_body = 0
@@ -1223,9 +1237,11 @@ def reins(T, lay, bits, ter):
 
 
 # ---- the three outfits ----------------------------------------------------------------------------
-def outfit_buggy(F, LAY, lo=False):
+def outfit_buggy(F, LAY, lo=False, drive=False):
+    """drive=True: outfit `drive` (stage C): the same harness, no tie weight, reins to DRIVE_HANDS.
+    Its faces are the buggy tack's first faces in the same order (the bake copies their UVs)."""
     lay = LAY["buggy"]
-    T = Tack("buggy", F, lo)
+    T = Tack("drive" if drive else "buggy", F, lo)
     bits = bridle(T, blinkers=True)
     yS = -0.27
     S, ter = saddle_tree(T, lay, yS, 0.085)
@@ -1240,7 +1256,7 @@ def outfit_buggy(F, LAY, lo=False):
     P, N = Nk.arc(-32, 212, 12, 0.010)
     T.strap(P, N, 0.024, "SRC_HARNESS", edges=False)
     traces(T, lay, ends)
-    end = reins(T, lay, bits, ter)
+    end = reins(T, lay, bits, ter, DRIVE_HANDS if drive else None)
     # check rein: bit -> cheek -> along the top of the neck -> hook on the saddle
     top, n = S.at(90, 0.024)
     hook = top + Vector((0, -0.01, 0.030))
@@ -1257,6 +1273,11 @@ def outfit_buggy(F, LAY, lo=False):
             pts.append(p); w.append(F.weights(p))
         pts.append(hook + Vector((s * 0.006, 0, 0.0))); w.append(F.weights(top))
         T.tube(pts, 0.006, "SRC_HARNESS", w, sides=3)
+    if drive:
+        if not lo:
+            print("REINS drive ends (horse frame)", {k: [round(c, 3) for c in to_horse(lay, v)] for k, v in DRIVE_HANDS.items()},
+                  "= buggy frame", DRIVE_HANDS)
+        return T.finish()
     # tie strap from the near (left) bit ring to the cast-iron weight on the road
     wt = TIE_WEIGHT
     T.lathe(wt, [(0.100, 0.0), (0.100, 0.035), (0.070, 0.085), (0.030, 0.100)], 8, "SRC_IRON", ROOTW)
@@ -1493,6 +1514,7 @@ def build_tack(F):
     out = []
     for fn in (outfit_buggy, outfit_wagon, outfit_saddle):
         out += [fn(F, LAY), fn(F, LAY, lo=True)]
+    out += [outfit_buggy(F, LAY, drive=True), outfit_buggy(F, LAY, lo=True, drive=True)]
     return out
 
 
@@ -1534,9 +1556,9 @@ class Poser:
     def move(self, bone, v):
         self.loc[bone] = self.loc.get(bone, Vector()) + Vector(v)
 
-    def apply(self):
+    def apply(self, names=None):
         pbs = self.arm.pose.bones
-        for name in ANIMATED:
+        for name in names or ANIMATED:
             pb = pbs[name]
             M3 = self.rest[name].to_3x3()
             if name in self.mat:                                   # full armature-space transform (IK targets)
@@ -1690,6 +1712,7 @@ def build_clips(arm):
         st.name = name
         tr.mute = True
     check_clips(arm)
+    build_trot(arm)
 
 
 def check_clips(arm):
@@ -1723,10 +1746,278 @@ def check_clips(arm):
 
 
 # ================================================================================================
+# 6b. clip Trot (stage C): in place, 2-beat, diagonal pairs together
+# ================================================================================================
+# The hoof paths are prescribed (toe point on the road, hoof pitch) and so is the knee / hock
+# fold; shoulder + elbow (hip + stifle) are solved exactly in the sagittal plane and keyed as
+# plain rotations, with the IK targets keyed on the same fetlock points (the IK then has nothing
+# left to do; the fore knees, locked for the standing clips, fold because they are keyed).
+# While a hoof is planted its toe moves back at exactly stride / cycle, so a mover that travels
+# TROT_STRIDE per cycle shows no sliding.
+TROT = dict(frames=18, stride=2.00, duty=7 / 18,   # planted for 7 of the 18 frames: lift-off and landing fall on keys
+             bob=0.034, drop=0.012, tilt=0.6, nod=1.6,
+            fore=dict(yc=-0.655, lift=0.24, heel=36.0, fold=92.0, flex=74.0, peak=0.40),
+            hind=dict(yc=0.50, lift=0.15, heel=40.0, fold=66.0, flex=-52.0, peak=0.40))
+TROT_PHASE = {"fore_L": 0.0, "hind_R": 0.0, "fore_R": 0.5, "hind_L": 0.5}
+TROT_BODY = ("pelvis", "spine1", "spine2", "neck1", "neck2", "neck3", "head", "jaw", "ear_L", "ear_R",
+             "tail1", "tail2", "tail3", "tail4")
+TROT_LEG = tuple("%s_%s" % (leg, part) for leg in LEGS for part in ("upper", "lower", "cannon"))
+TROT_IK = tuple("ik_" + leg for leg in LEGS)
+
+
+def _keys(s, pts):
+    """Smooth (zero-slope) interpolation through (s, value) points."""
+    if s <= pts[0][0]:
+        return pts[0][1]
+    for (s0, v0), (s1, v1) in zip(pts, pts[1:]):
+        if s <= s1:
+            return lerp(v0, v1, sstep((s - s0) / (s1 - s0)))
+    return pts[-1][1]
+
+
+def _ang(v):
+    return math.atan2(v[1], v[0])
+
+
+def _wrap(a):
+    return (a + math.pi) % (2 * math.pi) - math.pi
+
+
+def trot_toe_rest(leg):
+    s = 1 if leg.endswith("L") else -1
+    if leg.startswith("fore"):
+        return Vector((s * HOOF_X["fore"], HOOF_F[-1][1], 0.0))
+    return Vector((s * HOOF_X["hind"], HOOF_H[-1][1], 0.0))
+
+
+def trot_hoof(leg, u):
+    """u = phase of the cycle (0..1) -> (toe y, toe z, hoof pitch deg, knee / hock fold deg, planted)."""
+    C = TROT["fore" if leg.startswith("fore") else "hind"]
+    b, L = TROT["duty"], TROT["stride"]
+    u = (u - TROT_PHASE[leg]) % 1.0
+    D = b * L
+    y0 = C["yc"] - D / 2
+    if u < b:
+        s = u / b
+        heel = C["heel"] * sstep((s - 0.70) / 0.30) ** 1.5
+        return y0 + L * u, 0.0, heel, 0.0, True
+    s = (u - b) / (1 - b)
+    m = L * (1 - b)                                    # the toe leaves and meets the road at road speed
+    p0, p1 = y0 + D, y0
+    y = ((2 * s ** 3 - 3 * s ** 2 + 1) * p0 + (s ** 3 - 2 * s ** 2 + s) * m + (-2 * s ** 3 + 3 * s ** 2) * p1
+         + (s ** 3 - s ** 2) * m)
+    z = C["lift"] * math.sin(math.pi * s ** 0.80) ** 2
+    pk = C["peak"]
+    pitch = _keys(s, [(0.0, C["heel"]), (pk - 0.08, C["fold"]), (0.80, 0.0), (0.90, -6.0), (1.0, 0.0)])
+    flex = _keys(s, [(0.0, 0.0), (pk, C["flex"]), (0.88, 0.0)])
+    return y, z, pitch, flex, False
+
+
+def trot_leg_solve(arm, leg, S, a_par, Fk, flex):
+    """Sagittal 3-bone solve with the knee / hock fold given. S, Fk = (y, z) of the shoulder / hip
+    joint and of the fetlock; a_par = pitch of the parent (deg). Returns local pitches (deg) of
+    upper, lower, cannon and how far the leg is from straight (0 = at full reach)."""
+    B = arm.data.bones
+    pt = lambda v: Vector((v.y, v.z))
+    S0, E0 = pt(B[leg + "_upper"].head_local), pt(B[leg + "_lower"].head_local)
+    K0, F0 = pt(B[leg + "_cannon"].head_local), pt(B[leg + "_pastern"].head_local)
+    d1, d2, d3 = E0 - S0, K0 - E0, F0 - K0
+    k = math.radians(flex)
+    c = d2 + Vector((d3.x * math.cos(k) - d3.y * math.sin(k), d3.x * math.sin(k) + d3.y * math.cos(k)))
+    delta = _wrap(_ang(c) - _ang(d2))
+    l1, Lc = d1.length, c.length
+    v = Vector(Fk) - Vector(S)
+    d = v.length
+    slack = (l1 + Lc) - d
+    d = min(d, (l1 + Lc) * 0.9995)
+    al = math.acos(max(-1.0, min(1.0, (l1 * l1 + d * d - Lc * Lc) / (2 * l1 * d))))
+    side = 1.0 if _wrap(_ang(d1) - _ang(F0 - S0)) > 0 else -1.0
+    p1 = _ang(v) + side * al
+    E = Vector(S) + Vector((math.cos(p1), math.sin(p1))) * l1
+    p2 = _ang(Vector(Fk) - E) - delta
+    A1 = math.degrees(_wrap(p1 - _ang(d1)))
+    A2 = math.degrees(_wrap(p2 - _ang(d2)))
+    return A1 - a_par, A2 - A1, flex, slack
+
+
+def pose_trot_body(P, u):
+    b = TROT["duty"]
+    c = math.cos(4 * math.pi * (u - b / 2))             # +1 at each mid-stance, -1 in the suspension
+    P.move("pelvis", (0, 0, -TROT["drop"] - 0.5 * TROT["bob"] * c))
+    # reviewer fix 2 (stage C): the body tips a little with each beat (forehand down as a diagonal
+    # lands, 1.2 degrees peak to peak) and the neck nods with it, so the top line is not a plank.
+    # Pitch only: the leg solve is sagittal and takes the parent's pitch into account.
+    q = math.sin(4 * math.pi * (u - b / 2) + 0.9)
+    P.turn("pelvis", pitch=TROT["tilt"] * q)
+    P.turn("spine2", pitch=-0.4 * TROT["tilt"] * q)
+    # the neck gives so the head travels less than the body; carried a touch higher
+    P.turn("neck1", pitch=-2.5 - 1.3 * c - TROT["nod"] * q, yaw=0.8 * math.sin(2 * math.pi * u))
+    P.turn("neck2", pitch=-0.8 - 0.4 * TROT["nod"] * q)
+    P.turn("head", pitch=3.5 + 1.5 * c + 0.9 * TROT["nod"] * q, yaw=0.6 * math.sin(2 * math.pi * u))
+    for ear, sgn in (("ear_L", 1), ("ear_R", -1)):
+        P.turn(ear, pitch=2.0 * math.sin(4 * math.pi * u + sgn))
+    # tail carried a little off the quarters, bouncing with the beat, swinging once per stride
+    for i in range(4):
+        lag = 0.9 * i
+        P.turn("tail%d" % (i + 1), pitch=(13.0, 7.0, 3.0, 1.0)[i] + (2.0 + 1.2 * i) * math.cos(4 * math.pi * u - lag),
+               yaw=(2.5 + 1.2 * i) * math.sin(2 * math.pi * u - 0.6 * i))
+
+
+def pose_trot(P, arm, u):
+    """Poses body, legs and IK targets for phase u. Returns the smallest reach slack (m)."""
+    B = arm.data.bones
+    P.clear()
+    pose_trot_body(P, u)
+    P.apply(TROT_BODY)
+    bpy.context.view_layer.update()
+    slack = 9.0
+    for leg in LEGS:
+        par = arm.pose.bones[leg + "_upper"].parent
+        D = par.matrix @ B[par.name].matrix_local.inverted()        # the parent's armature-space motion
+        S = D @ B[leg + "_upper"].head_local
+        R = D.to_3x3()
+        a_par = math.degrees(math.atan2(R[2][1], R[1][1]))
+        y, z, pitch, flex, down = trot_hoof(leg, u)
+        toe0 = trot_toe_rest(leg)
+        M = (Matrix.Translation(Vector((toe0.x, y, z))) @ Matrix.Rotation(math.radians(pitch), 4, "X")
+             @ Matrix.Translation(-toe0))
+        P.mat["ik_" + leg] = M
+        Fk = M @ B[leg + "_pastern"].head_local
+        a1, a2, a3, sl = trot_leg_solve(arm, leg, (S.y, S.z), a_par, (Fk.y, Fk.z), flex)
+        slack = min(slack, sl)
+        P.turn(leg + "_upper", pitch=a1)
+        P.turn(leg + "_lower", pitch=a2)
+        P.turn(leg + "_cannon", pitch=a3)
+    P.apply(TROT_LEG + TROT_IK)
+    return slack
+
+
+def trot_toe_now(arm, leg):
+    pb = arm.pose.bones[leg + "_pastern"]
+    return pb.matrix @ arm.data.bones[pb.name].matrix_local.inverted() @ trot_toe_rest(leg)
+
+
+def action_fcurves(act):
+    out = list(getattr(act, "fcurves", []) or [])
+    if not out:
+        for layer in getattr(act, "layers", []):
+            for strip in layer.strips:
+                for bag in getattr(strip, "channelbags", []):
+                    out += list(bag.fcurves)
+    return out
+
+
+def build_trot(arm):
+    sc = bpy.context.scene
+    sc.render.fps = FPS
+    if arm.animation_data is None:
+        arm.animation_data_create()
+    ad = arm.animation_data
+    for tr in [t for t in ad.nla_tracks if t.name == "Trot"]:
+        ad.nla_tracks.remove(tr)
+    old = bpy.data.actions.get("Trot")
+    if old:
+        bpy.data.actions.remove(old)
+    P = Poser(arm)
+    act = bpy.data.actions.new("Trot")
+    act.use_fake_user = True
+    reset_pose(arm)
+    assign_act(arm, act)
+    n = TROT["frames"]
+    slack = 9.0
+    for f in range(n + 1):
+        slack = min(slack, pose_trot(P, arm, (f % n) / n))          # frame n == frame 0: seam 0
+        for b in TROT_BODY + TROT_LEG + TROT_IK:
+            pb = arm.pose.bones[b]
+            pb.keyframe_insert("rotation_quaternion", frame=f)
+            if b == "pelvis" or b in TROT_IK:
+                pb.keyframe_insert("location", frame=f)
+        if f == 0:
+            assign_act(arm, act)
+    act.frame_range = (0, n)
+    act.use_frame_range = True
+    for fc in action_fcurves(act):                      # as the web plays it: straight between the keys
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
+    assign_act(arm, None)
+    reset_pose(arm)
+    tr = ad.nla_tracks.new()
+    tr.name = "Trot"
+    st = tr.strips.new("Trot", 0, act)
+    st.name = "Trot"
+    tr.mute = True
+    print("TROT %d frames = %.3f s, duty %.2f, least reach slack %.1f mm (0 = a leg at full stretch)"
+          % (n, n / FPS, TROT["duty"], slack * 1000))
+    check_trot(arm)
+
+
+def check_trot(arm, sub=4):
+    """With the IK live: how far each toe is from its prescribed point, the slide of each planted
+    toe against a road moving at stride / cycle, body bob, head travel, seam."""
+    sc = bpy.context.scene
+    assign_act(arm, bpy.data.actions["Trot"])
+    n, L = TROT["frames"], TROT["stride"]
+    err = {leg: 0.0 for leg in LEGS}
+    road = {leg: [] for leg in LEGS}
+    low = 9.0
+    wz, bit, first, last = [], [], None, None
+    wither0 = Vector((0, -0.38, 1.50))
+    for k in range(n * sub + 1):
+        f, fr = divmod(k, sub)
+        sc.frame_set(f, subframe=fr / sub)
+        u = k / (n * sub)
+        for leg in LEGS:
+            y, z, pitch, flex, down = trot_hoof(leg, u % 1.0)
+            p = trot_toe_now(arm, leg)
+            if fr == 0:
+                err[leg] = max(err[leg], (Vector((p.y, p.z)) - Vector((y, z))).length)
+            ul = (u - TROT_PHASE[leg]) % 1.0
+            if 0.5 / n <= ul <= TROT["duty"] - 1.0 / n:              # planted on both neighbouring keys
+                road[leg].append((p.y - L * ul, p.z))
+            low = min(low, p.z)
+        pb = arm.pose.bones["spine3"]
+        wz.append((pb.matrix @ arm.data.bones["spine3"].matrix_local.inverted() @ wither0).z)
+        bit.append(muzzle_point(arm)[0].copy())
+        snap = [pb.matrix.copy() for pb in arm.pose.bones if arm.data.bones[pb.name].use_deform]
+        if k == 0:
+            first = snap
+        last = snap
+    seam = max((a.to_translation() - b.to_translation()).length for a, b in zip(first, last))
+    slide = {leg: 1000 * (max(q[0] for q in v) - min(q[0] for q in v)) for leg, v in road.items()}
+    lift = {leg: 1000 * max(q[1] for q in v) for leg, v in road.items()}
+    print("TROT toes vs prescribed (IK live, on the keys) mm", {k: round(v * 1000, 2) for k, v in err.items()})
+    print("TROT planted toe slide per step mm (incl. between the keys)", {k: round(v, 1) for k, v in slide.items()},
+          "| planted toe lifts mm", {k: round(v, 1) for k, v in lift.items()}, "| lowest toe %.1f mm" % (low * 1000))
+    print("TROT body bob %.1f cm; bit travels z %.1f cm, y %.1f cm; loop seam %.2f mm"
+          % (100 * (max(wz) - min(wz)), 100 * (max(b.z for b in bit) - min(b.z for b in bit)),
+             100 * (max(b.y for b in bit) - min(b.y for b in bit)), seam * 1000))
+    print("TROT_STRIDE %.3f m per cycle (%.3f s; at 3.0 m/s timeScale = %.3f)" % (L, n / FPS, 3.0 * (n / FPS) / L))
+    assign_act(arm, None)
+    reset_pose(arm)
+    sc.frame_set(0)
+
+
+def stage_c():
+    """Adds outfit `drive` (source parts) and clip `Trot` to the saved file without rebuilding the
+    body or the stage-A tack and clips. Then run horse_kit_bake.py's stage_c()."""
+    arm = bpy.data.objects[RIG]
+    arm.data.pose_position = "REST"
+    bpy.context.view_layer.update()
+    coll("Horse_drive")
+    F = BodyField(bpy.data.objects["PART_body_coat"])
+    LAY = vehicle_layouts()
+    outfit_buggy(F, LAY, drive=True)
+    outfit_buggy(F, LAY, lo=True, drive=True)
+    arm.data.pose_position = "POSE"
+    build_trot(arm)
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND)
+
+
+# ================================================================================================
 # 7. everything
 # ================================================================================================
 def run():
-    for c in (C_BODY, C_WORK) + tuple("Horse_" + o for o in OUTFITS):
+    for c in (C_BODY, C_WORK) + tuple("Horse_" + o for o in OUTFITS + ("drive",)):
         coll(c)
     arm, body, F = build_body()
     build_tack(F)

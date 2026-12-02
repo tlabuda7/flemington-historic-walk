@@ -32,22 +32,31 @@
  *   and are hidden whenever the car is. data-chance="0.5" on a rider: on board on half the
  *   passes.
  *
+ * The horse and buggy (PLAN.md T5, stage C) is a passing-car too: node `buggy`, its riders are
+ * the horse (kit horse, outfit `drive`, 2.45 m in front of the buggy origin) and the driver.
+ * `horse: <child id>` makes the horse trot at timeScale v x gaitCycle / gaitStride (planted hooves
+ * do not slide) and stand (`Idle`, 0.4 s crossfade) when the buggy stands; the horse is not
+ * bounced with the buggy body. Its loop sound (engineSound: horse-carriage) fades out while it
+ * stands; instead of a horn it snorts (hornSound: horse-snort). `centre` / `halfLength` describe
+ * the whole rig (buggy + horse), and every spacing, visitor-stop and start check uses them.
+ *
  * traffic (system): the director. At most `maxMoving` vehicles drive at once; a new pass
  * starts 30-70 s after the last start if fewer are out; it picks an idle vehicle at random
  * (each alternates north / south) and starts it only if the last one in that direction is
- * more than 120 m along its route.
+ * more than 120 m along its route (more than its `startClear`, e.g. 250 m for the slow buggy,
+ * so a car rarely has to crawl behind it). A vehicle rests `rest` s after its pass (the buggy
+ * 240 s: a pass takes it about 4 min, so it is out roughly one pass in every 8-9 min).
  *
  * Debug (console only, not used by the walk): TRAFFIC.spawn('passing-dodge', 'N', 330)
  * starts that car now in that direction, optionally already s metres along its route
  * (northbound: s 260 = z 0; southbound: s ~ 155 = z -250). TRAFFIC.list() shows the cars.
  */
 (function () {
-  const STOP_GAP = 4.5;      // + the lane width check = it stands about 6 m short of you
+  // Per vehicle now (stopGap, decel, accel in the passing-car schema): it stands stopGap (4.5) +
+  // the lane width check = about 6 m short of you; brakes at 2.0 m/s², pulls away at 1.2 m/s².
   const CLEAR = 0.75;        // visitor counts as "in the lane" within halfWidth + CLEAR of its centre line
   const LOOK = 40;           // how far ahead it watches for the visitor
   const FOLLOW = 10;         // m kept clear behind the vehicle ahead (bumper to bumper)
-  const DECEL = 2.0;         // m/s² braking
-  const ACCEL = 1.2;         // m/s² pulling away
   const START_CLEAR = 120;   // a pass may start only if the last one that way is this far along
 
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -125,7 +134,8 @@
     moving() { return this.movers.filter((m) => m.pass); },
 
     canStart(dir) {
-      return this.movers.every((m) => !m.pass || m.dir !== dir || m.pass.s > START_CLEAR);
+      return this.movers.every((m) => !m.pass || m.dir !== dir ||
+        m.pass.s > Math.max(START_CLEAR, m.data.startClear));
     },
 
     /* The nearest vehicle ahead of m on its route (same direction), or null. */
@@ -141,7 +151,7 @@
     tick(time, dtMs) {
       this.clock += Math.min(dtMs / 1000, 0.1);
       if (this.clock < this.next) return;
-      const idle = this.movers.filter((m) => m.ready && !m.pass);
+      const idle = this.movers.filter((m) => m.ready && !m.pass && this.clock >= m.restUntil);
       if (this.moving().length >= this.data.maxMoving || !idle.length) { this.next = this.clock + 2; return; }
       idle.sort(() => Math.random() - 0.5);
       const m = idle.find((x) => this.canStart(x.dir));
@@ -178,7 +188,30 @@
       engineRate:   { default: 1 },              // modelt-run playback rate (deeper engine < 1)
       hornRate:     { default: 1 },
       shadowLength: { default: 5.0 },
-      shadowWidth:  { default: 2.6 }
+      shadowWidth:  { default: 2.6 },
+      // Round 2, stage C (the horse and buggy); the defaults are the cars'.
+      centre:       { default: 0 },              // the vehicle's (rig's) middle, m in front of its origin
+      wheelRadii:   { default: '' },             // "front rear" rolling radii (m), '' = wheelRadius
+      accel:        { default: 1.2 },            // m/s² pulling away
+      decel:        { default: 2.0 },            // m/s² braking
+      stopGap:      { default: 4.5 },            // m (+ lane check) it stands short of the visitor
+      startClear:   { default: 0 },              // nobody starts behind it until it is this far along
+      rest:         { default: 0 },              // s idle after a pass before it may start again
+      shake:        { default: 1 },              // the running engine's shake (0 = none)
+      engineSound:  { default: 'modelt-run' },   // looped while it drives
+      engineAt:     { type: 'vec3', default: { x: 0, y: 1, z: -999 } },   // z -999 = halfLength - 0.6
+      engineRef:    { default: 8 },
+      engineMax:    { default: 150 },
+      engineRates:  { default: '0.8 1' },        // playback rate standing / at full speed (x engineRate)
+      quietStanding: { default: false },         // fade the loop out while it stands (hooves)
+      hornSound:    { default: 'horn-oogah' },
+      hornVolume:   { default: 0.6 },
+      hornAt:       { type: 'vec3', default: { x: 0, y: 1.2, z: -999 } }, // z -999 = halfLength - 0.4
+      horse:        { default: '' },             // id of the child horse entity (extra) that pulls it
+      gait:         { default: 'Trot' },
+      gaitCycle:    { default: 0.75 },           // s per cycle of the gait clip ...
+      gaitStride:   { default: 2.0 },            // ... and m per cycle (TROT_STRIDE)
+      standClip:    { default: 'Idle' }
     },
 
     init() {
@@ -191,6 +224,7 @@
       this.waitTime = 0;
       this.wheels = [];
       this.showNear = true;
+      this.restUntil = 0;
       this.sys = this.el.sceneEl.systems.traffic;
       this.sys.register(this);
     },
@@ -243,8 +277,12 @@
         copy(w.parts, inner);
         axle.add(inner);
         this.wheelG.add(axle);
-        // Rolling radius: the builder's tyre radius (Ford 0.381, Dodge 0.42), or per pair.
-        this.wheels.push({ name, axle, R: this.data.wheelRadius });
+        // Rolling radius: the builder's tyre radius (Ford 0.381, Dodge 0.42), or per pair
+        // (wheelRadii "front rear", the buggy's 0.49 / 0.535).
+        const radii = this.data.wheelRadii.trim().split(/\s+/).map(Number);
+        let R = this.data.wheelRadius;
+        if (radii.length === 2 && radii.every((x) => x > 0)) R = /-r$/.test(name) ? radii[1] : radii[0];
+        this.wheels.push({ name, axle, R });
       }
       this.tilt.add(this.wheelG);
 
@@ -268,7 +306,7 @@
           })
         );
         shadow.rotation.x = -Math.PI / 2;
-        shadow.position.y = 0.025;
+        shadow.position.set(0, 0.025, this.data.centre);
         shadow.renderOrder = 1;
         this.tilt.add(shadow);
         this.shadow = shadow;
@@ -282,16 +320,35 @@
       return true;
     },
 
-    /* Child entities (riders) ride inside the body group: same frame as the car's parts. */
+    /* Child entities (riders) ride inside the body group: same frame as the car's parts.
+       The horse walks on the road: it goes in the tilt group (crown lean, no body bounce). */
     adoptRiders() {
       for (const c of this.el.children) {
-        if (c.object3D && c.object3D.parent !== this.body) this.body.add(c.object3D);
+        if (!c.object3D) continue;
+        const g = c.id && c.id === this.data.horse ? this.tilt : this.body;
+        if (c.object3D.parent !== g) g.add(c.object3D);
       }
     },
+
+    /* The horse's gait: trot at the buggy's speed (no hoof slide), stand still when stopped. */
+    gaitStep(v) {
+      const h = this.horseEl || (this.horseEl = this.data.horse && document.getElementById(this.data.horse));
+      const ex = h && h.components.extra;
+      if (!ex || !ex.ready) return;
+      const d = this.data;
+      const trotting = ex.current === d.gait ? v > 0.25 : v > 0.4;
+      if (trotting) ex.drive(d.gait, v * d.gaitCycle / d.gaitStride, 0.4);
+      else ex.drive(d.standClip, 1, 0.4);
+    },
+
+    /* Where the rig's front / back are along the route (s of its origin + centre +- halfLength). */
+    front() { return this.pass.s + this.data.centre + this.data.halfLength; },
+    back() { return this.pass.s + this.data.centre - this.data.halfLength; },
 
     startPass(s0) {
       const r = buildRoute(this.dir);
       this.pass = { pts: r.pts, cum: r.cum, len: r.len, s: s0 || 0, v: this.data.speed, t: 0 };
+      this.standing = false;
       this.honked = false;
       this.waitTime = 0;
       this.adoptRiders();
@@ -308,6 +365,7 @@
       this.pass = null;
       this.el.object3D.visible = false;
       this.dir = this.dir === 'N' ? 'S' : 'N';
+      this.restUntil = this.sys.clock + this.data.rest;
       if (this.engine && this.engine.isPlaying) this.amb.fadeOutStop(this.engine, 0.5);
     },
 
@@ -325,8 +383,9 @@
 
     place() {
       const p = this.pass;
-      const a = this.at(p.s - 2.5, { x: 0, z: 0 });
-      const b = this.at(p.s + 2.5, { x: 0, z: 0 });
+      const m = this.data.centre;                    // heading along the rig's middle
+      const a = this.at(p.s + m - 2.5, { x: 0, z: 0 });
+      const b = this.at(p.s + m + 2.5, { x: 0, z: 0 });
       const c = this.at(p.s, { x: 0, z: 0 });
       const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1;
       this.fx = dx / d; this.fz = dz / d;            // heading (unit)
@@ -344,12 +403,12 @@
        passes within halfWidth + CLEAR of the visitor. */
     roomForVisitor() {
       const p = this.pass, pt = { x: 0, z: 0 }, r = this.data.halfWidth + CLEAR, hl = this.data.halfLength;
-      const cx = this.cam.x, cz = this.cam.z;
+      const cx = this.cam.x, cz = this.cam.z, mid = p.s + this.data.centre;
       const o = this.el.object3D.position;
-      if (Math.abs(cx - o.x) > LOOK + 5 || Math.abs(cz - o.z) > LOOK + 5) return Infinity;
+      if (Math.abs(cx - o.x) > LOOK + 10 || Math.abs(cz - o.z) > LOOK + 10) return Infinity;
       for (let d = -hl; d <= LOOK; d += 1) {
-        this.at(p.s + d, pt);
-        if (Math.hypot(pt.x - cx, pt.z - cz) < r) return d - hl - STOP_GAP;
+        this.at(mid + d, pt);
+        if (Math.hypot(pt.x - cx, pt.z - cz) < r) return d - hl - this.data.stopGap;
       }
       return Infinity;
     },
@@ -358,27 +417,31 @@
     roomForLeader() {
       const lead = this.sys.ahead(this);
       if (!lead) return Infinity;
-      return (lead.pass.s - lead.data.halfLength) - (this.pass.s + this.data.halfLength) - FOLLOW;
+      return lead.back() - this.front() - FOLLOW;
     },
 
     /* ---------- sound (shared audio of js/ambience.js) ---------- */
 
     audio() {
       const amb = this.el.sceneEl.components['street-ambience'];
-      if (!amb || !amb.audioReady() || !amb.buffers || !amb.buffers['modelt-run']) return null;
+      const d = this.data;
+      if (!amb || !amb.audioReady() || !amb.buffers || !amb.buffers[d.engineSound]) return null;
       this.amb = amb;
       if (!this.engine) {
         this.engine = amb.makeVoice(this.el.object3D);
         this.horn = amb.makeVoice(this.el.object3D);
         [this.engine, this.horn].forEach((a) => {
           a.setDistanceModel('inverse');
-          a.setRefDistance(8);
-          a.setMaxDistance(150);
+          a.setRefDistance(d.engineRef);
+          a.setMaxDistance(d.engineMax);
           a.setRolloffFactor(1);
         });
-        this.engine.position.set(0, 1, this.data.halfLength - 0.6);   // the engine is at the front
-        this.horn.position.set(0, 1.2, this.data.halfLength - 0.4);
-        this.horn.setPlaybackRate(this.data.hornRate);
+        // The engine is at the front (the hooves: at the horse); the horn by the driver
+        // (the snort: at the horse's head).
+        const e = d.engineAt, h = d.hornAt;
+        this.engine.position.set(e.x, e.y, e.z === -999 ? d.halfLength - 0.6 : e.z);
+        this.horn.position.set(h.x, h.y, h.z === -999 ? d.halfLength - 0.4 : h.z);
+        this.horn.setPlaybackRate(d.hornRate);
       }
       return amb;
     },
@@ -386,17 +449,18 @@
     startSound() {
       const amb = this.audio();
       if (!amb || this.engine.isPlaying) return;
-      this.engine.setBuffer(amb.buffers['modelt-run']);
+      this.engine.setBuffer(amb.buffers[this.data.engineSound]);
       this.engine.setLoop(true);
       this.engine.gain.gain.value = 0;
       this.engine.play();
       amb.snapPanner(this.engine);
       amb.fade(this.engine, this.data.volume, 2);
+      this.standing = false;
     },
 
     honk() {
       const amb = this.audio();
-      if (amb) amb.shot(this.horn, 'horn-oogah', 0.6);
+      if (amb && this.data.hornSound) amb.shot(this.horn, this.data.hornSound, this.data.hornVolume);
     },
 
     /* ---------- every frame ---------- */
@@ -415,9 +479,10 @@
       const roomL = this.roomForLeader();
       const room = Math.min(roomV, roomL);
       let target = this.data.speed;
-      if (room !== Infinity) target = room <= 0 ? 0 : Math.min(target, Math.sqrt(2 * DECEL * room));
-      if (target < p.v) p.v = Math.max(target, p.v - DECEL * 2.5 * dt);   // brake firmly if needed
-      else p.v = Math.min(target, p.v + ACCEL * dt);
+      const { accel, decel } = this.data;
+      if (room !== Infinity) target = room <= 0 ? 0 : Math.min(target, Math.sqrt(2 * decel * room));
+      if (target < p.v) p.v = Math.max(target, p.v - decel * 2.5 * dt);   // brake firmly if needed
+      else p.v = Math.min(target, p.v + accel * dt);
       if (room !== Infinity && room <= 0.5) p.v = 0;
 
       // Waiting for the visitor (not for a car ahead): one honk after a moment, another after a long wait.
@@ -428,7 +493,7 @@
           this.honked = true;
           if (this.waitTime > 20) this.waitTime = 1.5;
         }
-      } else if (p.v > 2) {
+      } else if (p.v > Math.min(2, 0.6 * this.data.speed)) {
         this.honked = false;
         this.waitTime = 0;
       }
@@ -442,9 +507,11 @@
       // Wheels: rolling without slipping, forward = +z, so the angle about x grows by v / R.
       for (const w of this.wheels) w.axle.rotation.x = (w.axle.rotation.x + step / w.R) % (2 * Math.PI);
 
-      // Bounce and sway (a running Model T shakes, even standing).
+      // Bounce and sway (a running Model T shakes, even standing; a buggy does not).
       const run = p.v / this.data.speed;
-      this.body.position.y = 0.006 * Math.sin(p.t * 21) + 0.01 * run * Math.sin(p.t * 7.3) * Math.sin(p.t * 2.1);
+      this.body.position.y = 0.006 * this.data.shake * Math.sin(p.t * 21) +
+        0.01 * run * Math.sin(p.t * 7.3) * Math.sin(p.t * 2.1);
+      if (this.data.horse) this.gaitStep(p.v);
       this.body.rotation.z = 0.006 * run * Math.sin(p.t * 3.7);
       this.body.rotation.x = 0.003 * Math.sin(p.t * 5.1);
 
@@ -462,9 +529,20 @@
         }
       }
 
-      // Engine: start it if the sound came on mid-pass; lower revs while standing.
+      // Engine: start it if the sound came on mid-pass; lower revs while standing. Hooves
+      // (quietStanding) fade out over 0.6 s when it stops and back in when it moves on.
       if (!this.engine || !this.engine.isPlaying) this.startSound();
-      if (this.engine && this.engine.isPlaying) this.engine.setPlaybackRate((0.8 + 0.2 * run) * this.data.engineRate);
+      if (this.engine && this.engine.isPlaying) {
+        const [r0, r1] = this.data.engineRates.trim().split(/\s+/).map(Number);
+        this.engine.setPlaybackRate((r0 + (r1 - r0) * run) * this.data.engineRate);
+        if (this.data.quietStanding) {
+          const standing = p.v < 0.3;
+          if (standing !== this.standing) {
+            this.standing = standing;
+            this.amb.fade(this.engine, standing ? 0 : this.data.volume, standing ? 0.6 : 1.0);
+          }
+        }
+      }
     },
 
     remove() {

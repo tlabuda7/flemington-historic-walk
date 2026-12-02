@@ -53,6 +53,9 @@ FABRIC = PROJECT + r"\assets\textures\vehicles-top-fabric.jpg"
 GLB = PROJECT + r"\assets\models\vehicles.glb"
 LIGHTMAP = PROJECT + r"\assets\textures\vehicles-lightmap.jpg"
 BLEND = PROJECT + r"\assets\models\source\vehicles.blend"
+if globals().get("VEHICLES_OUT_DIR"):          # optional: write GLB + lightmap there, not to the live paths
+    GLB = os.path.join(VEHICLES_OUT_DIR, "vehicles.glb")
+    LIGHTMAP = os.path.join(VEHICLES_OUT_DIR, "vehicles-lightmap.jpg")
 SIZE = 2048
 SAMPLES = 384
 GLASS_ALPHA = 0.30
