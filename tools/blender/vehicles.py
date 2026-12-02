@@ -1,12 +1,20 @@
 """
-Parked period vehicles (Main Street, Flemington, c. 1920) - geometry, version 2 ("less blocky").
-PLAN.md, Street details pass 2, filler objects F12-F14 and "C. Blender batch 2, vehicles".
-Owner 2026-11-11 on version 1: "they look too blocky, like a video game polygon".
+Period vehicles (Main Street, Flemington, c. 1920) - geometry, version 3.
+PLAN.md, Street details pass 2, filler objects F12-F14 and "C. Blender batch 2, vehicles"
+(version 2, "less blocky"); "Street traffic, round 2": stage A (shafts raised to the horse) and
+stage B, T4 (2026-12-02): Model T coupe, Dodge Brothers touring car, far versions, wheels as
+separate parts, seat points.
 
 Run in Blender (Z up, metres):
     exec(open(r"<project>/tools/blender/vehicles.py").read())
 
-Builds three mesh objects in the collection "vehicles", each at the file origin:
+Builds five vehicles in the collection "vehicles", each at the file origin. Per vehicle:
+    <node>            the full model (root object)
+    <node>-wheels-f   front pair of wheels, a child of <node>, origin on the axle line (model-t,
+    <node>-wheels-r   model-t-coupe, dodge-touring, buggy): spin them about their local X
+    <node>_lo         far version (own root object, wheels included, nothing to spin)
+build_all() prints the triangle counts, AXLE (pivot and wheel radius), HITCH and SEAT lines.
+
 
     model-t         Ford Model T touring car, 1917-20 form: black radiator shell with filler cap
                     and finned core, plain hood (no louvres before 1926), curved cowl, tub body
@@ -22,6 +30,14 @@ Builds three mesh objects in the collection "vehicles", each at the file origin:
                     elliptic springs, axles and beds, fifth wheel, reach and stays, step plates,
                     dished carriage wheels on steel tyres (14 / 16 spokes), shafts with
                     crossbar and singletree, raised to the horse (stage A, 2026-12-02).
+    model-t-coupe   Ford Model T coupe, 1917-20 form: the touring car's chassis, hood, radiator,
+                    fenders, head lamps and wheels; tall closed two-seat cab with a flat
+                    leatherette roof, two doors with drop glass, quarter lights, two-piece
+                    windshield, small back light, rounded rear deck. No oil side lamps.
+    dodge-touring   Dodge Brothers touring car, 1919-20: 114 in wheelbase, tall flat-faced black
+                    radiator shell with a plain round badge, louvred hood, crowned fenders, running
+                    boards, four doors, two leather benches, raked two-piece windshield, top folded
+                    down in its boot, 12-spoke wood wheels (0.84 m) and a spare tyre at the rear.
     delivery-wagon  open-box light delivery wagon: individual side, end, floor and tailgate
                     boards, iron stake straps, corner irons and top bands, tailgate chains,
                     sills and bolsters, front elliptic and rear side springs, footboard and dash,
@@ -456,13 +472,17 @@ def spokes(B, M, n, r0, r1, z0, z1, sec0, sec1, mat, phase=0.0, sides=6, mid=Non
         B.tube([M @ p for p in pts], rads, sides, mat, nrm=nrm, caps=False)
 
 
-def wheel_model_t(B, x, y, side, R, rear, camber=0.0):
+def wheel_model_t(B, x, y, side, R, rear, camber=0.0, nseg=32, lugs=True, hub_seg=12, a=None, b=None,
+                  hub_k=1.0, drop=0.006):
     """Wood artillery wheel, 12 spokes, clincher rim on the felloe (demountable lugs), tyre.
-    camber: positive = top of the wheel leans outward (front wheels of a T: about 3 degrees)."""
-    zc = R * math.cos(camber) - 0.006    # tyre slightly flattened under load
+    camber: positive = top of the wheel leans outward. Since stage B the wheels are separate
+    parts that turn about the axle line, so every wheel is built upright (camber 0: a cambered
+    pair would wobble). nseg / lugs / hub_seg: lighter wheels (coupe, Dodge); a, b: tyre section
+    half height / half width; hub_k: hub scale."""
+    zc = R * math.cos(camber) - drop     # tyre slightly flattened under load
     M = wheel_M(x, y, zc, side, camber)
-    a = 0.044 if rear else 0.039         # tyre section half height (3 1/2 / 3 in)
-    b = 0.045 if rear else 0.038         # half width
+    a = a or (0.044 if rear else 0.039)  # tyre section half height (3 1/2 / 3 in)
+    b = b or (0.045 if rear else 0.038)  # half width
     rc = R - a
     prof = []
     for k in range(7):
@@ -472,18 +492,20 @@ def wheel_model_t(B, x, y, side, R, rear, camber=0.0):
     prof += [(rs - 0.003, b * 0.93), (rs - 0.014, 0.027), (rs - 0.064, 0.020),
              (rs - 0.064, -0.020), (rs - 0.014, -0.027), (rs - 0.003, -b * 0.93)]
     mats = ["rubber"] * 6 + ["rubber"] + ["enamel"] * 5 + ["rubber"]
-    B.lathe(prof, 32, mats, M, phase=math.pi / 32, closed=True)
+    B.lathe(prof, nseg, mats, M, phase=math.pi / nseg, closed=True)
     # 12 spokes, wedge-shaped at the hub
-    spokes(B, M, 12, 0.055, rs - 0.05, 0.0, 0.0, (0.0175, 0.024), (0.013, 0.016), "enamel",
-           phase=math.pi / 12, sides=5)
+    spokes(B, M, 12, 0.055 * hub_k, rs - 0.05, 0.0, 0.0, (0.0175 * hub_k, 0.024 * hub_k), (0.013 * hub_k, 0.016 * hub_k),
+           "enamel", phase=math.pi / 12, sides=5)
     # hub: inner flange, spoke barrel, outer flange with bolt ring, hub cap
     hub = [(0.0, -0.06), (0.084, -0.05), (0.066, -0.030), (0.066, 0.030), (0.088, 0.042),
            (0.050, 0.056), (0.044, 0.092), (0.025, 0.112), (0.0, 0.117)] if rear else \
           [(0.0, -0.055), (0.078, -0.045), (0.064, -0.030), (0.064, 0.030), (0.082, 0.040),
            (0.046, 0.052), (0.040, 0.084), (0.022, 0.103), (0.0, 0.108)]
-    B.lathe(hub, 12, "enamel", M)
+    if hub_k != 1.0:
+        hub = [(r * hub_k, z * hub_k) for r, z in hub]
+    B.lathe(hub, hub_seg, "enamel", M)
     # demountable rim lugs (6) on the outer felloe face
-    for k in range(6):
+    for k in range(6 if lugs else 0):
         ang = 2 * math.pi * (k + 0.5) / 6
         L = M @ T(math.cos(ang) * (rs - 0.036), math.sin(ang) * (rs - 0.036), 0.026) @ \
             Matrix.Rotation(ang, 4, "Z")
@@ -491,10 +513,12 @@ def wheel_model_t(B, x, y, side, R, rear, camber=0.0):
 
 
 def wheel_carriage(B, x, y, side, R, nspk, tyre_w, felloe_d, felloe_w, hub_r, hub_len, dish,
-                   gear="gear_paint", nseg=32, hub_seg=14):
+                   gear="gear_paint", nseg=32, hub_seg=14, tilt=None):
     """Wood carriage wheel: steel tyre on a wood felloe, round tapered spokes, dish (hub inboard of
-    the rim plane), wheel tilted so the lowest spoke stands plumb."""
-    tilt = math.atan(dish / (R - felloe_d))
+    the rim plane), wheel tilted so the lowest spoke stands plumb (tilt=None); tilt=0 for wheels
+    that turn about the axle line (the buggy, stage B: a tilted pair would wobble)."""
+    if tilt is None:
+        tilt = math.atan(dish / (R - felloe_d))
     zc = R * math.cos(tilt) - 0.002
     M = wheel_M(x, y, zc, side, tilt)
     w = max(tyre_w, felloe_w) / 2
@@ -910,6 +934,22 @@ def t_radiator(B):
     B.rbox((0, -1.585, 0.575), (0.56, 0.10, 0.05), "enamel", bev=0.012, seg=1)
 
 
+def t_fender_paths():
+    """(y, z) control points of the Model T front and rear fender centre lines."""
+    zc = 0.375
+    Rf = 0.455
+    front = []
+    for a in (168, 150, 130, 110, 90, 70, 52):
+        front.append((FA_T + Rf * math.cos(math.radians(a)), zc + Rf * math.sin(math.radians(a))))
+    front += [(-0.925, 0.665), (-0.865, 0.545), (-0.81, 0.462), (-0.74, 0.440), (-0.70, 0.438)]
+    # front tip turns down a little (the "bill")
+    front.insert(0, (FA_T + Rf * math.cos(math.radians(178)) - 0.01, zc + Rf * math.sin(math.radians(178)) - 0.03))
+    rear = [(0.70, 0.438), (0.76, 0.442), (0.83, 0.475), (0.89, 0.55), (0.95, 0.65)]
+    for a in (124, 105, 85, 65, 45, 25, 8):
+        rear.append((RA_T + 0.47 * math.cos(math.radians(a)), 0.38 + 0.47 * math.sin(math.radians(a))))
+    return front, rear
+
+
 def t_fenders(B):
     K = "enamel"
 
@@ -924,17 +964,7 @@ def t_fenders(B):
         pts += [(-hw + 0.002, -0.018), (-hw - 0.007, -0.009)]
         return pts
 
-    zc = 0.375
-    Rf = 0.455
-    front = []
-    for a in (168, 150, 130, 110, 90, 70, 52):
-        front.append((FA_T + Rf * math.cos(math.radians(a)), zc + Rf * math.sin(math.radians(a))))
-    front += [(-0.925, 0.665), (-0.865, 0.545), (-0.81, 0.462), (-0.74, 0.440), (-0.70, 0.438)]
-    # front tip turns down a little (the "bill")
-    front.insert(0, (FA_T + Rf * math.cos(math.radians(178)) - 0.01, zc + Rf * math.sin(math.radians(178)) - 0.03))
-    rear = [(0.70, 0.438), (0.76, 0.442), (0.83, 0.475), (0.89, 0.55), (0.95, 0.65)]
-    for a in (124, 105, 85, 65, 45, 25, 8):
-        rear.append((RA_T + 0.47 * math.cos(math.radians(a)), 0.38 + 0.47 * math.sin(math.radians(a))))
+    front, rear = t_fender_paths()
     for s in (1, -1):
         for path, hw, n in ((front, 0.112, 14), (rear, 0.122, 12)):
             pts = smooth_path([(s * (TR_T + 0.004), y, z) for y, z in path], n)
@@ -951,7 +981,9 @@ def t_fenders(B):
         B.rbox((s * 0.43, -1.20, 0.625), (0.33, 0.66, 0.008), K, bev=0)
 
 
-def t_lamps(B):
+def t_lamps(B, side_lamps=True, seg=14, tail=(0.40, 1.80, 0.70)):
+    """seg: sides of the head lamps (14 touring, 10 coupe); side_lamps: the oil cowl lamps (not on
+    the electrically equipped coupe); tail: tail lamp centre."""
     K = "enamel"
     # electric headlamps on fork brackets from the frame horns
     for s in (1, -1):
@@ -961,16 +993,16 @@ def t_lamps(B):
                 (0.115, 0.008), (0.113, 0.021), (0.099, 0.025), (0.095, 0.015),
                 (0.050, -0.030), (0.0, -0.052)]
         mats = [K] * 8 + ["reflector"] * 3
-        B.lathe(prof, 14, mats, M)
+        B.lathe(prof, seg, mats, M)
         with B.part(recalc=False):
             rings = []
             for r, z in ((0.098, 0.019), (0.055, 0.031), (0.0, 0.036)):
                 if r == 0:
                     v = B.vert(M @ Vector((0, 0, z)))
-                    rings.append([v] * 14)
+                    rings.append([v] * seg)
                 else:
-                    rings.append([B.vert(M @ Vector((r * math.cos(2 * math.pi * j / 14), r * math.sin(2 * math.pi * j / 14), z)))
-                                  for j in range(14)])
+                    rings.append([B.vert(M @ Vector((r * math.cos(2 * math.pi * j / seg), r * math.sin(2 * math.pi * j / seg), z)))
+                                  for j in range(seg)])
             B.grid(rings, "glass", closed_v=True, d=(0, -1, 0))
         # fork bracket and stem down to the frame horn
         for d in (-1, 1):
@@ -978,6 +1010,8 @@ def t_lamps(B):
                     c + Vector((d * 0.006, 0.0, -0.125))], 0.008, 6, "iron")
         B.tube([c + Vector((0, 0, -0.115)), Vector((s * 0.372, -1.575, 0.70)), Vector((s * 0.36, -1.565, 0.54))],
                0.012, 6, "iron")
+        if not side_lamps:
+            continue
         # oil side lamps on the cowl
         cy, cz = -0.58, 1.00
         cx = s * 0.575
@@ -991,7 +1025,8 @@ def t_lamps(B):
                     for j in range(14)], "glass", d=(0, -1, 0))
         B.beam((cx, cy, cz - 0.02), (s * 0.475, cy, cz - 0.03), 0.02, 0.012, "iron", hint=(0, 0, 1))
     # tail lamp on a bracket at the left rear
-    c = Vector((0.40, 1.80, 0.70))
+    c = Vector(tail)
+    dy_, dz_ = c.y - 1.80, c.z - 0.70
     M = T(*c) @ ROT_XM90
     B.lathe([(0.0, -0.05), (0.04, -0.05), (0.046, -0.03), (0.046, 0.03), (0.04, 0.04), (0.03, 0.042),
              (0.0, 0.04)], 12, K, M)
@@ -999,8 +1034,8 @@ def t_lamps(B):
         B.face([B.vert(M @ Vector((0.031 * math.cos(2 * math.pi * j / 12), 0.031 * math.sin(2 * math.pi * j / 12), 0.0425)))
                 for j in range(12)], "glass", d=(0, 1, 0))
     B.lathe([(0.0, 0.0), (0.02, 0.0), (0.018, 0.05), (0.0, 0.055)], 8, K, T(*c) @ T(0, 0, 0.046))
-    B.beam((0.40, 1.74, 0.62), (0.40, 1.80, 0.655), 0.03, 0.006, "iron", hint=(1, 0, 0))
-    B.beam((0.40, 1.54, 0.58), (0.40, 1.74, 0.62), 0.03, 0.006, "iron", hint=(1, 0, 0))
+    B.beam((c.x, 1.74 + dy_, 0.62 + dz_), (c.x, 1.80 + dy_, 0.655 + dz_), 0.03, 0.006, "iron", hint=(1, 0, 0))
+    B.beam((c.x, 1.54 + dy_, 0.58), (c.x, 1.74 + dy_, 0.62 + dz_), 0.03, 0.006, "iron", hint=(1, 0, 0))
 
 
 def t_windshield(B):
@@ -1048,7 +1083,8 @@ def t_steering(B):
         B.tube([q + ax * 0.012, q + ax * 0.012 + d * 0.13], [0.005, 0.004], 5, "iron", nrm=ax)
 
 
-def t_chassis(B):
+def t_chassis(B, light=False):
+    """light (coupe): without the muffler, exhaust and hangers, simpler crank boss."""
     K = "enamel"
     for s in (1, -1):                       # side rails, running forward to the frame horns
         B.rbox((s * 0.36, -0.0175, 0.525), (0.045, 3.185, 0.095), K, bev=0.006)
@@ -1087,6 +1123,8 @@ def t_chassis(B):
     leaf_spring(B, lambda u, k: Vector((u * 0.56, RA_T + 0.02, 0.44 + 0.10 * (1 - u * u) + k * 0.009)), 0.56, 2,
                 0.045, 0.008, K, (0, 1, 0))
     B.rbox((0, RA_T + 0.02, 0.565), (0.78, 0.07, 0.05), K, bev=0.01)
+    if light:
+        return
     B.tube([(-0.22, -0.70, 0.46), (-0.22, -0.40, 0.42), (-0.22, 0.25, 0.42)], 0.055, 6, "iron")
     B.tube([(-0.22, 0.25, 0.42), (-0.24, 0.70, 0.42)], 0.016, 6, "iron")
     # exhaust pipe from the manifold (engine side) and two hanger straps to the right frame rail
@@ -1214,9 +1252,12 @@ def t_top(B):
 
 def build_model_t():
     B = Builder()
-    for y, rear in ((FA_T, False), (RA_T, True)):
+    Wh = {}
+    for key, y, rear in (("f", FA_T, False), ("r", RA_T, True)):
+        Bw = Builder()
         for s in (1, -1):
-            wheel_model_t(B, s * TR_T, y, s, 0.381, rear, 0.0 if rear else math.radians(3.0))
+            wheel_model_t(Bw, s * TR_T, y, s, 0.381, rear)       # upright: the pairs turn (stage B)
+        Wh[key] = (Bw, (0.0, y, 0.375))
     t_chassis(B)
     t_body(B)
     t_hood_cowl(B)
@@ -1226,7 +1267,7 @@ def build_model_t():
     t_windshield(B)
     t_steering(B)
     t_top(B)
-    return B
+    return B, Wh
 
 
 # ----------------------------------------------------------------------------------------------
@@ -1273,9 +1314,12 @@ def build_buggy():
     B = Builder()
     K, G = "satin_black", "gear_paint"
     FA, RA, RF, RR, TR = -0.80, 0.82, 0.49, 0.535, 0.69
-    for y, R, n in ((FA, RF, 14), (RA, RR, 16)):
+    Wh = {}
+    for key, y, R, n in (("f", FA, RF, 14), ("r", RA, RR, 16)):
+        Bw = Builder()
         for s in (1, -1):
-            wheel_carriage(B, s * TR, y, s, R, n, 0.024, 0.042, 0.030, 0.052, 0.20, 0.022)
+            wheel_carriage(Bw, s * TR, y, s, R, n, 0.024, 0.042, 0.030, 0.052, 0.20, 0.022, tilt=0.0)
+        Wh[key] = (Bw, (0.0, y, R - 0.002))
     # axles (iron, in wood beds), beds, head block, fifth wheel, springs, reach and stays
     for y, R in ((FA, RF), (RA, RR)):
         B.beam((-0.60, y, R), (0.60, y, R), 0.032, 0.032, "iron", hint=(0, 0, 1), bev=0.005)
@@ -1346,7 +1390,7 @@ def build_buggy():
     for s in (1, -1):        # seat irons carrying the top pivots down to the seat box sides
         B.beam((s * 0.349, 0.46, 1.318), (s * 0.349, 0.46, 1.10), 0.03, 0.012, "iron", hint=(1, 0, 0), bev=0)
     shafts(B, "buggy", G)
-    return B
+    return B, Wh
 
 
 # ----------------------------------------------------------------------------------------------
@@ -1452,7 +1496,850 @@ def build_delivery_wagon():
     for x in (-0.50, -0.17, 0.17, 0.50):
         B.tube([(x, sy + 0.17, 1.43), (x, sy + 0.20, 1.57)], 0.008, 5, "iron")
     shafts(B, "delivery-wagon", G)
-    return B
+    return B, {}
+
+
+# ----------------------------------------------------------------------------------------------
+# Stage B of "Street traffic, round 2" (2026-12-02): Model T coupe, Dodge Brothers touring car,
+# far versions (<node>_lo) of all five vehicles, wheels as separate parts, seat points.
+# ----------------------------------------------------------------------------------------------
+def tub_plan(W, y0, y1, rc, cy, grooves=((), ()), nc=6):
+    """Plan path (x, y, nx, ny, groove) of an open touring tub: left front, round the rear, right
+    front (as t_plan, with the sizes passed in; cy + rc must be y1)."""
+    def side(x, sgn, gr):
+        ys = {y0, cy}
+        for g in gr:
+            ys |= {g - 0.006, g, g + 0.006}
+        return [(x, y, sgn, 0.0, any(abs(y - g) < 1e-6 for g in gr)) for y in sorted(ys, reverse=(sgn < 0))]
+    pts = side(W, 1, grooves[0])
+    cx = W - rc
+    for k in range(1, nc + 1):
+        a = math.radians(90 * k / nc)
+        pts.append((cx + rc * math.cos(a), cy + rc * math.sin(a), math.cos(a), math.sin(a), False))
+    pts.append((0.0, y1, 0.0, 1.0, False))
+    for k in range(0, nc):
+        a = math.radians(90 + 90 * k / nc)
+        pts.append((-cx + rc * math.cos(a), cy + rc * math.sin(a), math.cos(a), math.sin(a), False))
+    pts += side(-W, -1, grooves[1])
+    return pts
+
+
+def tub_shell(B, W, y0, y1, rc, cy, prof, grooves=((), ()), z_tuck=0.80, tuck=0.075, nc=6, mat="enamel",
+              groove_rows=9):
+    """Double-walled open body: the closed profile [(offset, z)] swept along tub_plan; the rear
+    curves under below z_tuck; door lines are 5 mm grooves at the given y."""
+    zb = prof[0][1]
+    rings = []
+    for x, y, nx, ny, groove in tub_plan(W, y0, y1, rc, cy, grooves, nc):
+        ring = []
+        for k, (o, z) in enumerate(prof):
+            oo = o
+            if ny > 0.25 and z < z_tuck:
+                oo -= ny * tuck * ((z_tuck - z) / (z_tuck - zb)) ** 2
+            if groove and k < groove_rows:
+                oo -= 0.005
+            ring.append(Vector((x + nx * oo, y + ny * oo, z)))
+        rings.append(ring)
+    B.loop_loft(rings, mat, closed=False, caps=True)
+
+
+def steering(B, rim_c, r=0.19, length=0.53, light=False, K="enamel"):
+    """Column, wheel (rim centre rim_c, axis as on the Model T so the kits' `Drive` hands fit) and
+    the spark / throttle quadrant. light: fewer sides (coupe, Dodge)."""
+    ax = Vector((0.0, 0.40, 0.34)).normalized()
+    col1 = Vector(rim_c) - ax * 0.045
+    col0 = col1 - ax * length
+    nr, ns, nc_ = (16, 4, 6) if light else (28, 4, 10)
+    B.tube([col0, col1], 0.021, nc_, K, nrm=(1, 0, 0))
+    hub = col1 + ax * 0.03
+    B.ring(hub + ax * 0.015, r, 0.013, nr, ns, K, ax, ellipse=(0.014, 0.012))
+    u = ax.cross(Vector((1, 0, 0))).normalized()
+    v = ax.cross(u)
+    for k in range(4):
+        a = 2 * math.pi * (k + 0.5) / 4
+        d = math.cos(a) * u + math.sin(a) * v
+        B.tube([hub, hub + ax * 0.012 + d * (r - 0.01)], [(0.006, 0.012), (0.005, 0.009)], 4 if light else 6, K, nrm=ax)
+    B.lathe([(0.0, -0.03), (0.032, -0.03), (0.036, 0.0), (0.028, 0.025), (0.0, 0.03)], 8 if light else 12, K,
+            T(*hub) @ frame_from(ax))
+    q = col1 - ax * 0.06
+    B.lathe([(0.0, -0.006), (0.075, -0.006), (0.075, 0.006), (0.0, 0.006)], 8 if light else 14, "iron",
+            T(*q) @ frame_from(ax))
+    for a in (0.6, 2.4):
+        d = math.cos(a) * u + math.sin(a) * v
+        B.tube([q + ax * 0.012, q + ax * 0.012 + d * 0.13], [0.005, 0.004], 3 if light else 5, "iron", nrm=ax)
+
+
+def glass_quad(B, pts, d):
+    with B.part(recalc=False):
+        B.face([B.vert(p) for p in pts], "glass", d=d)
+
+
+# ----------------------------------------------------------------------------------------------
+# Ford Model T coupe, 1917-20 form (PHOTO for the type: the Muirhead Union Hotel card)
+# Same chassis, hood, radiator, fenders, head lamps and wheels as the touring car. Tall closed
+# two-seat cab (flat leatherette roof, two doors with drop glass, quarter lights, two-piece
+# windshield, small back light) and a rounded rear deck. Electric equipment (1919 on, standard on
+# closed cars): no oil side lamps.
+# ----------------------------------------------------------------------------------------------
+CP = dict(yf=-0.44, yb=0.90, rc=0.11, W=0.548, xr=0.21, thick=0.04,
+          ys=(-0.44, -0.385, 0.20, 0.265, 0.60, 0.79),
+          zs=(0.585, 1.05, 1.14, 1.34, 1.60, 1.76, 1.885),
+          off=(-0.03, 0.004, 0.0, -0.003, -0.007, -0.010, -0.012))
+
+
+def coupe_cols(nc=3):
+    W, yb, rc = CP["W"], CP["yb"], CP["rc"]
+    cols = [(W, y, 1.0, 0.0) for y in CP["ys"]]
+    for k in range(1, nc + 1):
+        a = math.radians(90 * k / nc)
+        cols.append((W - rc + rc * math.cos(a), yb - rc + rc * math.sin(a), math.cos(a), math.sin(a)))
+    cols += [(CP["xr"], yb, 0.0, 1.0), (-CP["xr"], yb, 0.0, 1.0)]
+    for k in range(0, nc):
+        a = math.radians(90 + 90 * k / nc)
+        cols.append((-(W - rc) + rc * math.cos(a), yb - rc + rc * math.sin(a), math.cos(a), math.sin(a)))
+    cols += [(-W, y, -1.0, 0.0) for y in reversed(CP["ys"])]
+    return cols
+
+
+def coupe_grid(nc=3, zs=None, off=None):
+    cols = coupe_cols(nc)
+    zs = zs or CP["zs"]
+    off = off or CP["off"]
+    return [[Vector((x + nx * o, y + ny * o, z)) for x, y, nx, ny in cols] for z, o in zip(zs, off)], cols
+
+
+def coupe_cab(B):
+    K = "enamel"
+    G, cols = coupe_grid()
+    n = len(cols)                                   # 20 columns: cells 1 / 3 = left door / quarter light,
+    wins = {1: (2, 5), 3: (2, 5), n - 3: (2, 5), n - 5: (2, 5), 9: (3, 4)}     # 9 = back light
+    skip = [(r, c) for c, (r0, r1) in wins.items() for r in range(r0, r1)]
+    B.sheet_holed(G, CP["thick"], K, skip=skip)
+    for c, (r0, r1) in wins.items():
+        nx, ny = cols[c][2] + cols[c + 1][2], cols[c][3] + cols[c + 1][3]
+        glass_quad(B, [G[r0][c], G[r0][c + 1], G[r1][c + 1], G[r1][c]], (nx, ny, 0))
+    W, yf = CP["W"], CP["yf"]
+    # front: filler board on the cowl, two-piece windshield in a painted frame, header panel
+    B.rbox((0, yf + 0.006, 1.135), (2 * W - 0.02, 0.028, 0.22), K, bev=0)
+    for z in (1.245, 1.508):
+        B.beam((-W + 0.018, yf, z), (W - 0.018, yf, z), 0.022, 0.028, K, hint=(0, 0, 1), bev=0.005, seg=1)
+    B.rbox((0, yf + 0.004, 1.828), (2 * W - 0.03, 0.036, 0.118), K, bev=0)
+    for z0, z1 in ((1.255, 1.498), (1.518, 1.772)):
+        B.rbox((0, yf, (z0 + z1) / 2), (2 * W - 0.03, 0.006, z1 - z0), "glass", bev=0)
+    # roof: leatherette on a crowned deck, small overhang all round, a little more over the windshield
+    hw = W + 0.05
+    R = []
+    for y in (yf - 0.085, yf, 0.23, 0.72, CP["yb"] + 0.04):
+        droop = 0.018 if y < yf - 0.01 else 0.0
+        R.append([Vector((x, y, 1.925 + 0.034 * (1 - (x / hw) ** 2) - droop)) for x in
+                  (-hw, -hw * 0.6, 0.0, hw * 0.6, hw)])
+    B.sheet(R, 0.05, "top_fabric")
+    # rear deck (turtle back)
+    secs = [hood_section(y, hw_, zb, zs_, zt, 3.0, k=3) for y, hw_, zb, zs_, zt in
+            ((0.86, 0.50, 0.60, 0.90, 1.05), (1.25, 0.49, 0.60, 0.88, 1.03), (1.55, 0.46, 0.60, 0.84, 0.985),
+             (1.68, 0.40, 0.62, 0.78, 0.90), (1.725, 0.30, 0.66, 0.735, 0.82))]
+    B.loop_loft(secs, K, closed=False, caps=True)
+    # inside: floor mat, seat for two, steering
+    B.rbox((0, 0.20, 0.63), (2 * W - 0.06, 1.24, 0.02), "rubber", bev=0)
+    B.rbox((0, 0.46, 0.70), (2 * W - 0.06, 0.62, 0.14), K, bev=0)
+    B.rbox((0, 0.42, 0.83), (2 * W - 0.08, 0.50, 0.13), "leather", bev=0.04, seg=1)
+    B.rbox((0, 0, 0), (2 * W - 0.08, 0.10, 0.52), "leather", T(0, 0.745, 1.13) @ RX(math.radians(-11)), bev=0.03, seg=1)
+    steering(B, (0.27, -0.126, 1.269), light=True)
+    # outside door handles (the doors are hinged at the rear); the door check lines are in the bake
+    for s in (1, -1):
+        x = s * (W + CP["thick"] / 2)
+        B.tube([(x, -0.30, 1.00), (x + s * 0.022, -0.30, 1.00), (x + s * 0.024, -0.235, 1.00)], 0.007, 5, "iron")
+
+
+def build_model_t_coupe():
+    B = Builder()
+    Wh = {}
+    for key, y, rear in (("f", FA_T, False), ("r", RA_T, True)):
+        Bw = Builder()
+        for s in (1, -1):
+            wheel_model_t(Bw, s * TR_T, y, s, 0.381, rear, nseg=24, lugs=False, hub_seg=10)
+        Wh[key] = (Bw, (0.0, y, 0.375))
+    t_chassis(B, light=True)
+    t_hood_cowl(B)
+    t_radiator(B)
+    t_fenders(B)
+    t_lamps(B, side_lamps=False, seg=10, tail=(0.40, 1.755, 0.72))
+    coupe_cab(B)
+    return B, Wh
+
+
+# ----------------------------------------------------------------------------------------------
+# Dodge Brothers touring car, 1919-20 (TYPICAL): 114 in wheelbase, top folded down in its boot.
+# The driver's place repeats the Model T's (floor, cushion, wheel), so the man kit's `Drive` fits.
+# ----------------------------------------------------------------------------------------------
+DG = dict(FA=-1.45, RA=1.45, TR=0.72, R=0.42, zc=0.414, W=0.62, y0=-0.30, y1=1.98, rc=0.34, cy=1.64,
+          floor=0.52, belt=1.07, doors=(-0.20, 0.40, 0.78, 1.26), rad_f=-1.83, rad_b=-1.70, hood_b=-0.84, hood_f=0.275, hood_r=0.365, rad_hx=0.29,
+          driver=(0.29, 0.30), ws_top=1.70, ws_mid=1.455)
+DG_PROF = [(-0.02, 0.47), (0.0, 0.49), (0.006, 0.62), (0.008, 0.85), (0.002, 1.014), (-0.009, 1.051),
+           (-0.027, 1.070), (-0.046, 1.067), (-0.059, 1.049), (-0.061, 1.01), (-0.059, 0.53), (-0.04, 0.47)]
+
+
+def dg_hood_hw(y):
+    return lerp(DG["hood_f"], DG["hood_r"], (y - DG["rad_b"]) / (DG["hood_b"] - DG["rad_b"]))
+
+
+def dg_hood_secs(k=5, steps=8):
+    secs = [hood_section(DG["rad_b"] - 0.005, DG["hood_f"], 0.60, 1.07, 1.165, 3.4, k),
+            hood_section(DG["hood_b"], DG["hood_r"], 0.60, 1.08, 1.185, 3.4, k)]
+    for i in range(1, steps + 1):
+        t = i / steps
+        e = sstep(t)
+        y = lerp(DG["hood_b"], DG["y0"] + 0.004, t)
+        secs.append(hood_section(y, lerp(DG["hood_r"], DG["W"] + 0.002, e), lerp(0.60, 0.49, e), lerp(1.08, 1.062, e),
+                                 lerp(1.185, 1.205, t ** 0.85), lerp(3.4, 3.0, t), k))
+    return secs
+
+
+def dg_fender_paths():
+    FA, RA = DG["FA"], DG["RA"]
+    zc, Rf = DG["zc"], 0.50
+    front = [(FA + Rf * math.cos(math.radians(178)) - 0.01, zc + Rf * math.sin(math.radians(178)) - 0.035)]
+    for a in (168, 150, 130, 110, 90, 70, 52):
+        front.append((FA + Rf * math.cos(math.radians(a)), zc + Rf * math.sin(math.radians(a))))
+    front += [(FA + 0.40, 0.70), (FA + 0.47, 0.56), (FA + 0.53, 0.455), (FA + 0.60, 0.415), (FA + 0.66, 0.41)]
+    rear = [(RA - 0.66, 0.41), (RA - 0.60, 0.415), (RA - 0.53, 0.45), (RA - 0.47, 0.54), (RA - 0.41, 0.66)]
+    for a in (124, 105, 85, 65, 45, 25, 8):
+        rear.append((RA + 0.51 * math.cos(math.radians(a)), 0.42 + 0.51 * math.sin(math.radians(a))))
+    return front, rear
+
+
+def dg_body(B):
+    K = "enamel"
+    d = DG["doors"]
+    tub_shell(B, DG["W"], DG["y0"], DG["y1"], DG["rc"], DG["cy"], DG_PROF, (d, d), z_tuck=0.78, tuck=0.10)
+    B.rbox((0, 0.80, DG["floor"] - 0.01), (2 * DG["W"] - 0.12, 2.16, 0.02), "rubber", bev=0)
+    # front seat (bench): base, cushion (top 0.255 above the floor, as on the Model T), pleated back
+    B.rbox((0, 0.31, 0.61), (1.10, 0.54, 0.20), K, bev=0)
+    B.rbox((0, 0.30, 0.71), (1.06, 0.50, 0.13), "leather", bev=0.045, seg=2)
+    pleated_back(B, -0.52, 0.52, 0.80, 1.085, 0.565, math.radians(12), 7, panel=K)
+    # rear seat over the axle
+    B.rbox((0, 1.58, 0.61), (1.06, 0.56, 0.22), K, bev=0)
+    B.rbox((0, 1.545, 0.78), (1.02, 0.52, 0.13), "leather", bev=0.045, seg=2)
+    pleated_back(B, -0.36, 0.36, 0.89, 1.075, 1.805, math.radians(16), 6, panel=None, depth=0.07)
+    for s in (1, -1):
+        B.tube([(s * 0.50, 1.24, 0.87), (s * 0.495, 1.58, 0.90), (s * 0.38, 1.77, 0.93)], 0.055, 6, "leather")
+    # robe rail on the back of the front seat
+    B.tube([(-0.40, 0.70, 0.98), (-0.40, 0.735, 1.0), (0.40, 0.735, 1.0), (0.40, 0.70, 0.98)], 0.008, 4, "iron")
+
+
+def dg_hood(B):
+    K = "enamel"
+    B.loop_loft(dg_hood_secs(), K, closed=False, caps=True)
+    # louvres: a row of pressed slats low on each hood side
+    for s in (1, -1):
+        for i in range(11):
+            y = -1.60 + 0.066 * i
+            B.rbox((s * (dg_hood_hw(y) + 0.003), y, 0.84), (0.012, 0.020, 0.25), K, bev=0)
+    # centre hinge
+    B.tube([(0, DG["rad_b"], 1.168), (0, DG["hood_b"], 1.188)], 0.006, 4, K, nrm=(0, 0, 1))
+
+
+def dg_radiator(B):
+    yf, yb = DG["rad_f"], DG["rad_b"]
+    hx = DG["rad_hx"]
+    outer = radiator_outline(hx, 0.56, 1.19, 1.208, 0.085)
+    inner = radiator_outline(hx - 0.06, 0.63, 1.085, 1.098, 0.05)
+    bev = 0.014
+
+    def loop(pts2, y):
+        return [Vector((p[0], y, p[1])) for p in pts2]
+    loops = [loop(outer, yb), loop(outer, yf + bev), loop(outline_offset(outer, -bev), yf),
+             loop(outline_offset(inner, 0.008), yf), loop(inner, yf + 0.008), loop(inner, yb)]
+    B.loop_loft(loops, "enamel", closed=True)
+    n = 20
+    with B.part(recalc=False):
+        top, bot = [], []
+        for j in range(n * 2 + 1):
+            x = lerp(-(hx - 0.053), hx - 0.053, j / (n * 2))
+            y = yf + 0.034 if j % 2 == 0 else yf + 0.046
+            top.append(B.vert((x, y, 1.10)))
+            bot.append(B.vert((x, y, 0.62)))
+        B.grid([bot, top], "radiator_core", d=(0, -1, 0))
+    for z in (0.74, 0.86, 0.98):
+        B.rbox((0, yf + 0.033, z), (2 * hx - 0.11, 0.004, 0.006), "radiator_core", bev=0)
+    # plain round badge on the header tank (no lettering) and the filler cap
+    B.lathe([(0.0, 0.0), (0.036, 0.0), (0.036, 0.006), (0.028, 0.011), (0.0, 0.012)], 12,
+            ["reflector", "reflector", "reflector", "iron"], T(0, yf, 1.146) @ ROT_X90)
+    B.lathe([(0.0, 0.0), (0.026, 0.0), (0.026, 0.020), (0.040, 0.024), (0.042, 0.040), (0.034, 0.050),
+             (0.012, 0.054), (0.0, 0.055)], 10, "enamel", T(0, (yf + yb) / 2, 1.196))
+    B.rbox((0, (yf + yb) / 2, 0.545), (2 * hx + 0.05, 0.11, 0.05), "enamel", bev=0.012, seg=1)
+
+
+def fender_sec(hw, c=0.028):
+    pts = []
+    for i in range(5):
+        l = -hw + 2 * hw * i / 4
+        pts.append((l, c * (1 - (l / hw) ** 2)))
+    pts += [(hw + 0.007, -0.009), (hw - 0.002, -0.018)]
+    for l in (0.5 * hw, -0.5 * hw):
+        pts.append((l, c * (1 - (l / hw) ** 2) * 0.95 - 0.0055))
+    pts += [(-hw + 0.002, -0.018), (-hw - 0.007, -0.009)]
+    return pts
+
+
+def dg_fenders(B):
+    K = "enamel"
+    front, rear = dg_fender_paths()
+    xc = 0.745
+    for s in (1, -1):
+        for path, hw, n in ((front, 0.125, 14), (rear, 0.125, 12)):
+            B.sweep(smooth_path([(s * xc, y, z) for y, z in path], n), fender_sec(hw, 0.042), K, lat=(1, 0, 0))
+        y0, y1 = DG["FA"] + 0.66, DG["RA"] - 0.66
+        B.rbox((s * 0.74, 0, 0.398), (0.255, y1 - y0 + 0.04, 0.022), K, bev=0.008, seg=1)
+        B.rbox((s * 0.74, 0, 0.4105), (0.225, y1 - y0 - 0.02, 0.004), "rubber", bev=0)
+        B.rbox((s * 0.617, 0, 0.452), (0.008, y1 - y0, 0.10), K, bev=0)             # splash apron
+        for y in (-0.55, 0.0, 0.55):
+            B.beam((s * 0.39, y, 0.47), (s * 0.84, y, 0.375), 0.03, 0.008, "iron", hint=(0, 0, 1), bev=0)
+        B.rbox((s * 0.47, -1.28, 0.605), (0.31, 0.90, 0.008), K, bev=0)             # shelf hood / fender
+
+
+def dg_lamps(B, seg=12):
+    K = "enamel"
+    for s in (1, -1):
+        c = Vector((s * 0.445, -1.80, 0.925))
+        M = T(*c) @ ROT_X90
+        prof = [(0.0, -0.150), (0.070, -0.135), (0.108, -0.090), (0.120, -0.035), (0.120, 0.0),
+                (0.128, 0.008), (0.126, 0.022), (0.110, 0.026), (0.106, 0.016), (0.055, -0.035), (0.0, -0.058)]
+        B.lathe(prof, seg, [K] * 8 + ["reflector"] * 3, M)
+        with B.part(recalc=False):
+            rings = []
+            for r, z in ((0.109, 0.020), (0.060, 0.033), (0.0, 0.038)):
+                if r == 0:
+                    rings.append([B.vert(M @ Vector((0, 0, z)))] * seg)
+                else:
+                    rings.append([B.vert(M @ Vector((r * math.cos(2 * math.pi * j / seg),
+                                                     r * math.sin(2 * math.pi * j / seg), z))) for j in range(seg)])
+            B.grid(rings, "glass", closed_v=True, d=(0, -1, 0))
+        # bracket: a post up from the fender apron and the tie bar between the lamps
+        B.tube([c + Vector((0, 0.02, -0.11)), Vector((s * 0.445, -1.76, 0.70)), Vector((s * 0.43, -1.72, 0.60))],
+               0.013, 5, "iron")
+    B.tube([(-0.34, -1.775, 0.90), (0.34, -1.775, 0.90)], 0.009, 4, "iron", nrm=(0, 0, 1))
+    # tail lamp beside the spare, on the left
+    c = Vector((0.47, 2.07, 0.74))
+    M = T(*c) @ ROT_XM90
+    B.lathe([(0.0, -0.05), (0.04, -0.05), (0.046, -0.03), (0.046, 0.03), (0.04, 0.04), (0.03, 0.042), (0.0, 0.04)],
+            10, K, M)
+    with B.part(recalc=False):
+        B.face([B.vert(M @ Vector((0.031 * math.cos(2 * math.pi * j / 10), 0.031 * math.sin(2 * math.pi * j / 10), 0.0425)))
+                for j in range(10)], "glass", d=(0, 1, 0))
+    B.beam((0.47, 1.93, 0.56), (0.47, 2.06, 0.70), 0.03, 0.006, "iron", hint=(1, 0, 0), bev=0)
+
+
+def dg_windshield(B):
+    K = "enamel"
+    zt = DG["ws_top"]
+    y0, rake = DG["y0"] + 0.012, 0.045                      # the frame leans back a little
+
+    def yy(z):
+        return y0 + rake * (z - 1.06) / (zt - 1.06)
+    xp = DG["W"] - 0.035
+    for s in (1, -1):
+        B.beam((s * xp, yy(1.02), 1.02), (s * xp, yy(zt + 0.012), zt + 0.012), 0.028, 0.026, K, hint=(0, 1, 0),
+               bev=0.006, seg=1)
+    zb, zm = 1.215, DG["ws_mid"]
+    for z in (zb, zm - 0.008, zm + 0.008, zt):
+        B.beam((-xp + 0.012, yy(z), z), (xp - 0.012, yy(z), z), 0.022, 0.026, K, hint=(0, 0, 1), bev=0.005, seg=1)
+    a = math.atan2(rake, zt - 1.06)
+    for z0, z1 in ((zb + 0.008, zm - 0.016), (zm + 0.016, zt - 0.008)):
+        B.rbox((0, 0, 0), (2 * xp - 0.03, 0.006, z1 - z0 + 0.01), "glass",
+               T(0, yy((z0 + z1) / 2), (z0 + z1) / 2) @ RX(-a), bev=0)
+    B.rbox((0, y0 - 0.004, 1.135), (2 * xp - 0.03, 0.022, 0.16), K, bev=0)          # filler board on the cowl
+
+
+def dg_chassis(B):
+    K = "enamel"
+    FA, RA, zc = DG["FA"], DG["RA"], DG["zc"]
+    for s in (1, -1):
+        B.rbox((s * 0.37, 0.0, 0.50), (0.05, 3.90, 0.09), K, bev=0.006)
+    B.beam((-0.39, -1.80, 0.49), (0.39, -1.80, 0.49), 0.05, 0.08, K, hint=(0, 0, 1), bev=0.008, seg=1)
+    B.beam((-0.39, 1.93, 0.50), (0.39, 1.93, 0.50), 0.05, 0.08, K, hint=(0, 0, 1), bev=0)
+    # front axle, king pins, spindles, tie rod; half-elliptic springs under the rails
+    B.beam((-0.64, FA, zc - 0.03), (0.64, FA, zc - 0.03), 0.045, 0.065, K, hint=(0, 0, 1), bev=0.008, seg=1)
+    for s in (1, -1):
+        B.lathe([(0.0, -0.06), (0.03, -0.06), (0.03, 0.06), (0.0, 0.06)], 8, K, T(s * 0.655, FA, zc))
+        B.tube([(s * 0.65, FA, zc), (s * (DG["TR"] - 0.02), FA, zc)], 0.018, 6, "iron", nrm=(0, 0, 1))
+        leaf_spring(B, lambda u, k, s=s: Vector((s * 0.37, FA + 0.02 + u * 0.46, 0.44 - 0.035 * (1 - u * u) - k * 0.009)),
+                    0.46, 3, 0.045, 0.008, "iron", (1, 0, 0))
+        leaf_spring(B, lambda u, k, s=s: Vector((s * 0.40, RA - 0.05 + u * 0.56, 0.47 - 0.03 * (1 - u * u) - k * 0.009)),
+                    0.56, 3, 0.05, 0.008, "iron", (1, 0, 0))
+    B.tube([(-0.60, FA + 0.10, zc - 0.02), (0.60, FA + 0.10, zc - 0.02)], 0.011, 5, "iron", nrm=(0, 0, 1))
+    # crank
+    zk, yk = 0.49, -1.93
+    B.tube([(0, -1.74, zk), (0, yk + 0.006, zk)], 0.012, 6, "iron", nrm=(0, 0, 1))
+    B.beam((0, yk, zk), (0, yk, zk - 0.16), 0.028, 0.012, "iron", hint=(0, 1, 0), bev=0)
+    B.lathe([(0.0, -0.01), (0.016, -0.01), (0.018, 0.085), (0.0, 0.10)], 6, "iron", T(0, yk + 0.004, zk - 0.155) @ ROT_X90)
+    # engine pan, gearbox, torque tube, rear axle, muffler
+    B.rbox((0, -1.20, 0.43), (0.32, 0.95, 0.16), "iron", bev=0.04, seg=1)
+    B.tube([(0, -0.70, 0.44), (0, 0.3, 0.43), (0, RA - 0.10, zc)], [0.07, 0.04, 0.035], 6, "iron")
+    rprof = [(0.0, -0.69), (0.045, -0.69), (0.038, -0.60), (0.038, -0.22), (0.075, -0.14),
+             (0.125, 0.0), (0.075, 0.14), (0.038, 0.22), (0.038, 0.60), (0.045, 0.69), (0.0, 0.69)]
+    B.lathe(rprof, 8, "iron", T(0, RA, zc) @ ROT_Y90)
+    B.tube([(-0.24, -0.40, 0.42), (-0.24, 0.50, 0.42)], 0.06, 6, "iron")
+    B.tube([(-0.24, 0.50, 0.42), (-0.26, 1.60, 0.40)], 0.018, 5, "iron")
+    # spare tyre on its rim, carried upright behind the body on two irons
+    ys, zs_ = 2.185, 0.74
+    a, b = 0.050, 0.050
+    rc = DG["R"] - a
+    prof = []
+    for k in range(7):
+        p = math.radians(-125 + 250 * k / 6)
+        prof.append((rc + a * math.cos(p), b * math.sin(p)))
+    rs = rc - 0.574 * a
+    prof += [(rs - 0.003, b * 0.93), (rs - 0.03, 0.030), (rs - 0.03, -0.030), (rs - 0.003, -b * 0.93)]
+    B.lathe(prof, 24, ["rubber"] * 7 + ["enamel"] * 3 + ["rubber"], T(0, ys, zs_) @ ROT_XM90, phase=math.pi / 24,
+            closed=True)
+    for s in (1, -1):
+        B.tube([(s * 0.37, 1.93, 0.52), (s * 0.33, 2.12, 0.56), (s * 0.24, 2.17, zs_ - 0.26)], 0.012, 5, "iron")
+        B.tube([(s * 0.30, 2.02, 0.92), (s * 0.30, 2.15, 0.95), (s * 0.24, 2.185, 0.99)], 0.010, 5, "iron")
+
+
+def dg_top_folded(B):
+    """The one-man top folded down: the fabric bundled on the body rim behind the rear seat (in
+    its boot), the bows stacked along both sides, two straps."""
+    F = "top_fabric"
+    plan = tub_plan(DG["W"], 1.08, DG["y1"], DG["rc"], DG["cy"], nc=5)
+    pts = []
+    for x, y, nx, ny, _g in plan:
+        back = max(ny, 0.0)
+        pts.append(Vector((x + nx * (0.0 + 0.10 * back), y + ny * (0.0 + 0.10 * back), 1.106 + 0.045 * back)))
+    P = smooth_path(pts, 19, 3)
+    n = len(P)
+
+    def sec(i):
+        t = i / (n - 1)
+        e = min(1.0, min(t, 1 - t) / 0.12)                    # taper at the two front ends
+        back = math.sin(math.pi * t) ** 1.5
+        w = 2 * (0.045 + 0.105 * back) * (0.35 + 0.65 * e)
+        h = 2 * (0.034 + 0.040 * back) * (0.45 + 0.55 * e)
+        return round_rect_sec(w, h, min(w, h) * 0.42, k=2)
+    B.soft = 1
+    B.sweep(P, sec, F, lat=(0, 0, 1))
+    B.soft = 0
+    for s in (1, -1):
+        # folded bows (painted wood in iron sockets) lying forward along the body side
+        B.beam((s * 0.628, 0.92, 1.092), (s * 0.632, 1.66, 1.105), 0.030, 0.022, "enamel", hint=(0, 0, 1), bev=0.004)
+        B.beam((s * 0.628, 1.00, 1.118), (s * 0.632, 1.66, 1.130), 0.026, 0.018, "enamel", hint=(0, 0, 1), bev=0)
+        B.lathe([(0.0, -0.014), (0.024, -0.014), (0.024, 0.014), (0.0, 0.014)], 8, "iron",
+                T(s * 0.645, 1.62, 1.10) @ (ROT_Y90 if s > 0 else ROT_YM90))
+        B.ring((s * 0.47, 1.99, 1.142), 0.10, 0.0, 8, 3, "leather", (0.75 * s, 0.66, 0.0), ellipse=(0.004, 0.014))
+
+
+def build_dodge_touring():
+    B = Builder()
+    Wh = {}
+    for key, y in (("f", DG["FA"]), ("r", DG["RA"])):
+        Bw = Builder()
+        for s in (1, -1):
+            wheel_model_t(Bw, s * DG["TR"], y, s, DG["R"], True, nseg=24, lugs=True, hub_seg=10, a=0.050, b=0.050,
+                          hub_k=1.12, drop=0.006)
+        Wh[key] = (Bw, (0.0, y, DG["zc"]))
+    dg_chassis(B)
+    dg_body(B)
+    dg_hood(B)
+    dg_radiator(B)
+    dg_fenders(B)
+    dg_lamps(B)
+    dg_windshield(B)
+    dx, dy = DG["driver"]
+    steering(B, (dx, dy - 0.226, DG["floor"] + 0.629), length=0.72, light=True)
+    dg_top_folded(B)
+    return B, Wh
+
+
+# ----------------------------------------------------------------------------------------------
+# far versions (<node>_lo): the same silhouettes from a few boxes, lofts and 3-sided tubes; wheels
+# 16-sided with flat spokes; the same materials and the same lightmap as the near versions
+# ----------------------------------------------------------------------------------------------
+def lo_spokes(B, M, n, r, w, t, mat):
+    """n spokes as n/2 flat bars across the hub, one face outboard and one inboard."""
+    out = (M.to_3x3() @ Vector((0, 0, 1))).normalized()
+    with B.part(recalc=False):
+        for k in range(n // 2):
+            a = math.pi / n + 2 * math.pi * k / n
+            d = Vector((math.cos(a), math.sin(a), 0))
+            p = Vector((-math.sin(a), math.cos(a), 0))
+            for sg in (1, -1):
+                z = Vector((0, 0, sg * t / 2))
+                B.face([B.vert(M @ (q + z)) for q in (-r * d - w / 2 * p, r * d - w / 2 * p, r * d + w / 2 * p,
+                                                     -r * d + w / 2 * p)], mat, d=out * sg)
+
+
+def lo_car_wheel(B, x, y, side, R, zc, a, b, nspk=12, hub_r=0.075, hub_len=0.105, nseg=16):
+    M = wheel_M(x, y, zc, side)
+    rs = R - 1.55 * a
+    rf = rs - 0.055
+    prof = [(rf, -0.020), (rs, -b * 0.75), (R, -b * 0.55), (R, b * 0.55), (rs, b * 0.75), (rf, 0.020)]
+    B.lathe(prof, nseg, ["enamel", "rubber", "rubber", "rubber", "enamel", "enamel"], M, phase=math.pi / nseg,
+            closed=True)
+    lo_spokes(B, M, nspk, rf + 0.004, 0.030, 0.014, "enamel")
+    B.lathe([(0.0, -0.05), (hub_r, -0.035), (hub_r, 0.04), (0.0, hub_len)], 6, "enamel", M)
+
+
+def lo_carriage_wheel(B, x, y, side, R, nspk, tyre_w, felloe_d, hub_r, hub_len, tilt=0.0, gear="gear_paint", nseg=16):
+    zc = R * math.cos(tilt) - 0.002
+    M = wheel_M(x, y, zc, side, tilt)
+    w = tyre_w / 2
+    prof = [(R - felloe_d, -w * 0.85), (R, -w), (R, w), (R - felloe_d, w * 0.85)]
+    B.lathe(prof, nseg, [gear, "iron", gear, gear], M, phase=math.pi / nseg, closed=True)
+    lo_spokes(B, M, nspk, R - felloe_d + 0.004, 0.022, 0.012, gear)
+    B.lathe([(0.0, -hub_len * 0.5), (hub_r * 1.1, -hub_len * 0.25), (hub_r * 0.7, hub_len * 0.4), (0.0, hub_len * 0.6)],
+            6, gear, M)
+
+
+def lo_fender(B, pts, hw, c=0.028):
+    sec = [(-hw, -0.014), (-hw * 0.5, c * 0.8), (hw * 0.5, c * 0.8), (hw, -0.014), (0.0, c * 0.8 - 0.022)]
+    B.sweep(pts, sec, "enamel", lat=(1, 0, 0))
+
+
+def lo_box(B, c, s, mat, M=Matrix()):
+    B.rbox(c, s, mat, M, bev=0)
+
+
+def lo_bar(B, p0, p1, w, h, mat, hint=(0, 0, 1)):
+    B.beam(p0, p1, w, h, mat, hint=hint, bev=0)
+
+
+def lo_lamp(B, c, r, depth):
+    B.lathe([(0.0, -depth), (r * 0.85, -depth * 0.6), (r, 0.0), (0.0, 0.012)], 8, ["enamel", "enamel", "reflector"],
+            T(*c) @ ROT_X90)
+
+
+def lo_radiator(B, yf, yb, outer, core):
+    def loop(y):
+        return [Vector((p[0], y, p[1])) for p in outer]
+    B.loop_loft([loop(yb), loop(yf)], "enamel", closed=False, caps=True)
+    x, z0, z1 = core
+    with B.part(recalc=False):
+        B.face([B.vert(p) for p in ((-x, yf - 0.003, z0), (x, yf - 0.003, z0), (x, yf - 0.003, z1), (-x, yf - 0.003, z1))],
+               "radiator_core", d=(0, -1, 0))
+
+
+def lo_ford_front(B):
+    """Chassis, hood, radiator, fenders, running boards and head lamps shared by the two far Fords."""
+    K = "enamel"
+    for s in (1, -1):
+        lo_box(B, (s * 0.36, -0.0175, 0.525), (0.045, 3.185, 0.095), K)
+        lo_box(B, (s * 0.705, -0.01, 0.428), (0.25, 1.55, 0.022), K)
+        lo_box(B, (s * 0.566, -0.01, 0.512), (0.008, 1.50, 0.15), K)
+        lo_lamp(B, (s * 0.385, -1.565, 0.985), 0.112, 0.12)
+        lo_bar(B, (s * 0.385, -1.60, 0.88), (s * 0.36, -1.565, 0.54), 0.02, 0.02, "iron", hint=(1, 0, 0))
+    lo_bar(B, (-0.63, FA_T, 0.363), (0.63, FA_T, 0.363), 0.042, 0.06, K)
+    lo_bar(B, (-0.66, RA_T, 0.38), (0.66, RA_T, 0.38), 0.07, 0.07, "iron")
+    B.lathe([(0.0, -0.14), (0.112, 0.0), (0.0, 0.14)], 6, "iron", T(0, RA_T, 0.38) @ ROT_Y90)
+    lo_box(B, (0, -1.0, 0.50), (0.30, 1.05, 0.20), "iron")
+    lo_bar(B, (0, -1.715, 0.505), (0, -1.715, 0.335), 0.028, 0.012, "iron", hint=(0, 1, 0))      # crank
+    secs = [hood_section(-1.535, 0.236, 0.64, 1.05, 1.135, 3.2, k=2), hood_section(-0.88, 0.252, 0.64, 1.07, 1.168, 3.2, k=2),
+            hood_section(-0.66, 0.41, 0.62, 1.055, 1.20, 3.1, k=2), hood_section(BODY_Y0 + 0.004, BODY_W + 0.002, 0.60, 1.035, 1.236, 3.0, k=2)]
+    B.loop_loft(secs, K, closed=False, caps=True)
+    lo_radiator(B, -1.645, -1.53, radiator_outline(0.25, 0.60, 1.165, 1.212, 0.06, k=1), (0.20, 0.665, 1.13))
+    front, rear = t_fender_paths()
+    for s in (1, -1):
+        lo_fender(B, smooth_path([(s * (TR_T + 0.004), y, z) for y, z in front], 8), 0.112)
+        lo_fender(B, smooth_path([(s * (TR_T + 0.004), y, z) for y, z in rear], 7), 0.122)
+
+
+def build_model_t_lo():
+    B = Builder()
+    K = "enamel"
+    for y, rear in ((FA_T, False), (RA_T, True)):
+        for s in (1, -1):
+            lo_car_wheel(B, s * TR_T, y, s, 0.381, 0.375, 0.044 if rear else 0.039, 0.045 if rear else 0.038)
+    lo_ford_front(B)
+    prof = [(-0.015, 0.585), (0.003, 0.70), (-0.003, 0.985), (-0.032, 1.041), (-0.064, 1.02), (-0.064, 0.60)]
+    tub_shell(B, BODY_W, BODY_Y0, BODY_Y1, BODY_RC, BODY_CY, prof, nc=2)
+    lo_box(B, (0, 0.62, 0.63), (1.0, 2.12, 0.02), "rubber")
+    lo_box(B, (0, 0.10, 0.795), (1.04, 0.50, 0.20), "leather")
+    lo_box(B, (0, 0, 0), (1.02, 0.07, 0.42), "leather", T(0, 0.44, 1.09) @ RX(math.radians(-12)))
+    lo_box(B, (0, 1.27, 0.80), (0.98, 0.50, 0.21), "leather")
+    lo_box(B, (0, 0, 0), (0.80, 0.08, 0.16), "leather", T(0, 1.60, 0.97) @ RX(math.radians(-16)))
+    for s in (1, -1):
+        lo_box(B, (s * 0.575, -0.58, 1.01), (0.085, 0.095, 0.17), K)            # oil side lamps
+        lo_bar(B, (s * 0.548, -0.44, 1.00), (s * 0.548, -0.44, 1.804), 0.026, 0.024, K, hint=(0, 1, 0))
+    for z in (1.236, 1.512, 1.792):
+        lo_bar(B, (-0.536, -0.44, z), (0.536, -0.44, z), 0.022, 0.026, K)
+    lo_box(B, (0, -0.44, 1.514), (1.07, 0.006, 0.55), "glass")
+    B.tube([(0.27, -0.56, 0.90), (0.27, -0.16, 1.24)], 0.021, 3, K, nrm=(1, 0, 0))
+    ax = Vector((0.0, 0.40, 0.34)).normalized()
+    B.ring(Vector((0.27, -0.126, 1.269)), 0.19, 0.0, 8, 3, K, ax, ellipse=(0.014, 0.012))
+    # top: roof, rear curtain with quarters, back light, bow legs
+    hw, val, crown = T_HW, 0.045, 0.032
+    yf, yr = T_HEADER - 0.02, T_BOWS[-1] + 0.07
+    G = [[Vector((l, y, t_zr(y) + (crown * (1 - (l / hw) ** 2) if n is None else n))) for l, n in
+          ((-hw, -val), (-hw + 0.014, 0.0), (-hw * 0.5, None), (0.0, None), (hw * 0.5, None), (hw - 0.014, 0.0), (hw, -val))]
+         for y in (yf, T_BOWS[0], T_BOWS[1], yr)]
+    B.sheet(G, 0.006, "top_fabric")
+    py, pz = T_PIVOT
+    cols = [(0.545, py, hw - 0.004, T_BOWS[-1]), (0.545, 1.33, hw - 0.004, yr - 0.046), (0.44, 1.575, hw - 0.012, yr - 0.012),
+            (0.16, 1.67, 0.16, yr - 0.006)]
+    cols = cols + [(-a, b, -c, d) for a, b, c, d in reversed(cols)]
+    C = []
+    for w in (0.0, 0.5, 1.0):
+        row = []
+        for xb, yb, xt, yt in cols:
+            zt = t_zr(yt) + crown * (1 - (min(abs(xt), hw) / hw) ** 2) - 0.012
+            row.append(Vector((lerp(xb, xt, w), lerp(yb, yt, w), lerp(1.040, zt, w))))
+        C.append(row)
+    B.sheet(C, 0.006, "top_fabric")
+    o = Vector((0, 0.008, 0))
+    glass_quad(B, [C[1][3] + o, C[1][4] + o, C[1][4].lerp(C[2][4], 0.6) + o, C[1][3].lerp(C[2][3], 0.6) + o], (0, 1, 0))
+    for yb in T_BOWS:
+        for sx in (1, -1):
+            e = Vector((sx * (hw - 0.004), yb, t_zr(yb) - val + 0.008))
+            B.tube([Vector((sx * 0.572, py, pz)), e], (0.017, 0.010), 3, K, nrm=(0, 1, 0))
+    return B, {}
+
+
+def build_model_t_coupe_lo():
+    B = Builder()
+    K = "enamel"
+    for y, rear in ((FA_T, False), (RA_T, True)):
+        for s in (1, -1):
+            lo_car_wheel(B, s * TR_T, y, s, 0.381, 0.375, 0.044 if rear else 0.039, 0.045 if rear else 0.038)
+    lo_ford_front(B)
+    zs = (0.585, 1.14, 1.76, 1.885)
+    off = (-0.01, 0.02, 0.01, 0.008)                        # the outer skin of the near cab
+    G, cols = coupe_grid(nc=1, zs=zs, off=off)
+    n = len(cols)                                           # 16 columns
+    wins = (1, 3, n - 3, n - 5)
+    with B.part(recalc=False):
+        V = [[B.vert(p) for p in row] for row in G]
+        Vi = [[B.vert(p - Vector((cols[j][2], cols[j][3], 0)) * 0.04) for j, p in enumerate(row)] for row in G]
+        for i in range(len(zs) - 1):
+            for j in range(n - 1):
+                d = (cols[j][2] + cols[j + 1][2], cols[j][3] + cols[j + 1][3], 0)
+                glass = i == 1 and j in wins
+                B.face((V[i][j], V[i][j + 1], V[i + 1][j + 1], V[i + 1][j]), "glass" if glass else K, d)
+                if not glass:
+                    B.face((Vi[i][j], Vi[i][j + 1], Vi[i + 1][j + 1], Vi[i + 1][j]), K, tuple(-v for v in d))
+    W, yf, yb = CP["W"], CP["yf"], CP["yb"]
+    glass_quad(B, [(-0.2, yb + 0.022, 1.34), (0.2, yb + 0.022, 1.34), (0.2, yb + 0.022, 1.60), (-0.2, yb + 0.022, 1.60)], (0, 1, 0))
+    lo_box(B, (0, yf, 1.508), (2 * W - 0.03, 0.006, 0.53), "glass")
+    lo_box(B, (0, yf + 0.004, 1.828), (2 * W - 0.03, 0.036, 0.118), K)
+    lo_box(B, (0, yf + 0.006, 1.135), (2 * W - 0.02, 0.028, 0.22), K)
+    lo_bar(B, (-W, yf, 1.508), (W, yf, 1.508), 0.022, 0.028, K)
+    hw = W + 0.05
+    R = [[Vector((x, y, 1.925 + 0.034 * (1 - (x / hw) ** 2))) for x in (-hw, 0.0, hw)] for y in (yf - 0.085, yb + 0.04)]
+    B.sheet(R, 0.05, "top_fabric")
+    secs = [hood_section(y, hw_, zb, zs_, zt, 3.0, k=2) for y, hw_, zb, zs_, zt in
+            ((0.86, 0.50, 0.60, 0.90, 1.05), (1.55, 0.46, 0.60, 0.84, 0.985), (1.725, 0.30, 0.66, 0.735, 0.82))]
+    B.loop_loft(secs, K, closed=False, caps=True)
+    lo_box(B, (0, 0.45, 0.76), (2 * W - 0.08, 0.56, 0.27), "leather")
+    lo_box(B, (0, 0, 0), (2 * W - 0.08, 0.10, 0.52), "leather", T(0, 0.745, 1.13) @ RX(math.radians(-11)))
+    return B, {}
+
+
+def build_dodge_touring_lo():
+    B = Builder()
+    K = "enamel"
+    FA, RA, zc, W = DG["FA"], DG["RA"], DG["zc"], DG["W"]
+    for y in (FA, RA):
+        for s in (1, -1):
+            lo_car_wheel(B, s * DG["TR"], y, s, DG["R"], zc, 0.050, 0.050, hub_r=0.085, hub_len=0.12)
+    a, b = 0.050, 0.050                                      # spare
+    rs = DG["R"] - 1.55 * a
+    B.lathe([(rs - 0.03, -0.03), (rs, -b * 0.75), (DG["R"], -b * 0.55), (DG["R"], b * 0.55), (rs, b * 0.75), (rs - 0.03, 0.03)],
+            16, ["enamel", "rubber", "rubber", "rubber", "enamel", "enamel"], T(0, 2.185, 0.74) @ ROT_XM90,
+            phase=math.pi / 16, closed=True)
+    for s in (1, -1):
+        lo_box(B, (s * 0.37, 0.0, 0.50), (0.05, 3.90, 0.09), K)
+        lo_box(B, (s * 0.74, 0, 0.398), (0.255, RA - FA - 1.28, 0.022), K)
+        lo_box(B, (s * 0.617, 0, 0.452), (0.008, RA - FA - 1.32, 0.10), K)
+        lo_lamp(B, (s * 0.445, -1.775, 0.925), 0.125, 0.14)
+        lo_bar(B, (s * 0.445, -1.80, 0.81), (s * 0.43, -1.72, 0.60), 0.022, 0.022, "iron", hint=(1, 0, 0))
+        lo_bar(B, (s * 0.24, 2.17, 0.50), (s * 0.37, 1.93, 0.52), 0.02, 0.02, "iron")
+    lo_bar(B, (-0.64, FA, zc - 0.03), (0.64, FA, zc - 0.03), 0.045, 0.065, K)
+    lo_bar(B, (-0.67, RA, zc), (0.67, RA, zc), 0.075, 0.075, "iron")
+    B.lathe([(0.0, -0.14), (0.125, 0.0), (0.0, 0.14)], 6, "iron", T(0, RA, zc) @ ROT_Y90)
+    lo_box(B, (0, -1.20, 0.45), (0.32, 0.95, 0.20), "iron")
+    lo_bar(B, (0, -1.93, 0.49), (0, -1.93, 0.33), 0.028, 0.012, "iron", hint=(0, 1, 0))
+    B.loop_loft(dg_hood_secs(k=2, steps=2), K, closed=False, caps=True)
+    lo_radiator(B, DG["rad_f"], DG["rad_b"], radiator_outline(DG["rad_hx"], 0.56, 1.19, 1.208, 0.085, k=1), (DG["rad_hx"] - 0.06, 0.63, 1.09))
+    front, rear = dg_fender_paths()
+    for s in (1, -1):
+        lo_fender(B, smooth_path([(s * 0.745, y, z) for y, z in front], 8), 0.125, 0.042)
+        lo_fender(B, smooth_path([(s * 0.745, y, z) for y, z in rear], 7), 0.125, 0.042)
+    prof = [(-0.02, 0.47), (0.006, 0.62), (0.002, 1.014), (-0.027, 1.070), (-0.059, 1.049), (-0.059, 0.50)]
+    tub_shell(B, W, DG["y0"], DG["y1"], DG["rc"], DG["cy"], prof, z_tuck=0.78, tuck=0.10, nc=2)
+    lo_box(B, (0, 0.80, DG["floor"] - 0.01), (2 * W - 0.12, 2.16, 0.02), "rubber")
+    lo_box(B, (0, 0.30, 0.64), (1.08, 0.52, 0.27), "leather")
+    lo_box(B, (0, 0, 0), (1.06, 0.08, 0.34), "leather", T(0, 0.635, 0.94) @ RX(math.radians(-12)))
+    lo_box(B, (0, 1.55, 0.675), (1.02, 0.54, 0.34), "leather")
+    lo_box(B, (0, 0, 0), (0.90, 0.08, 0.22), "leather", T(0, 1.87, 0.98) @ RX(math.radians(-16)))
+    zt = DG["ws_top"]
+    xp, y0 = W - 0.035, DG["y0"] + 0.012
+    for s in (1, -1):
+        lo_bar(B, (s * xp, y0, 1.02), (s * xp, y0 + 0.045, zt + 0.012), 0.028, 0.026, K, hint=(0, 1, 0))
+    for z, yy in ((1.215, y0 + 0.012), (DG["ws_mid"], y0 + 0.029), (zt, y0 + 0.045)):
+        lo_bar(B, (-xp, yy, z), (xp, yy, z), 0.022, 0.026, K)
+    lo_box(B, (0, 0, 0), (2 * xp - 0.03, 0.006, zt - 1.215), "glass",
+           T(0, y0 + 0.028, (zt + 1.215) / 2) @ RX(-math.atan2(0.045, zt - 1.06)))
+    lo_box(B, (0, y0 - 0.004, 1.135), (2 * xp - 0.03, 0.022, 0.16), K)
+    dx, dy = DG["driver"]
+    rim = Vector((dx, dy - 0.226, DG["floor"] + 0.629))
+    ax = Vector((0.0, 0.40, 0.34)).normalized()
+    B.tube([rim - ax * 0.76, rim - ax * 0.03], 0.021, 3, K, nrm=(1, 0, 0))
+    B.ring(rim, 0.19, 0.0, 8, 3, K, ax, ellipse=(0.014, 0.012))
+    plan = tub_plan(W, 1.08, DG["y1"], DG["rc"], DG["cy"], nc=2)
+    pts = [Vector((x + nx * 0.10 * max(ny, 0), y + ny * 0.10 * max(ny, 0), 1.106 + 0.045 * max(ny, 0)))
+           for x, y, nx, ny, _g in plan]
+    n = len(pts)
+
+    def sec(i):
+        t = i / (n - 1)
+        back = math.sin(math.pi * t) ** 1.5
+        e = 0.4 if i in (0, n - 1) else 1.0
+        return rect_sec(2 * (0.045 + 0.105 * back) * e, 2 * (0.034 + 0.040 * back) * e)
+    B.sweep(pts, sec, "top_fabric", lat=(0, 0, 1))
+    return B, {}
+
+
+def lo_shafts(B, name, mat):
+    L = shaft_layout(name)
+    heavy = L["heavy"]
+    P = resample(L["pts"], 8)
+    for s in (1, -1):
+        B.tube([Vector((s * q.x, q.y, q.z)) for q in P], [0.022 * heavy] * 4 + [0.016 * heavy] * 4, 3, mat, nrm=(0, 0, 1))
+    yb, zb, xb = L["yb"], L["zb"], L["xb"]
+    lo_bar(B, (-xb, yb, zb), (xb, yb, zb), 0.055 * heavy, 0.05 * heavy, mat)
+    sx, sy_, sz = L["singletree"]
+    lo_bar(B, (-sx, sy_, sz), (sx, sy_, sz), 0.04, 0.04, mat)
+
+
+def build_buggy_lo():
+    B = Builder()
+    K, G = "satin_black", "gear_paint"
+    FA, RA, RF, RR, TR = -0.80, 0.82, 0.49, 0.535, 0.69
+    for y, R, n in ((FA, RF, 14), (RA, RR, 16)):
+        for s in (1, -1):
+            lo_carriage_wheel(B, s * TR, y, s, R, n, 0.030, 0.042, 0.052, 0.20)
+        lo_bar(B, (-0.62, y, R + 0.015), (0.62, y, R + 0.015), 0.045, 0.06, G)
+        # elliptic spring: two flat leaves meeting at the ends
+        z0, z1 = R + 0.06, 0.795
+        zm = (z0 + z1) / 2
+        for sg in (1, -1):
+            B.sweep([Vector((u * 0.30, y, zm + sg * (z1 - zm) * (1 - abs(u) ** 2.2))) for u in (-1, -0.5, 0, 0.5, 1)],
+                    rect_sec(0.038, 0.012), "iron", lat=(0, 1, 0), caps=False)
+    B.tube([(0, RA, RR + 0.01), (0, 0.1, RR + 0.045), (0, FA, RF + 0.11)], 0.02, 3, G, nrm=(0, 0, 1))
+    lo_box(B, (0, 0.02, 0.92), (0.636, 1.48, 0.25), K)                          # piano-box body
+    lo_box(B, (0, 0.42, 1.10), (0.68, 0.52, 0.10), K)
+    lo_box(B, (0, 0.40, 1.19), (0.64, 0.46, 0.08), "leather")
+    lo_box(B, (0, 0, 0), (0.62, 0.05, 0.38), "leather", T(0, 0.675, 1.32) @ RX(math.radians(-10)))
+    lo_box(B, (0, 0, 0), (0.60, 0.012, 0.33), "leather", T(0, -0.80, 1.20) @ RX(math.radians(21)))     # dash
+
+    def zr(y):
+        t = (y + 0.12) / 0.86
+        return 2.11 + 0.012 * t + 0.01 * math.sin(math.pi * t)
+    hw, hb = 0.40, 0.345
+    bows = [-0.10, 0.17, 0.42, 0.64]
+    R_ = [[Vector((l, y, zr(y) + (0.032 * (1 - (l / hw) ** 2) if n is None else n))) for l, n in
+           ((-hw, -0.045), (-hw + 0.014, 0.0), (0.0, None), (hw - 0.014, 0.0), (hw, -0.045))]
+          for y in (bows[0] - 0.02, bows[2], bows[3] + 0.03)]
+    B.sheet(R_, 0.006, "top_fabric")
+    py, pz = 0.46, 1.30
+    cols = [(hb, py, hw, bows[2]), (hb, 0.70, hw, bows[3]), (hb - 0.08, 0.78, hw - 0.05, bows[3] + 0.03)]
+    cols = cols + [(-a, b, -c, d) for a, b, c, d in reversed(cols)]
+    C = [[Vector((lerp(xb, xt, w), lerp(yb, yt, math.sin(w * math.pi / 2)), lerp(1.24, zr(yt) - 0.03, w)))
+          for xb, yb, xt, yt in cols] for w in (0.0, 0.5, 1.0)]
+    B.sheet(C, 0.006, "top_fabric")
+    for yb in bows:
+        for sx in (1, -1):
+            B.tube([Vector((sx * (hb + 0.012), py, pz)), Vector((sx * (hw - 0.004), yb, zr(yb) - 0.039))], (0.014, 0.008), 3, K,
+                   nrm=(0, 1, 0))
+    lo_shafts(B, "buggy", G)
+    return B, {}
+
+
+def build_delivery_wagon_lo():
+    B = Builder()
+    K, W, G = "satin_black", "wagon_wood", "gear_paint"
+    FA, RA, RF, RR, TR = -0.95, 0.95, 0.45, 0.53, 0.73
+    for y, R, n in ((FA, RF, 12), (RA, RR, 14)):
+        tilt = math.atan(0.026 / (R - 0.05))
+        for s in (1, -1):
+            lo_carriage_wheel(B, s * TR, y, s, R, n, 0.038, 0.05, 0.06, 0.24, tilt=tilt)
+        lo_bar(B, (-0.64, y, R + 0.02), (0.64, y, R + 0.02), 0.06, 0.08, G)
+        lo_bar(B, (-0.56, y, 0.75), (0.56, y, 0.75), 0.10, 0.28, G)             # spring + bolster block
+    B.tube([(0, RA, RR + 0.02), (0, 0.0, 0.56), (0, FA, RF + 0.11)], 0.024, 3, G, nrm=(0, 0, 1))
+    # box: outer and inner skins, top rim, floor
+    x0, x1, y0, y1, z0, z1 = 0.52, 0.542, -1.10, 1.48, 0.927, 1.305
+
+    def quad(pts, d):
+        B.face([B.vert(p) for p in pts], W, d=d)
+    zb = [(0.950, 1.066), (1.066, 1.184), (1.184, z1)]         # the three boards a side (board ids as near)
+    bi = 6
+    for s in (1, -1):
+        for k, (za, zc_) in enumerate(zb):
+            with B.part(grain=(0, 1, 0), board=bi, recalc=False):
+                zo = z0 if k == 0 else za
+                quad([(s * x1, y0 - 0.022, zo), (s * x1, y1 + 0.022, zo), (s * x1, y1 + 0.022, zc_), (s * x1, y0 - 0.022, zc_)], (s, 0, 0))
+                quad([(s * x0, y0, za), (s * x0, y1, za), (s * x0, y1, zc_), (s * x0, y0, zc_)], (-s, 0, 0))
+            bi += 1
+        with B.part(grain=(0, 1, 0), board=bi - 1, recalc=False):
+            quad([(s * x0, y0, z1), (s * x0, y1, z1), (s * x1, y1 + 0.022, z1), (s * x1, y0 - 0.022, z1)], (0, 0, 1))
+    for k in range(6):                                           # floor boards
+        xa, xb_ = lerp(-x0, x0, k / 6), lerp(-x0, x0, (k + 1) / 6)
+        with B.part(grain=(0, 1, 0), board=k, recalc=False):
+            quad([(xa, y0, 0.949), (xb_, y0, 0.949), (xb_, y1, 0.949), (xa, y1, 0.949)], (0, 0, 1))
+    with B.part(grain=(0, 1, 0), board=0, recalc=False):
+        quad([(-x1, y0 - 0.022, z0), (x1, y0 - 0.022, z0), (x1, y1 + 0.022, z0), (-x1, y1 + 0.022, z0)], (0, 0, -1))
+    for yy, sg in ((y0, -1), (y1, 1)):
+        for k, (za, zc_) in enumerate(zb):
+            with B.part(grain=(1, 0, 0), board=bi, recalc=False):
+                zo = z0 if k == 0 else za
+                quad([(-x1, yy + sg * 0.022, zo), (x1, yy + sg * 0.022, zo), (x1, yy + sg * 0.022, zc_), (-x1, yy + sg * 0.022, zc_)], (0, sg, 0))
+                quad([(-x0, yy, za), (x0, yy, za), (x0, yy, zc_), (-x0, yy, zc_)], (0, -sg, 0))
+            bi += 1
+        with B.part(grain=(1, 0, 0), board=bi - 1, recalc=False):
+            quad([(-x1, yy + sg * 0.022, z1), (x1, yy + sg * 0.022, z1), (x0, yy, z1), (-x0, yy, z1)], (0, 0, 1))
+    with B.part(grain=(1, 0, 0)):
+        lo_box(B, (0, 0, 0), (1.06, 0.34, 0.024), W, T(0, -1.27, 1.005) @ RX(math.radians(-14)))
+        lo_box(B, (0, -1.445, 1.147), (1.06, 0.022, 0.234), W)
+        lo_box(B, (0, -0.80, 1.418), (1.12, 0.38, 0.03), W)
+        lo_box(B, (0, -0.60, 1.62), (1.12, 0.03, 0.10), W)
+    lo_box(B, (0, -0.80, 1.465), (1.06, 0.34, 0.07), "leather")
+    for s in (1, -1):
+        lo_bar(B, (s * 0.52, -0.80, 1.30), (s * 0.50, -0.80, 1.405), 0.30, 0.012, "iron", hint=(0, 1, 0))
+        lo_bar(B, (s * 0.50, -0.60, 1.43), (s * 0.50, -0.60, 1.57), 0.016, 0.016, "iron", hint=(0, 1, 0))
+    lo_shafts(B, "delivery-wagon", G)
+    return B, {}
+
+
+# ----------------------------------------------------------------------------------------------
+# seat points (T4): where the scene puts a rider entity, in the vehicle node's Blender frame
+# (x = the vehicle's left, y = back, z = up; scene / glTF child position = (x, z, -y)).
+#   "drive": the man kit's `Drive` clip; the entity origin is the floor point under the driver
+#            (cushion top = origin + 0.255, steering rim centre = origin + (0, -0.226, 0.629)).
+#   "sit":   a kit's `Sit` clip. The table gives the cushion point (x, y of the seat-back face at
+#            cushion height, z of the cushion top); the entity origin is that point +
+#            (0, -back, -seat + SIT_SINK), back / seat = the kit's row in KIT_SIT (lowest and
+#            rearmost point of the seat of the trousers / skirt in `Sit`, measured on the exported
+#            GLBs by tools/blender/cars_preview.py). SIT_SINK presses every sitter 2 cm into the
+#            cushion (the `Drive` pose sits 2.4 cm in); a seat's 5th value is an extra drop: the
+#            Model T's front passenger sits 5 cm deeper (hidden by the body side), or his upright
+#            `Sit` pose would put his cap through the top.
+# ----------------------------------------------------------------------------------------------
+KIT_SIT = {"man": dict(seat=0.375, back=0.416, top=1.371), "woman": dict(seat=0.361, back=0.357, top=1.299),
+           "boy": dict(seat=0.371, back=0.319, top=1.186)}
+SIT_SINK = 0.02
+SEATS = {
+    "model-t": [("driver", "drive", "man", (0.27, 0.10, 0.64)), ("front", "sit", "man", (-0.27, 0.38, 0.895), 0.05)],
+    "dodge-touring": [("driver", "drive", "man", (DG["driver"][0], DG["driver"][1], DG["floor"])),
+                      ("front", "sit", "woman", (-0.29, 0.565, 0.775)),
+                      ("rear-l", "sit", "boy", (0.27, 1.805, 0.845)), ("rear-r", "sit", "boy", (-0.27, 1.805, 0.845))],
+    "buggy": [("left", "sit", "boy", (0.155, 0.64, 1.2275)), ("right", "sit", "man", (-0.155, 0.64, 1.2275))],
+}
+
+
+def seat_point(kind, kit, p, drop=0.0):
+    if kind == "drive":
+        return tuple(round(v, 3) for v in p)
+    k = KIT_SIT[kit]
+    return (round(p[0], 3), round(p[1] - k["back"], 3), round(p[2] - k["seat"] - SIT_SINK - drop, 3))
 
 
 # ----------------------------------------------------------------------------------------------
@@ -1473,7 +2360,15 @@ def collection():
     return c
 
 
-def finish(B, name):
+def tri_count(ob):
+    return sum(len(p.vertices) - 2 for p in ob.data.polygons)
+
+
+def finish(B, name, origin=None, parent=None):
+    """origin / parent: a wheel pair - the mesh is moved so the object origin sits on the axle
+    line, and the object becomes a child of the vehicle."""
+    if origin is not None:
+        bmesh.ops.translate(B.bm, verts=B.bm.verts, vec=-Vector(origin))
     old = bpy.data.objects.get(name)
     if old:
         m = old.data
@@ -1510,10 +2405,24 @@ def finish(B, name):
     mod.mode = "FACE_AREA"
     with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob]):
         bpy.ops.object.modifier_apply(modifier=mod.name)
+    if origin is not None:
+        ob.location = origin
+    if parent is not None:
+        ob.parent = parent
     return ob
 
 
-BUILDERS = [("model-t", build_model_t), ("buggy", build_buggy), ("delivery-wagon", build_delivery_wagon)]
+BUILDERS = [("model-t", build_model_t, build_model_t_lo), ("model-t-coupe", build_model_t_coupe, build_model_t_coupe_lo),
+            ("dodge-touring", build_dodge_touring, build_dodge_touring_lo), ("buggy", build_buggy, build_buggy_lo),
+            ("delivery-wagon", build_delivery_wagon, build_delivery_wagon_lo)]
+NODES = [b[0] for b in BUILDERS]
+LO_LIMIT = {"model-t": 3000, "model-t-coupe": 2000, "dodge-touring": 2400, "buggy": 1600, "delivery-wagon": 1200}
+NEAR_LIMIT = {"model-t-coupe": 10000, "dodge-touring": 12000}
+
+
+def vehicle_objects(name):
+    """[root, wheel pairs ...] of a near vehicle (objects that exist)."""
+    return [o for o in (bpy.data.objects.get(n) for n in (name, name + "-wheels-f", name + "-wheels-r")) if o]
 
 
 def build_all():
@@ -1525,16 +2434,38 @@ def build_all():
         if m and m.users == 0:
             bpy.data.meshes.remove(m)
     report = {}
-    for name, fn in BUILDERS:
-        ob = finish(fn(), name)
-        report[name] = sum(len(p.vertices) - 2 for p in ob.data.polygons)
-        d = ob.dimensions
-        print(name, "tris", report[name], "size x %.2f y %.2f z %.2f" % tuple(d))
+    for name, fn, fn_lo in BUILDERS:
+        B, wheels = fn()
+        ob = finish(B, name)
+        body = tri_count(ob)
+        total = body
+        for key, (Bw, origin) in wheels.items():
+            w = finish(Bw, "%s-wheels-%s" % (name, key), origin=origin, parent=ob)
+            total += tri_count(w)
+            zmax = max(v.co.z for v in w.data.vertices)
+            print("AXLE %s-wheels-%s pivot (0, %.3f, %.3f) wheel radius %.3f (rolling radius %.3f), tris %d"
+                  % (name, key, origin[1], origin[2], zmax, origin[2], tri_count(w)))
+        lo = finish(fn_lo()[0], name + "_lo")
+        report[name] = (total, tri_count(lo))
+        bpy.context.view_layer.update()
+        pts = [o.matrix_world @ Vector(b) for o in vehicle_objects(name) for b in o.bound_box]
+        size = [max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(3)]
+        print(name, "tris", total, "(body %d + wheels %d)" % (body, total - body), "| _lo", report[name][1],
+              "(limit %d)" % LO_LIMIT[name], "| size x %.2f y %.2f z %.2f" % tuple(size),
+              "" if total <= NEAR_LIMIT.get(name, 10 ** 9) and report[name][1] <= LO_LIMIT[name] else "  <-- OVER THE LIMIT")
     for name in HORSE:
         L = shaft_layout(name)
         print("HITCH", name, "horse origin (0, %.3f, 0), horse scale %.2f; shaft tips (+-%.3f, %.3f, %.3f); "
               "singletree ends (+-%.3f, %.3f, %.3f); reins end (%.3f, %.3f, %.3f)"
               % ((-L["hitch"], L["scale"]) + tuple(L["tip"]) + tuple(L["singletree"]) + tuple(L["rein_end"])))
+    for name, seats in SEATS.items():
+        for seat, kind, kit, p, *drop in seats:
+            q = seat_point(kind, kit, p, *drop)
+            print("SEAT %s %s: %s kit, clip %s, entity origin (%.3f, %.3f, %.3f) = scene child position \"%.3f %.3f %.3f\""
+                  % (name, seat, kit, "Drive" if kind == "drive" else "Sit", q[0], q[1], q[2], q[0], q[2], -q[1])
+                  + ("" if kind == "drive" else "; cushion point (%.3f, %.3f, %.3f)" % tuple(p)))
+    print("KIT_SIT (seat height, rearmost point, top of the head above the kit origin in `Sit`):", KIT_SIT,
+          "sink", SIT_SINK)
     return report
 
 

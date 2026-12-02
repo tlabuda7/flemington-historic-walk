@@ -1,11 +1,14 @@
 """
-vehicles_bake.py - materials, shared lightmap bake and export for the three parked vehicles,
-version 2 (PLAN.md, Street details pass 2, F12-F14; geometry: vehicles.py).
+vehicles_bake.py - materials, shared lightmap bake and export for the five vehicles, version 3
+(PLAN.md, Street details pass 2, F12-F14; "Street traffic, round 2" stage B, T4; geometry:
+vehicles.py).
 
 Run inside Blender:
     exec(open(r"<project>/tools/blender/vehicles_bake.py").read())
 
- 1. Rebuild the geometry (vehicles.py): objects "model-t", "buggy", "delivery-wagon" with smooth /
+ 1. Rebuild the geometry (vehicles.py): "model-t", "model-t-coupe", "dodge-touring", "buggy",
+    "delivery-wagon", each with its far version "<node>_lo" and (all but the wagon) the wheel
+    pairs "<node>-wheels-f" / "-r" as children with their origin on the axle line; smooth /
     weighted normals and "UVMap" (metres; wagon boards one plank of the texture each).
  2. Materials (plain colours, no lettering, no pinstriping):
       enamel          #0A0A0A, roughness 0.22 (Model T body, fenders, hood, wheels, top bows) - the
@@ -21,17 +24,22 @@ Run inside Blender:
       wagon_wood      polyhaven/weathered_planks.jpg, tile 1.0 m, tinted to #7E705E (wagon boards)
       glass           #1A1916, alpha 0.30 (windshield, lamp lenses) - left alone by the scene
       reflector       #A8A69E (headlamp reflectors), radiator_core #1C1C1A
- 3. "Lightmap" UVs: smart project per vehicle, equal texel density across all three, glass and
-    downward faces shrunk, packed together into ONE 2K map.
+ 3. "Lightmap" UVs: smart project per object, equal texel density across all of them, glass and
+    downward faces shrunk, the far versions at 0.35 of the near density, packed together into
+    ONE 2K map.
  4. Bake: east-curb street (front faces scene south): to-sun (-0.90, -0.40, 0.36) in this frame
     (scene WSW, 21 deg up), sky (0.42, 0.55, 0.78) x 0.9, road, raised sidewalk and the east
-    building fronts as a wall 5 m to +X. Vehicles spread 15 m apart along Y while baking.
+    building fronts as a wall 5 m to +X. Vehicles (near and far versions) spread 15 m apart
+    along Y while baking.
  5. Grime / dust: object-space position, normal and material id are baked into the same UVs and
     the mask is computed with numpy: restrained road dust (brightening, warm) on tyres, wheels,
     running gear and lower panels, dust on up-facing low surfaces, blotchy fading, darker door
-    lines and hood seams on the Model T, button tufts on the seats. Multiplied into the lighting.
+    lines and hood seams on the three cars (LINES), button tufts on the seats. Multiplied into the
+    lighting. The wheel pairs of the vehicles that drive (SPIN: model-t, dodge-touring, buggy) get
+    their texels averaged round the axle, so no shadow or dust patch turns with the wheel.
  6. Fill, save assets/textures/vehicles-lightmap.jpg (sRGB), print LIGHTMAP_SCALE, export
-    assets/models/vehicles.glb (three root nodes at the origin, TEXCOORD_0 + TEXCOORD_1).
+    assets/models/vehicles.glb (ten root nodes at the origin, the wheel pairs as child nodes,
+    TEXCOORD_0 + TEXCOORD_1).
 """
 import math
 import os
@@ -50,14 +58,30 @@ SAMPLES = 384
 GLASS_ALPHA = 0.30
 TO_SUN = (-0.90, -0.40, 0.36)
 COLL, RIG = "vehicles", "VEH_BakeRig"
-NAMES = ["model-t", "buggy", "delivery-wagon"]
-BAKE_POS = {"model-t": (0, 0, 0), "buggy": (0, -15, 0), "delivery-wagon": (0, -30, 0)}
 POS_OFFSET = 5.0                     # positions are baked as emission + 5 (kept positive)
+LO_DENSITY = 0.35                    # lightmap texel density of the far versions (near = 1)
+SPIN = ("model-t", "dodge-touring", "buggy")     # wheels lit evenly round the axle (they drive)
 
 # 1. geometry -----------------------------------------------------------------------------
 VEHICLES_LIB_ONLY = False
 exec(open(PROJECT + r"\tools\blender\vehicles.py", encoding="utf-8").read())
-objs = [bpy.data.objects[n] for n in NAMES]
+NAMES = list(NODES)                                   # vehicles.py: the five nodes
+roots = [bpy.data.objects[n] for n in NAMES] + [bpy.data.objects[n + "_lo"] for n in NAMES]
+BAKE_POS = {}
+for _i, _n in enumerate(NAMES):
+    BAKE_POS[_n] = (0.0, -15.0 * _i, 0.0)
+    BAKE_POS[_n + "_lo"] = (0.0, 15.0 * (_i + 1), 0.0)
+objs, OB_INFO = [], {}                                # object name -> (vehicle id, wheel id, root name)
+for _r in roots:
+    _vid = NAMES.index(_r.name[:-3] if _r.name.endswith("_lo") else _r.name)
+    objs.append(_r)
+    OB_INFO[_r.name] = (_vid, 0, _r.name)
+    for _wid, _key in ((1, "f"), (2, "r")):
+        _w = bpy.data.objects.get("%s-wheels-%s" % (_r.name, _key))
+        if _w:
+            objs.append(_w)
+            OB_INFO[_w.name] = (_vid, _wid, _r.name)
+AXLE = {(OB_INFO[o.name][0], OB_INFO[o.name][1]): tuple(o.location) for o in objs if OB_INFO[o.name][1]}
 
 
 # 2. materials ----------------------------------------------------------------------------
@@ -209,10 +233,13 @@ for o in objs:
     names = [m.name for m in me.materials]
     for p in me.polygons:
         f = None
-        if names[p.material_index] in ("glass", "reflector"):
+        lo = o.name.endswith("_lo")
+        if names[p.material_index] == "glass" or (names[p.material_index] == "reflector" and not lo):
             f = 0.1
         elif p.normal.z < -0.7:
             f = 0.4                          # undersides
+        if lo:                               # (a far lamp lens keeps its size, or it falls between texels)
+            f = (f or 1.0) * LO_DENSITY
         if f:
             for li in p.loop_indices:
                 lmd[li].uv = lmd[li].uv * f
@@ -260,9 +287,9 @@ def rig_box(name, x0, x1, y0, y1, z0, z1, mat):
     return o
 
 
-rig_box("VEH_Road", -60, 60, -80, 60, -0.3, 0.0, rig_mat("VEH_RoadMat", (0.34, 0.28, 0.19)))
-rig_box("VEH_Walk", 1.2, 5.0, -80, 60, -0.3, 0.15, rig_mat("VEH_WalkMat", (0.40, 0.38, 0.34)))
-rig_box("VEH_Fronts", 5.0, 15.0, -80, 60, 0.0, 10.0, rig_mat("VEH_BrickMat", (0.42, 0.30, 0.24)))
+rig_box("VEH_Road", -60, 60, -200, 200, -0.3, 0.0, rig_mat("VEH_RoadMat", (0.34, 0.28, 0.19)))
+rig_box("VEH_Walk", 1.2, 5.0, -200, 200, -0.3, 0.15, rig_mat("VEH_WalkMat", (0.40, 0.38, 0.34)))
+rig_box("VEH_Fronts", 5.0, 15.0, -200, 200, 0.0, 10.0, rig_mat("VEH_BrickMat", (0.42, 0.30, 0.24)))
 
 if scene.world is None:
     scene.world = bpy.data.worlds.new("VEH_Sky")
@@ -328,9 +355,11 @@ def add_target(mat, img):
     nt.nodes.active = node
 
 
-def info_material(kind, vid, mid, img):
-    """Emission-only helper: kind 'pos' (object position + 5), 'nrm' ((n + 1) / 2), 'id'."""
-    m = bpy.data.materials.new("VEH_Info_%s_%d_%d" % (kind, vid, mid))
+def info_material(kind, vid, mid, img, wid=0, offset=(0, 0, 0)):
+    """Emission-only helper: kind 'pos' (position in the vehicle's frame + 5: world position minus
+    the vehicle's bake offset, so the wheel children read like the body), 'nrm' ((n + 1) / 2),
+    'id' (material, vehicle, wheel pair)."""
+    m = bpy.data.materials.new("VEH_Info_%s_%d_%d_%d_%d" % (kind, vid, wid, mid, int(round(offset[1]))))
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
@@ -339,14 +368,14 @@ def info_material(kind, vid, mid, img):
     em = N("ShaderNodeEmission")
     L(em.outputs["Emission"], out.inputs["Surface"])
     if kind == "id":
-        em.inputs["Color"].default_value = ((mid + 0.5) / 16, (vid + 0.5) / 4, 1.0, 1)
+        em.inputs["Color"].default_value = ((mid + 0.5) / 16, (vid + 0.5) / 8, (wid + 0.5) / 4, 1)
     else:
         if kind == "pos":
-            tc = N("ShaderNodeTexCoord")
-            src = tc.outputs["Object"]
+            geo = N("ShaderNodeNewGeometry")
+            src = geo.outputs["Position"]
             add = N("ShaderNodeVectorMath")
             add.operation = "ADD"
-            add.inputs[1].default_value = (POS_OFFSET,) * 3
+            add.inputs[1].default_value = tuple(POS_OFFSET - c for c in offset)
         else:
             geo = N("ShaderNodeNewGeometry")
             src = geo.outputs["Normal"]          # world = object (objects are only translated)
@@ -361,7 +390,8 @@ def info_material(kind, vid, mid, img):
 
 
 for o in objs:
-    o.location = BAKE_POS[o.name]
+    if o.name in BAKE_POS:
+        o.location = BAKE_POS[o.name]            # roots only: the wheel pairs follow their parent
     o.hide_render = False
 bpy.context.view_layer.update()
 select_only(objs, objs[0])
@@ -380,9 +410,10 @@ try:
     scene.cycles.samples = 4
     for kind in ("pos", "nrm", "id"):
         img = bake_target("VEH_Info_" + kind)
-        for vid, o in enumerate(objs):
+        for o in objs:
+            vid, wid, root = OB_INFO[o.name]
             for i, m in enumerate(saved[o.name]):
-                o.data.materials[i] = info_material(kind, vid, MAT_ID[m.name], img)
+                o.data.materials[i] = info_material(kind, vid, MAT_ID[m.name], img, wid, BAKE_POS[root])
         bpy.ops.object.bake(type="EMIT", margin=0, use_clear=True)
         info[kind] = img
         for o in objs:
@@ -393,7 +424,8 @@ finally:
     for o in objs:
         for i, m in enumerate(saved[o.name]):
             o.data.materials[i] = m
-        o.location = (0, 0, 0)
+        if o.name in BAKE_POS:
+            o.location = (0, 0, 0)
     glass_alpha.default_value = GLASS_ALPHA
     for name, state in render_state.items():
         if bpy.data.collections.get(name):
@@ -460,7 +492,8 @@ sel = np.nonzero(baked)[0]
 P = posi[sel, :3] - POS_OFFSET
 Nn = nrmi[sel, :3] * 2 - 1
 mid = np.clip(np.floor(idi[sel, 0] * 16), 0, 15).astype(int)
-vid = np.clip(np.floor(idi[sel, 1] * 4), 0, 3).astype(int)
+vid = np.clip(np.floor(idi[sel, 1] * 8), 0, 7).astype(int)
+wid = np.clip(np.floor(idi[sel, 2] * 4), 0, 3).astype(int)
 MN = {v: k for k, v in MAT_ID.items()}
 mat_name = np.array([MN.get(i, "enamel") for i in range(16)])[mid]
 x, y, z = P[:, 0], P[:, 1], P[:, 2]
@@ -491,22 +524,44 @@ grime = 1 + (col - 1) * amt[:, None]
 dark = 0.90 + 0.10 * blot                                  # blotchy fading / old grime
 dark *= 0.97 + 0.03 * speck
 
-# Model T: door lines and hood seams (enamel)
-t_en = (vid == 0) & (mat_name == "enamel")
+# door lines and hood seams of the three cars (enamel; the far versions get the same lines)
+en = mat_name == "enamel"
+lines = np.zeros(len(sel), np.float32)
+# Model T touring: both sides (driver's side front: stamped dummy outline)
 side = np.abs(x) > 0.50
 door = np.zeros(len(sel), np.float32)
-for yy in (-0.38, 0.14, 0.60, 1.08):      # both sides (driver's side front: stamped dummy outline)
+for yy in (-0.38, 0.14, 0.60, 1.08):
     door = np.maximum(door, pulse(y - yy, 0.006) * side * (z > 0.58) * (z < 1.05))
+lines = np.maximum(lines, door * (vid == 0))
+# Model T coupe: the two doors (front edge in the pillar, rear edge in the post behind the door
+# glass, sill line), the deck lid
+door = np.zeros(len(sel), np.float32)
+for yy in (-0.392, 0.232):
+    door = np.maximum(door, pulse(y - yy, 0.006) * side * (z > 0.60) * (z < 1.80))
+door = np.maximum(door, pulse(z - 0.615, 0.006) * side * (y > -0.392) * (y < 0.232))
+deck = (y > 0.98) & (y < 1.56) & (np.abs(x) < 0.37) & (z > 0.9)
+door = np.maximum(door, np.maximum(pulse(y - 0.98, 0.006), pulse(y - 1.56, 0.006)) * (np.abs(x) < 0.37) * (z > 0.9))
+door = np.maximum(door, pulse(np.abs(x) - 0.37, 0.006) * deck)
+lines = np.maximum(lines, door * (vid == 1))
+# both Fords: hood centre hinge, side hinges, hood / cowl joint
 hood = (y > -1.54) & (y < -0.86)
 seams = pulse(y + 0.88, 0.006) * (np.abs(x) < 0.27) * (z > 0.64)
 seams = np.maximum(seams, pulse(x, 0.005) * hood * (z > 1.10))
 zs = 1.05 + 0.02 * (y + 1.535) / 0.655
 seams = np.maximum(seams, pulse(z - zs, 0.005) * hood * (np.abs(x) > 0.18))
-lines = np.maximum(door, seams) * t_en
-dark *= 1 - 0.55 * lines
+lines = np.maximum(lines, seams * (vid <= 1))
+# Dodge: four doors, hood hinges and joints
+door = np.zeros(len(sel), np.float32)
+for yy in DG["doors"]:
+    door = np.maximum(door, pulse(y - yy, 0.006) * (np.abs(x) > 0.55) * (z > 0.50) * (z < 1.06))
+hood = (y > DG["rad_b"]) & (y < DG["hood_b"])
+seams = pulse(y - DG["hood_b"], 0.006) * (np.abs(x) < 0.40) * (z > 0.62)
+seams = np.maximum(seams, pulse(z - (1.07 + 0.01 * (y - DG["rad_b"]) / 0.86), 0.005) * hood * (np.abs(x) > 0.2))
+lines = np.maximum(lines, np.maximum(door, seams) * (vid == 2))
+dark *= 1 - 0.55 * lines * en
 
 # button tufts (diamond pattern) on the seats
-seat = (mat_name == "leather") & ~((vid == 1) & (y < -0.65))
+seat = (mat_name == "leather") & ~((vid == 3) & (y < -0.65))        # not the buggy's dash
 flat = np.abs(Nn[:, 2]) > 0.6
 a2 = np.where(flat, y, z)
 u = (x + a2) / 0.11
@@ -520,6 +575,23 @@ grime = grime * dark[:, None]
 
 combined = light[:, :3].copy()
 combined[sel] *= grime
+# wheels that turn: every texel becomes the mean of its ring round the axle (per wheel, material,
+# radius and position along the axle), so nothing in the lightmap turns with the wheel
+spin_ids = [NAMES.index(n) for n in SPIN]
+ws = np.nonzero(np.isin(vid, spin_ids) & (wid > 0))[0]
+if len(ws):
+    ay = np.array([AXLE.get((v, w), (0, 0, 0))[1] for v, w in zip(vid[ws], wid[ws])], np.float32)
+    az = np.array([AXLE.get((v, w), (0, 0, 0))[2] for v, w in zip(vid[ws], wid[ws])], np.float32)
+    rr = np.hypot(y[ws] - ay, z[ws] - az)
+    key = (((vid[ws] * 4 + wid[ws]) * 16 + mid[ws]).astype(np.int64) * 1000 + np.round(rr / 0.008).astype(np.int64)) * 1000 \
+        + np.round((x[ws] + 2.0) / 0.008).astype(np.int64)
+    _u, inv = np.unique(key, return_inverse=True)
+    cnt = np.bincount(inv).astype(np.float32)
+    vals = combined[sel[ws]]
+    for ch in range(3):
+        vals[:, ch] = (np.bincount(inv, weights=vals[:, ch]) / cnt)[inv]
+    combined[sel[ws]] = vals
+    print("spin-symmetric wheel texels:", len(ws), "in", len(cnt), "rings")
 lum = combined.mean(axis=1, keepdims=True)
 combined = combined * 0.8 + lum * np.array([[1.0, 0.96, 0.88]]) * 0.2
 scale = float(np.percentile(combined[baked].max(axis=1), 99.5))
@@ -562,6 +634,9 @@ bpy.ops.export_scene.gltf(filepath=GLB, export_format="GLB", use_selection=True,
                           export_skins=False, export_morph=False)
 for o in objs:
     o["lightmap_scale"] = LIGHTMAP_SCALE
-    print(o.name, "tris", sum(len(p.vertices) - 2 for p in o.data.polygons))
+for n in NAMES:
+    near = sum(tri_count(o) for o in vehicle_objects(n))
+    print(n, "tris", near, "| %s_lo" % n, tri_count(bpy.data.objects[n + "_lo"]),
+          "| wheel pairs", [o.name for o in vehicle_objects(n)[1:]])
 print("GLB", GLB, os.path.getsize(GLB), "bytes; lightmap", os.path.getsize(LIGHTMAP), "bytes")
 bpy.ops.wm.save_as_mainfile(filepath=BLEND)

@@ -868,7 +868,7 @@ function roundRect(ctx, x, y, w, h, r) {
  */
 const EXTRAS = {
   // Bump a kit's version when its GLB changes; ONE atlas URL for every kit (one GPU texture).
-  kitVersions: { man: 5, woman: 2, boy: 3, horse: 1 },
+  kitVersions: { man: 5, woman: 3, boy: 3, horse: 1 },
   kitUrl: (kit) => 'assets/models/extras-' + kit + '.glb?v=' + (EXTRAS.kitVersions[kit] || 1),
   atlasUrl: 'assets/textures/extras-atlas.jpg?v=7',
   // Kits with their own atlas (one more GPU texture each; their tints use the same shader program).
@@ -1270,7 +1270,7 @@ AFRAME.registerComponent('extra', {
       let vis;
       if (riding) {
         vis = true;
-        for (let o = this.el.object3D.parent; o; o = o.parent) if (!o.visible) { vis = false; break; }
+        for (let o = this.el.object3D; o; o = o.parent) if (!o.visible) { vis = false; break; }
       } else if (this.walker) {
         // Walkers (C5): shown inside 40 m; hidden beyond 44 m only when out of view, or beyond 60 m.
         this.lastHideCheck = time;

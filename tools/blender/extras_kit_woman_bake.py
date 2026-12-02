@@ -20,11 +20,21 @@ bake again after it so the basket's texels come back.
 Each outfit = ONE skinned mesh named after the outfit (`basket`, `shirtwaist`), ONE material
 `extras` (no embedded texture), UV "UVMap" into the atlas. Rig + meshes scaled uniformly so the
 top of her head is FINAL_H; pelvis keys levelled so the soles stand at 0. Clips Idle, Talk,
-IdleBasket.
+IdleBasket, Walk, and (street traffic round 2, stage B, 2026-12-02) Sit.
+
+`Sit` (build_sit_w) is made like the man's (extras_kit.build_sit): the UAL Sitting_Idle_Loop
+(kept in the kit file by extras_kit_woman.py) played twice, slowed x1.2 = 96 frames = 4.0 s, the
+last frame = frame 0; then SIT_POSE turns it into a lady's seat (knees and feet together, hands
+in her lap). It is built LAST, after the older clips have been scaled and levelled, so they are
+not touched; it gets its own levelling (lowest point of the body on the ground). It is used only
+inside the Dodge (PLAN.md T4), so it is checked only above the door line: the skirt is not made
+for sitting.
+To rebuild only `Sit` on the baked file (no re-bake, the meshes and the atlas stay as they are):
+    EXTRAS_WOMAN_SIT_ONLY = True; exec(open(r"<project>/tools/blender/extras_kit_woman_bake.py").read())
 """
 import bpy, bmesh, os, math
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 _ROOT = r"C:\Users\Tarik\AppFactory\Flemington Historic Walk"
 EXTRAS_LIB_ONLY = True
@@ -446,6 +456,155 @@ def level_soles(body, clips=("Idle", "Talk", "IdleBasket", "Walk")):
     _assign(arm, None)
 
 
+SIT_SRC = "Sitting_Idle_Loop"
+# lady's seat, in degrees about the armature axes (x = her left, y = back, z = up), applied to the
+# UAL pose on every frame: thighs turned in (knees together), feet brought under the knees; the
+# UAL arms already rest the hands on the thighs, so the arm and spine terms stay 0
+SIT_POSE = dict(thigh_in=6.0, calf_in=2.0, upperarm=(0.0, 0.0, 0.0), lowerarm=(0.0, 0.0, 0.0), spine=0.0)
+
+
+def _rot_world(arm, pb, axis, deg):
+    """Turn a pose bone about an armature-space axis through its head (children follow)."""
+    if abs(deg) < 1e-6:
+        return
+    M = pb.matrix.copy()
+    R = Matrix.Rotation(math.radians(deg), 4, Vector(axis))
+    h = M.translation.copy()
+    pb.matrix = Matrix.Translation(h) @ R @ Matrix.Translation(-h) @ M
+    bpy.context.view_layer.update()
+
+
+def build_sit_w(arm, slow=1.2, cycles=2):
+    src = bpy.data.actions.get(SIT_SRC)
+    if src is None:
+        print("SIT: no", SIT_SRC, "(run extras_kit_woman.py of 2026-12-02 or later first)")
+        return None
+    ad = arm.animation_data
+    for tr in list(ad.nla_tracks):
+        if tr.name == "Sit":
+            ad.nla_tracks.remove(tr)
+    old = bpy.data.actions.get("Sit")
+    if old:
+        bpy.data.actions.remove(old)
+    for pb in arm.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+        pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
+    f0 = src.frame_range[0]
+    L = src.frame_range[1] - f0
+    total = int(round(cycles * L * slow))
+    curves = [(fc.data_path.split('"')[1], fc.data_path.rsplit(".", 1)[1], fc.array_index, fc)
+              for fc in iter_fcurves(src) if fc.data_path.startswith('pose.bones["')]
+    sit = bpy.data.actions.new("Sit")
+    sit.use_fake_user = True
+    ad.action = sit
+    P = arm.pose.bones
+    S = SIT_POSE
+    edited = ("thigh_l", "thigh_r", "calf_l", "calf_r", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r",
+              "spine_01", "spine_02")
+    for f in range(total + 1):
+        t = f0 + ((f / slow) % L if f < total else 0.0)
+        touched = {}
+        for bone, prop, idx, fc in curves:
+            pb = P.get(bone)
+            if pb is None:
+                continue
+            getattr(pb, prop)[idx] = fc.evaluate(t)
+            touched[(bone, prop)] = pb
+        bpy.context.view_layer.update()
+        for sd, sg in (("l", 1.0), ("r", -1.0)):
+            _rot_world(arm, P["thigh_" + sd], (0, 0, 1), -sg * S["thigh_in"])
+            _rot_world(arm, P["calf_" + sd], (0, 1, 0), sg * S["calf_in"])
+            ua, la = S["upperarm"], S["lowerarm"]
+            _rot_world(arm, P["upperarm_" + sd], (1, 0, 0), ua[0])
+            _rot_world(arm, P["upperarm_" + sd], (0, 1, 0), sg * ua[1])
+            _rot_world(arm, P["upperarm_" + sd], (0, 0, 1), sg * ua[2])
+            _rot_world(arm, P["lowerarm_" + sd], (1, 0, 0), la[0])
+            _rot_world(arm, P["lowerarm_" + sd], (0, 1, 0), sg * la[1])
+            _rot_world(arm, P["lowerarm_" + sd], (0, 0, 1), sg * la[2])
+        _rot_world(arm, P["spine_01"], (1, 0, 0), S["spine"])
+        for b in edited:
+            touched[(b, "rotation_quaternion")] = P[b]
+        for (bone, prop), pb in touched.items():
+            pb.keyframe_insert(prop, frame=f, group=bone)
+    # no quaternion sign flips between frames (the exporter samples; a flip would spin a limb)
+    groups = {}
+    for fc in iter_fcurves(sit):
+        if fc.data_path.endswith("rotation_quaternion"):
+            groups.setdefault(fc.data_path, {})[fc.array_index] = fc
+    for fcs in groups.values():
+        if len(fcs) < 4:
+            continue
+        prev = None
+        for i in range(len(fcs[0].keyframe_points)):
+            q = [fcs[k].keyframe_points[i].co.y for k in range(4)]
+            if prev is not None and sum(a * b for a, b in zip(q, prev)) < 0:
+                q = [-v for v in q]
+                for k in range(4):
+                    fcs[k].keyframe_points[i].co.y = q[k]
+            prev = q
+    # exact loop seam: the last key = the first
+    for fc in iter_fcurves(sit):
+        kps = fc.keyframe_points
+        kps[-1].co.y = kps[0].co.y
+        for kp in kps:
+            kp.interpolation = "LINEAR"
+    sit.use_frame_range = True
+    sit.frame_start, sit.frame_end = 0, total
+    ad.action = None
+    for pb in arm.pose.bones:
+        pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
+    tr = ad.nla_tracks.new()
+    tr.name = "Sit"
+    st = tr.strips.new("Sit", 0, sit)
+    st.name = "Sit"
+    tr.mute = True
+    print("SIT clip", total, "frames; pose", SIT_POSE)
+    return sit
+
+
+def sit_report(arm, body):
+    """Numbers the vehicles' seat points need (tools/blender/vehicles.py KIT_SIT)."""
+    a = bpy.data.actions["Sit"]
+    _assign(arm, a)
+    rows = []
+    for f in range(0, int(a.frame_range[1]) + 1, 8):
+        bpy.context.scene.frame_set(f)
+        dg = bpy.context.evaluated_depsgraph_get()
+        ev = body.evaluated_get(dg); me = ev.to_mesh()
+        co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co)
+        ev.to_mesh_clear()
+        co = co.reshape(-1, 3)
+        pel = (arm.matrix_world @ arm.pose.bones["pelvis"].matrix).translation
+        butt = co[(co[:, 1] > pel.y - 0.05) & (co[:, 2] < pel.z + 0.05)]
+        rows.append((float(butt[:, 2].min()), float(co[co[:, 2] < pel.z + 0.25][:, 1].max()), float(co[:, 2].max()),
+                     float(co[:, 2].min())))
+    _assign(arm, None)
+    r = np.array(rows)
+    print("SIT_REPORT woman (%s): seat %.3f back %.3f top %.3f lowest %.4f .. %.4f"
+          % (body.name, r[:, 0].min(), r[:, 1].max(), r[:, 2].max(), r[:, 3].min(), r[:, 3].max()))
+
+
+def sit_stage(arm, bodies):
+    if build_sit_w(arm) is None:
+        return
+    level_soles(bodies[0], clips=("Sit",))
+    sit_report(arm, bodies[0])
+    for pb in arm.pose.bones:
+        pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
+    bpy.context.scene.frame_set(0)
+
+
+def sit_only():
+    """Rebuild `Sit` on the baked file and export again; meshes, older clips and atlas untouched."""
+    with win_ctx():
+        arm = bpy.data.objects[RIG]
+        names = list(arm.get("export_meshes", []))
+        bodies = [bpy.data.objects[n] for n in names]
+        sit_stage(arm, bodies)
+        export(arm, bodies)
+        bpy.ops.wm.save_as_mainfile(filepath=BLEND)
+
+
 def run():
     with win_ctx():
         for o in bpy.data.collections[COLL].objects:
@@ -460,9 +619,13 @@ def run():
         rescale_w(arm, bodies)
         level_soles(bodies[0])
         walk_speed(arm)
+        arm["export_meshes"] = [b.name for b in bodies]
+        sit_stage(arm, bodies)                 # last: nothing above depends on it
         export(arm, bodies)
         bpy.ops.wm.save_as_mainfile(filepath=BLEND)
 
 
-if not globals().get("EXTRAS_WOMAN_LIB_ONLY"):
+if globals().get("EXTRAS_WOMAN_SIT_ONLY"):
+    sit_only()
+elif not globals().get("EXTRAS_WOMAN_LIB_ONLY"):
     run()

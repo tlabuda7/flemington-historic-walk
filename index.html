@@ -12,22 +12,22 @@
        the file names A-Frame asks for; see js/vendor/README.md). -->
   <script>window.AFRAME_CDN_ROOT = 'js/vendor/webxr-input-profiles-assets-1.0.20/';</script>
   <!-- A-Frame 1.6.0 (WebXR framework). -->
-  <script src="js/vendor/aframe-1.6.0.min.js?v=20261202a"></script>
+  <script src="js/vendor/aframe-1.6.0.min.js?v=20261202b"></script>
   <!-- aframe-extras 7.7.0, loaders bundle only: provides `animation-mixer`,
        which plays the people's animation clips (Idle, Talk). -->
-  <script src="js/vendor/aframe-extras-7.7.0.loaders.min.js?v=20261202a"></script>
+  <script src="js/vendor/aframe-extras-7.7.0.loaders.min.js?v=20261202b"></script>
   <!-- Our own code: shared components, the building kit, the modelled landmarks,
        the townspeople you can talk to, and the street sounds. -->
-  <script src="js/components.js?v=20261202a"></script>
-  <script src="js/ground.js?v=20261202a"></script>
-  <script src="js/kit.js?v=20261202a"></script>
-  <script src="js/landmarks.js?v=20261202a"></script>
-  <script src="js/people.js?v=20261202a"></script>
-  <script src="js/ambience.js?v=20261202a"></script>
-  <script src="js/traffic.js?v=20261202a"></script>
-  <script src="js/minimap.js?v=20261202a"></script>
+  <script src="js/components.js?v=20261202b"></script>
+  <script src="js/ground.js?v=20261202b"></script>
+  <script src="js/kit.js?v=20261202b"></script>
+  <script src="js/landmarks.js?v=20261202b"></script>
+  <script src="js/people.js?v=20261202b"></script>
+  <script src="js/ambience.js?v=20261202b"></script>
+  <script src="js/traffic.js?v=20261202b"></script>
+  <script src="js/minimap.js?v=20261202b"></script>
   <!-- Start screen, help and About panel (page overlay; not shown inside VR). -->
-  <script src="js/ui.js?v=20261202a"></script>
+  <script src="js/ui.js?v=20261202b"></script>
 
   <style>
     /* ---- Page UI (js/ui.js): start screen, help, About. Not visible inside the headset. ---- */
@@ -697,29 +697,57 @@
     <!-- ============================================================
          PARKED VEHICLES (tools/blender/vehicles.py + vehicles_bake.py
          → assets/models/vehicles.glb; PLAN.md "Street details pass 2", F12–F14)
-         Model T at the Union Hotel curb, buggy at the bank, delivery wagon at the Rea
+         Model T touring at the Union Hotel curb, buggy at the bank, delivery wagon at the Rea
          Building. Since 2026-12-02 the buggy and the wagon have their horses (shafts raised to
-         them, v4; the horses are the STANDING HORSES below). One file with three objects: each place is
-         "name x y z turn" (y = road: stand on the crowned road surface). They face south (turn 0), the way their lighting was baked.
-         Each vehicle is drawn only within 80 m of you (nearNodes).
+         them, v4; the horses are the STANDING HORSES below). Since v5 (PLAN.md "Street traffic,
+         round 2", stage B): a closed Model T coupe at the south half of the hotel front (the
+         Muirhead card, nose south), the Dodge Brothers touring car (only for #passing-dodge),
+         far versions "<name>_lo" of all five and the wheel pairs as child nodes.
+         Each place is "name x y z turn" (y = road: stand on the crowned road surface); "name off"
+         = loaded only to be shared by a moving car, never drawn here. They face south (turn 0),
+         the way their lighting was baked. Every far version stands at its vehicle's place.
+         Each vehicle is drawn within 18 m in full, its far version from 20 m to 80 m (lodNodes,
+         nearNodes), all in one draw call (+ glass and enamel).
          ============================================================ -->
     <a-entity id="vehicles"
-      gltf-places="src: url(assets/models/vehicles.glb?v=4);
-                   places: model-t 5.3 road -30 0, buggy 5.4 road -72 0, delivery-wagon 5.1 road -99 0"
-      baked-lighting="lightmap: assets/textures/vehicles-lightmap.jpg?v=4; intensity: 1.5122; keep: glass, enamel; nearNodes: 80; share: model-t"
+      gltf-places="src: url(assets/models/vehicles.glb?v=5);
+                   places: model-t 5.3 road -30 0, model-t_lo 5.3 road -30 0,
+                           model-t-coupe 5.3 road -22.5 0, model-t-coupe_lo 5.3 road -22.5 0,
+                           buggy 5.4 road -72 0, buggy_lo 5.4 road -72 0,
+                           delivery-wagon 5.1 road -99 0, delivery-wagon_lo 5.1 road -99 0,
+                           dodge-touring off, dodge-touring_lo off"
+      baked-lighting="lightmap: assets/textures/vehicles-lightmap.jpg?v=5; intensity: 1.5716; keep: glass, enamel; nearNodes: 80; lodNodes: 18;
+                      share: model-t, model-t_lo, dodge-touring, dodge-touring_lo"
       glass-reflect paint-reflect="intensity: 0.12"></a-entity>
-    <!-- PASSING MODEL T (js/traffic.js `passing-car`): a second copy of the parked Model T
-         above (share: model-t, so nothing loads twice) drives the length of Main St every
-         1-2 minutes, alternating north / south, keeping right. It stops 6 m short of you if
-         you stand in its lane, honks and waits. A driver can be added as a child entity
-         (position relative to the car's centre at road level, front = +z). -->
+    <!-- MOVING CARS (js/traffic.js; PLAN.md "Street traffic, round 2", T4). Second copies of
+         vehicles in #vehicles (share: nothing loads twice). The `traffic` director keeps at most
+         2 of them on the street, starting a new pass 30-70 s after the last one; each drives the
+         length of Main St in its right-hand lane, alternating north / south, keeps 10 m behind
+         the car ahead, stops about 6 m short of you if you stand in its lane, honks and waits.
+         Wheels turn; far version beyond 20 m. Riders are child entities, positions in the
+         vehicle's own frame (front = +z) as the builder measured them (tools/blender/
+         vehicles.py SEAT points); hideBeyond 0 = shown exactly while the car is drawn;
+         data-chance = on board on that share of the passes. -->
+    <!-- The Model T touring car (8 m/s): driver man/motorist/sand (not the twin of X9 by the
+         parked one); on half the passes a passenger, man/clerk/blue (from the curb side at 2-3 m
+         a sliver of his shoes shows above the running board: accepted). -->
     <a-entity id="passing-car" passing-car="source: #vehicles; node: model-t">
-      <!-- Driver (PLAN.md "Background extras", batch 5): a man-kit extra, clip Drive (hands on
-           the wheel), on the left seat. Position in the model-t node frame as the builder
-           measured it (tools/blender/extras_kit.py BATCH 5); hideBeyond 0 = shown exactly while
-           the car is drawn, no animation otherwise. No shadow of his own (the car has one). -->
       <a-entity id="passing-car-driver" position="0.27 0.64 -0.10" rotation="0 0 0"
-        extra="kit: man; outfit: motorist; clip: Drive; hideBeyond: 0; shadow: false"></a-entity>
+        extra="kit: man; outfit: motorist; tint: sand; clip: Drive; hideBeyond: 0; lodNear: 10; shadow: false"></a-entity>
+      <a-entity id="passing-car-passenger" position="-0.27 0.45 0.036" rotation="0 0 0" data-chance="0.5"
+        extra="kit: man; outfit: clerk; tint: blue; clip: Sit; hideBeyond: 0; lodNear: 10; shadow: false"></a-entity>
+    </a-entity>
+    <!-- The Dodge Brothers touring car, top down (7 m/s, deeper engine and horn): a family,
+         father driving (man/motorist/olive), mother beside him (woman/navy/plum), their boy on
+         the back seat behind her (boy/knickers/navy). -->
+    <a-entity id="passing-dodge" passing-car="source: #vehicles; node: dodge-touring; speed: 7; halfWidth: 0.875;
+        halfLength: 2.15; wheelRadius: 0.42; engineRate: 0.85; hornRate: 0.9; shadowWidth: 2.7; shadowLength: 5.6">
+      <a-entity id="passing-dodge-driver" position="0.29 0.52 -0.30" rotation="0 0 0"
+        extra="kit: man; outfit: motorist; tint: olive; clip: Drive; hideBeyond: 0; lodNear: 10; shadow: false"></a-entity>
+      <a-entity id="passing-dodge-mother" position="-0.29 0.394 -0.208" rotation="0 0 0"
+        extra="kit: woman; outfit: navy; tint: plum; clip: Sit; hideBeyond: 0; lodNear: 10; shadow: false"></a-entity>
+      <a-entity id="passing-dodge-boy" position="-0.27 0.454 -1.486" rotation="0 0 0"
+        extra="kit: boy; outfit: knickers; tint: navy; clip: Sit; hideBeyond: 0; lodNear: 10; shadow: false"></a-entity>
     </a-entity>
     <!-- ============================================================
          STANDING HORSES (PLAN.md "Street traffic, round 2", stage A; owner 2026-12-02).

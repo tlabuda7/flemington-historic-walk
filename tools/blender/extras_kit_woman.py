@@ -35,6 +35,11 @@ lofted clothes), as the shopper loads npc_pickell.py. What differs from the shop
     skirt vertices' weights only; positions, UVs and the standing clips' checks are as before).
     Legs / hands / handbag against the skirt are checked every 2nd frame (WALKCHECK). The
     prop-less variant `navy`, the far meshes `_lo` and the tint mask are made in the bake.
+  * Street traffic round 2, stage B (2026-12-02): the UAL Sitting_Idle_Loop is KEPT in the file as
+    the source of the clip `Sit` (the Dodge's front passenger). The clip itself is built in the
+    bake (extras_kit_woman_bake.build_sit_w), after everything else, so nothing of the older
+    meshes, weights or clips depends on it; here the action is only carried along (fake user;
+    it is not on an NLA track, so it is not exported).
   Every part carries ob["block"] (skin_woman | basket | shirtwaist | props) and ob["outfit"].
 
 Blender: Z up, metres, front faces -Y, origin on the ground between the feet.
@@ -95,6 +100,8 @@ _ssrc = (_ssrc[:_i0] + "prof = [(0.0, 0.017, 0.058), (0.12, 0.028, 0.072), (0.42
          "(0.68, 0.040, 0.050), (0.89, 0.030, 0.031), (0.985, 0.010, 0.019), (1.0, 0.003, 0.015)]" + _ssrc[_i1:])
 exec(_ssrc)
 SHOPPER_LIB_ONLY = False
+SIT_SRC = "Sitting_Idle_Loop"                 # kept for the bake's `Sit` (stage_rig_s keeps KEEP_CLIPS)
+KEEP_CLIPS = dict(KEEP_CLIPS, **{SIT_SRC: "Sit"})
 # round 2: close_loop + walk_report are the man kit's (text slice, the kit itself is not loaded)
 _xsrc = open(os.path.join(_ROOT, r"tools\blender\extras_kit.py"), encoding="utf-8").read()
 exec(_xsrc[_xsrc.index("def close_loop(act):"):_xsrc.index("def build_round2(")])
@@ -282,6 +289,7 @@ def fill_eye_sockets(ob, eyes):
 # ---------------------------------------------------------------------------------------------
 def build_clips_w(arm):
     src = {k: bpy.data.actions[k] for k in KEEP_CLIPS}
+    src[SIT_SRC].use_fake_user = True          # untouched here; the bake builds `Sit` from it
     for a in arm.pose.bones:
         a.rotation_mode = "QUATERNION"
     for sname, dname, frames in (("Idle_Talking_Loop", "Talk", 72), ("Walk_Formal_Loop", "Walk", 32)):

@@ -40,7 +40,7 @@
     'bell-five', 'shop-bell', 'train-whistle'
   ];
   const BIRDS = ['bird-robin', 'bird-cardinal', 'bird-titmouse', 'bird-catbird'];
-  const MAX_VOICES = 6;
+  const MAX_VOICES = 7;   // 7 since 2026-12-02: two moving cars carry their own engines
   const DUCK_DB = -4;               // town bed + walla while a person speaks
   const LOOP_VOL = { bed: 0.35, wallaHotel: 0.30, wallaCourt: 0.20 };
 

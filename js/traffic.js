@@ -1,41 +1,54 @@
 /* ------------------------------------------------------------------ */
-/* passing-car                                                         */
+/* traffic: moving cars on Main Street                                 */
 /* ------------------------------------------------------------------ */
 /*
- * A Model T that drives the length of Main Street now and then (PLAN.md progress log,
- * 2026-11-30). It is a second copy of the parked Model T in #vehicles: the same GPU
- * buffers, material and lightmap (baked-lighting `share: model-t` keeps them), so nothing
- * is downloaded twice.
+ * PLAN.md "Street traffic, round 2" (T4). Two parts:
+ *
+ * passing-car (component), one per moving vehicle. It is a second copy of a vehicle in
+ * #vehicles: the same GPU buffers, material and lightmap (baked-lighting `share` keeps them),
+ * so nothing is downloaded twice. A vehicle that is not parked anywhere is loaded with
+ * gltf-places "<node> off" (never drawn there, only shared).
  *
  *   <a-entity id="passing-car" passing-car="source: #vehicles; node: model-t"></a-entity>
+ *   <a-entity id="passing-dodge" passing-car="source: #vehicles; node: dodge-touring;
+ *     speed: 7; halfWidth: 0.875; halfLength: 2.15; wheelRadius: 0.42; engineRate: 0.85; hornRate: 0.9"></a-entity>
  *
- * - One pass at a time, alternating north / south, a new one 60-120 s after the last one
- *   started (and never before it has finished). It keeps to the right-hand lane, clear of
- *   the parked vehicles at the east curb, at about 18 mph (8 m/s).
- * - It starts and ends out of sight: south at z 260 (end of the modelled road, 200 m past
- *   the walkable street, deep in the haze), north up Branch St at z -412 behind the
- *   Soldiers' Monument fork. It is not drawn further than `drawDistance` from you.
+ * - It keeps to the right-hand lane at its own speed: northbound the east lane, southbound
+ *   the west lane. It starts and ends out of sight: south at z 260 (end of the modelled
+ *   road, deep in the haze), north up Branch St at z -412 behind the Soldiers' Monument.
+ *   It is not drawn further than `drawDistance` from you.
+ * - Near version within 18 m, its far version "<node>_lo" beyond 20 m (between: unchanged).
+ * - The wheel pairs ("<node>-wheels-f" / "-r", shared as separate parts) turn at v / R and
+ *   stop when the car stops (the far version's wheels do not turn).
  * - If you stand in its lane ahead of it, it slows, stops about 6 m short, honks once
  *   (horn-oogah) and waits until you step aside. It never pushes you.
- * - Engine sound: the modelt-run loop rides on the car through the shared audio of
- *   js/ambience.js (street-ambience="cars: false" turns off its unseen Model T passes).
+ * - It keeps at least 10 m behind the vehicle ahead in its lane and never overtakes.
+ * - Engine sound: the modelt-run loop rides on each car through the shared audio of
+ *   js/ambience.js (engineRate pitches it; street-ambience="cars: false" turns off the
+ *   unseen Model T passes).
  * - A tiny body bounce and sway; a soft blob shadow under it (1 draw call).
- * - The wheels are not separate parts in vehicles.glb, so they do not turn.
- * - Driver: put a child entity inside, e.g.
- *     <a-entity id="passing-car" passing-car="..."><a-entity extra="...; hideBeyond: 0" position="..."></a-entity></a-entity>
- *   Child positions are in the `model-t` node's own frame (front = +z), the frame the
- *   builder measures in: children are moved into the car's bounce/lean group, so they
- *   bounce and lean with the body, and they are hidden whenever the car is (between passes,
- *   beyond drawDistance). An `extra` with hideBeyond 0 follows that exactly.
+ * - Riders: child entities (an `extra` with hideBeyond 0), positions in the node's own
+ *   frame (front = +z). They are moved into the car's body group, so they bounce with it
+ *   and are hidden whenever the car is. data-chance="0.5" on a rider: on board on half the
+ *   passes.
+ *
+ * traffic (system): the director. At most `maxMoving` vehicles drive at once; a new pass
+ * starts 30-70 s after the last start if fewer are out; it picks an idle vehicle at random
+ * (each alternates north / south) and starts it only if the last one in that direction is
+ * more than 120 m along its route.
+ *
+ * Debug (console only, not used by the walk): TRAFFIC.spawn('passing-dodge', 'N', 330)
+ * starts that car now in that direction, optionally already s metres along its route
+ * (northbound: s 260 = z 0; southbound: s ~ 155 = z -250). TRAFFIC.list() shows the cars.
  */
 (function () {
-  const HALF_W = 0.85;       // half the Model T's width (m)
-  const HALF_L = 1.85;       // half its length
   const STOP_GAP = 4.5;      // + the lane width check = it stands about 6 m short of you
-  const CLEAR = 0.75;        // visitor counts as "in the lane" within HALF_W + CLEAR of its centre line
+  const CLEAR = 0.75;        // visitor counts as "in the lane" within halfWidth + CLEAR of its centre line
   const LOOK = 40;           // how far ahead it watches for the visitor
+  const FOLLOW = 10;         // m kept clear behind the vehicle ahead (bumper to bumper)
   const DECEL = 2.0;         // m/s² braking
   const ACCEL = 1.2;         // m/s² pulling away
+  const START_CLEAR = 120;   // a pass may start only if the last one that way is this far along
 
   const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -51,70 +64,189 @@
 
   /* The route as [x, z] points, in driving order. dir 'N' drives toward -z (east lane),
      'S' toward +z (west lane). Main St lanes follow js/ground.js's curbs and crown;
-     north of z -250 hand-placed points take Branch St past the monument plot. */
+     north of z -250 hand-placed points take Branch St past the monument plot.
+     Every mover uses the same route for a direction, so their distances along it compare. */
+  const routes = {};
   function buildRoute(dir) {
+    if (routes[dir]) return routes[dir];
     const G = window.STREET_GROUND;
     const lane = (z) => {
       if (!G) return dir === 'N' ? 2.9 : -3.8;
       const c = G.CROWN_X(z);
-      // East lane a little nearer the crown (parked vehicles at x 5.1-5.4).
-      return dir === 'N' ? c + 0.45 * (G.EAST_EDGE(z) - c) : c - 0.6 * (c - G.WEST_EDGE(z));
+      // East lane a little nearer the crown (parked vehicles and horses at x 5.1-5.4).
+      if (dir === 'N') return c + 0.45 * (G.EAST_EDGE(z) - c);
+      // West lane: 0.6 of the way to the curb, eased to 0.57 past the saddle horse tied at
+      // hitching post H3 (z -27.3): the 1.75 m Dodge clears its flank by 0.76 m (0.58 m at 0.6).
+      const k = 0.6 - 0.03 * Math.max(0, 1 - Math.abs(z + 27.3) / 25);
+      return c - k * (c - G.WEST_EDGE(z));
     };
     const main = [];
     for (let z = 260; z >= -250; z -= 5) main.push([lane(z), z]);
+    let pts;
     if (dir === 'N') {
-      return main.concat([[0.2, -275], [-1.2, -300], [-3.6, -330], [-6.3, -355], [-17.6, -412]]);
+      pts = main.concat([[0.2, -275], [-1.2, -300], [-3.6, -330], [-6.3, -355], [-17.6, -412]]);
+    } else {
+      const north = [[-22.3, -412], [-10.9, -355], [-4.6, -328], [-4.3, -300], [-4.2, -275]];
+      pts = north.concat(main.reverse());
     }
-    const north = [[-22.3, -412], [-10.9, -355], [-4.6, -328], [-4.3, -300], [-4.2, -275]];
-    return north.concat(main.reverse());
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) {
+      cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    }
+    if (G) routes[dir] = { pts, cum, len: cum[cum.length - 1] };
+    return { pts, cum, len: cum[cum.length - 1] };
   }
+
+  /* ---------------- the director ---------------- */
+
+  AFRAME.registerSystem('traffic', {
+    schema: {
+      maxMoving:  { default: 2 },
+      gapMin:     { default: 30 },     // seconds between pass starts
+      gapMax:     { default: 70 },
+      firstDelay: { default: 15 }      // first pass 15-30 s after load
+    },
+
+    init() {
+      this.movers = [];
+      this.clock = 0;
+      this.next = rand(this.data.firstDelay, this.data.firstDelay * 2);
+      window.TRAFFIC = {
+        spawn: (id, dir, s) => this.spawn(id, dir, s),
+        list: () => this.movers.map((m) => ({ id: m.el.id, dir: m.dir, s: m.pass && +m.pass.s.toFixed(1),
+          v: m.pass && +m.pass.v.toFixed(2), near: m.showNear })),
+        director: this
+      };
+    },
+
+    register(m) { this.movers.push(m); },
+    unregister(m) { this.movers = this.movers.filter((x) => x !== m); },
+
+    moving() { return this.movers.filter((m) => m.pass); },
+
+    canStart(dir) {
+      return this.movers.every((m) => !m.pass || m.dir !== dir || m.pass.s > START_CLEAR);
+    },
+
+    /* The nearest vehicle ahead of m on its route (same direction), or null. */
+    ahead(m) {
+      let best = null;
+      for (const o of this.movers) {
+        if (o === m || !o.pass || o.dir !== m.dir || o.pass.s <= m.pass.s) continue;
+        if (!best || o.pass.s < best.pass.s) best = o;
+      }
+      return best;
+    },
+
+    tick(time, dtMs) {
+      this.clock += Math.min(dtMs / 1000, 0.1);
+      if (this.clock < this.next) return;
+      const idle = this.movers.filter((m) => m.ready && !m.pass);
+      if (this.moving().length >= this.data.maxMoving || !idle.length) { this.next = this.clock + 2; return; }
+      idle.sort(() => Math.random() - 0.5);
+      const m = idle.find((x) => this.canStart(x.dir));
+      if (!m) { this.next = this.clock + 2; return; }
+      m.startPass();
+      this.next = this.clock + rand(this.data.gapMin, this.data.gapMax);
+    },
+
+    /* Debug only: start a car now. */
+    spawn(id, dir, s) {
+      const m = this.movers.find((x) => x.el.id === id);
+      if (!m || !m.ready) return 'not ready: ' + id;
+      if (m.pass) m.endPass();
+      if (dir) m.dir = dir;
+      m.startPass(s || 0);
+      return `${id} ${m.dir} from s ${m.pass.s}`;
+    }
+  });
+
+  /* ---------------- one moving vehicle ---------------- */
 
   AFRAME.registerComponent('passing-car', {
     schema: {
-      source:       { type: 'selector' },        // entity with baked-lighting="...; share: <node>"
+      source:       { type: 'selector' },        // entity with baked-lighting="...; share: <node>, <node>_lo"
       node:         { default: 'model-t' },
       speed:        { default: 8 },              // m/s (about 18 mph)
-      gapMin:       { default: 60 },             // seconds between pass starts
-      gapMax:       { default: 120 },
-      firstDelay:   { default: 15 },             // first pass starts 15-30 s after load
+      halfWidth:    { default: 0.85 },
+      halfLength:   { default: 1.85 },
+      wheelRadius:  { default: 0.381 },          // rolling radius (m); `wheelRadii` overrides per pair
+      lodNear:      { default: 18 },             // full model inside this (m) ...
+      lodFar:       { default: 20 },             // ... far version beyond this
       drawDistance: { default: 230 },
-      volume:       { default: 0.6 }
+      volume:       { default: 0.6 },
+      engineRate:   { default: 1 },              // modelt-run playback rate (deeper engine < 1)
+      hornRate:     { default: 1 },
+      shadowLength: { default: 5.0 },
+      shadowWidth:  { default: 2.6 }
     },
 
     init() {
       this.ready = false;
       this.el.object3D.visible = false;
       this.dir = Math.random() < 0.5 ? 'N' : 'S';
-      this.clock = 0;
-      this.nextStart = rand(this.data.firstDelay, this.data.firstDelay * 2);
       this.pass = null;
       this.cam = new THREE.Vector3();
-      this.tmp = new THREE.Vector3();
       this.honked = false;
       this.waitTime = 0;
+      this.wheels = [];
+      this.showNear = true;
+      this.sys = this.el.sceneEl.systems.traffic;
+      this.sys.register(this);
     },
 
-    /* Build the car once the parked one has been loaded and merged. */
+    /* Build the car once the parked file has been loaded and merged. */
     build() {
       const src = this.data.source;
       const baked = src && src.components['baked-lighting'];
       const shared = baked && baked.shared && baked.shared[this.data.node];
       if (!shared) return false;
+      const sharedLo = baked.shared[this.data.node + '_lo'];
+
+      const copy = (parts, parent) => {
+        for (const p of parts) {
+          const m = p.mesh.clone();        // shares geometry and material
+          m.matrixAutoUpdate = false;
+          m.matrix.copy(p.matrix);
+          m.visible = true;                // (the parked one's may be hidden by distance)
+          parent.add(m);
+        }
+      };
+      const undo = (e) => {                // undoes where the parked one stands
+        const g = new THREE.Group();
+        g.matrixAutoUpdate = false;
+        g.matrix.copy(e.nodeMatrix).invert();
+        return g;
+      };
 
       this.tilt = new THREE.Group();     // road crown lean
       this.body = new THREE.Group();     // bounce / sway
-      const inner = new THREE.Group();   // undoes where the parked one stands
-      inner.matrixAutoUpdate = false;
-      inner.matrix.copy(shared.nodeMatrix).invert();
-      for (const p of shared.parts) {
-        const m = p.mesh.clone();        // shares geometry and material
-        m.matrixAutoUpdate = false;
-        m.matrix.copy(p.matrix);
-        m.visible = true;                // (the parked one's may be hidden by distance)
-        inner.add(m);
+      this.nearG = undo(shared);
+      copy(shared.parts, this.nearG);
+      this.body.add(this.nearG);
+      if (sharedLo) {
+        this.loG = undo(sharedLo);
+        copy(sharedLo.parts, this.loG);
+        this.loG.visible = false;
+        this.body.add(this.loG);
       }
-      this.body.add(inner);
       this.tilt.add(this.body);
+
+      // Wheel pairs: a group on the axle (node frame) that turns about x; inside it the
+      // parts are moved back so the axle sits at the group's origin.
+      this.wheelG = new THREE.Group();
+      for (const [name, w] of Object.entries(shared.wheels || {})) {
+        const axle = new THREE.Group();
+        axle.position.copy(w.pivot);
+        const inner = undo(shared);
+        inner.matrix.premultiply(new THREE.Matrix4().makeTranslation(-w.pivot.x, -w.pivot.y, -w.pivot.z));
+        copy(w.parts, inner);
+        axle.add(inner);
+        this.wheelG.add(axle);
+        // Rolling radius: the builder's tyre radius (Ford 0.381, Dodge 0.42), or per pair.
+        this.wheels.push({ name, axle, R: this.data.wheelRadius });
+      }
+      this.tilt.add(this.wheelG);
 
       {
         // Soft shadow: a grey gradient used as alphaMap (three.js reads its green channel).
@@ -129,7 +261,7 @@
         g2.fillStyle = grad;
         g2.fillRect(0, 0, 64, 64);
         const shadow = new THREE.Mesh(
-          new THREE.PlaneGeometry(2.6, 5.0),
+          new THREE.PlaneGeometry(this.data.shadowWidth, this.data.shadowLength),
           new THREE.MeshBasicMaterial({
             color: 0x000000, alphaMap: new THREE.CanvasTexture(cv), transparent: true,
             opacity: 0.6, depthWrite: false
@@ -144,27 +276,30 @@
       this.el.setObject3D('car', this.tilt);
       this.adoptRiders();
       this.ready = true;
-      console.info(`passing-car: ready (${shared.parts.length} part(s) shared with ${src.id})`);
+      console.info(`passing-car ${this.el.id}: ready (${shared.parts.length} part(s) + ` +
+        `${this.wheels.length} wheel pair(s) shared with ${src.id}` +
+        (sharedLo ? `, far version ${sharedLo.parts.length} part(s))` : ', no far version)'));
       return true;
     },
 
-    /* Child entities (a driver) ride inside the body group: same frame as the car's parts. */
+    /* Child entities (riders) ride inside the body group: same frame as the car's parts. */
     adoptRiders() {
       for (const c of this.el.children) {
         if (c.object3D && c.object3D.parent !== this.body) this.body.add(c.object3D);
       }
     },
 
-    startPass() {
-      const pts = buildRoute(this.dir);
-      const cum = [0];
-      for (let i = 1; i < pts.length; i++) {
-        cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-      }
-      this.pass = { pts, cum, len: cum[cum.length - 1], s: 0, v: this.data.speed, t: 0 };
+    startPass(s0) {
+      const r = buildRoute(this.dir);
+      this.pass = { pts: r.pts, cum: r.cum, len: r.len, s: s0 || 0, v: this.data.speed, t: 0 };
       this.honked = false;
       this.waitTime = 0;
       this.adoptRiders();
+      // Riders with data-chance come along on that share of the passes.
+      for (const c of this.el.children) {
+        const ch = c.getAttribute && c.getAttribute('data-chance');
+        if (ch !== null && ch !== undefined && c.object3D) c.object3D.visible = Math.random() < +ch;
+      }
       this.place();
       this.startSound();
     },
@@ -173,7 +308,6 @@
       this.pass = null;
       this.el.object3D.visible = false;
       this.dir = this.dir === 'N' ? 'S' : 'N';
-      this.nextStart = Math.max(this.nextStart, this.clock + rand(5, 15));
       if (this.engine && this.engine.isPlaying) this.amb.fadeOutStop(this.engine, 0.5);
     },
 
@@ -205,19 +339,26 @@
       this.tilt.rotation.z = Math.atan2(yL - yR, 1.4);
     },
 
-    /* How far the car may still drive before it must stand (Infinity = clear road).
-       Walks the route ahead (it bends at Court St and the monument) in 1 m steps and
-       finds the first point that passes within HALF_W + CLEAR of the visitor. */
-    roomAhead() {
-      const p = this.pass, pt = { x: 0, z: 0 }, r = HALF_W + CLEAR;
+    /* How far the car may still drive before it must stand for the visitor (Infinity =
+       clear road). Walks the route ahead in 1 m steps and finds the first point that
+       passes within halfWidth + CLEAR of the visitor. */
+    roomForVisitor() {
+      const p = this.pass, pt = { x: 0, z: 0 }, r = this.data.halfWidth + CLEAR, hl = this.data.halfLength;
       const cx = this.cam.x, cz = this.cam.z;
       const o = this.el.object3D.position;
       if (Math.abs(cx - o.x) > LOOK + 5 || Math.abs(cz - o.z) > LOOK + 5) return Infinity;
-      for (let d = -HALF_L; d <= LOOK; d += 1) {
+      for (let d = -hl; d <= LOOK; d += 1) {
         this.at(p.s + d, pt);
-        if (Math.hypot(pt.x - cx, pt.z - cz) < r) return d - HALF_L - STOP_GAP;
+        if (Math.hypot(pt.x - cx, pt.z - cz) < r) return d - hl - STOP_GAP;
       }
       return Infinity;
+    },
+
+    /* Room behind the vehicle ahead in this lane (Infinity = none). */
+    roomForLeader() {
+      const lead = this.sys.ahead(this);
+      if (!lead) return Infinity;
+      return (lead.pass.s - lead.data.halfLength) - (this.pass.s + this.data.halfLength) - FOLLOW;
     },
 
     /* ---------- sound (shared audio of js/ambience.js) ---------- */
@@ -235,8 +376,9 @@
           a.setMaxDistance(150);
           a.setRolloffFactor(1);
         });
-        this.engine.position.set(0, 1, 1.2);   // the engine is at the front
-        this.horn.position.set(0, 1.2, 1.4);
+        this.engine.position.set(0, 1, this.data.halfLength - 0.6);   // the engine is at the front
+        this.horn.position.set(0, 1.2, this.data.halfLength - 0.4);
+        this.horn.setPlaybackRate(this.data.hornRate);
       }
       return amb;
     },
@@ -261,31 +403,25 @@
 
     tick(time, dtMs) {
       if (!this.ready && !this.build()) return;
+      if (!this.pass) return;
       const dt = Math.min(dtMs / 1000, 0.1);
-      this.clock += dt;
-      if (!this.pass) {
-        if (this.clock >= this.nextStart) {
-          this.nextStart = this.clock + rand(this.data.gapMin, this.data.gapMax);
-          this.startPass();
-        }
-        return;
-      }
-
       const p = this.pass;
       p.t += dt;
       const camera = this.el.sceneEl.camera;
       if (camera) camera.getWorldPosition(this.cam);
 
-      // Speed: cruise, or brake so as to stand STOP_GAP short of a visitor in the lane.
-      const room = this.roomAhead();
+      // Speed: cruise, or brake so as to stand short of a visitor in the lane or of the car ahead.
+      const roomV = this.roomForVisitor();
+      const roomL = this.roomForLeader();
+      const room = Math.min(roomV, roomL);
       let target = this.data.speed;
       if (room !== Infinity) target = room <= 0 ? 0 : Math.min(target, Math.sqrt(2 * DECEL * room));
       if (target < p.v) p.v = Math.max(target, p.v - DECEL * 2.5 * dt);   // brake firmly if needed
       else p.v = Math.min(target, p.v + ACCEL * dt);
       if (room !== Infinity && room <= 0.5) p.v = 0;
 
-      // Waiting for the visitor: one honk after a moment, another after a long wait.
-      if (p.v < 0.05) {
+      // Waiting for the visitor (not for a car ahead): one honk after a moment, another after a long wait.
+      if (p.v < 0.05 && roomV <= roomL) {
         this.waitTime += dt;
         if ((!this.honked && this.waitTime > 1.5) || this.waitTime > 20) {
           this.honk();
@@ -297,9 +433,14 @@
         this.waitTime = 0;
       }
 
-      p.s += p.v * dt;
+      let step = p.v * dt;
+      if (roomL !== Infinity) step = Math.min(step, Math.max(0, roomL + FOLLOW - 2));   // never into the car ahead
+      p.s += step;
       if (p.s >= p.len) { this.endPass(); return; }
       this.place();
+
+      // Wheels: rolling without slipping, forward = +z, so the angle about x grows by v / R.
+      for (const w of this.wheels) w.axle.rotation.x = (w.axle.rotation.x + step / w.R) % (2 * Math.PI);
 
       // Bounce and sway (a running Model T shakes, even standing).
       const run = p.v / this.data.speed;
@@ -307,17 +448,27 @@
       this.body.rotation.z = 0.006 * run * Math.sin(p.t * 3.7);
       this.body.rotation.x = 0.003 * Math.sin(p.t * 5.1);
 
-      // Not drawn when far away (hazy anyway; saves its triangles in the long views).
+      // Not drawn when far away (hazy anyway); far version beyond lodFar, full inside lodNear.
       const o = this.el.object3D.position;
-      const far = Math.hypot(o.x - this.cam.x, o.z - this.cam.z) > this.data.drawDistance;
+      const dist = Math.hypot(o.x - this.cam.x, o.z - this.cam.z);
+      const far = dist > this.data.drawDistance;
       if (this.el.object3D.visible === far) this.el.object3D.visible = !far;
+      if (this.loG) {
+        const near = this.showNear ? dist <= this.data.lodFar : dist < this.data.lodNear;
+        if (near !== this.showNear) {
+          this.showNear = near;
+          this.nearG.visible = this.wheelG.visible = near;
+          this.loG.visible = !near;
+        }
+      }
 
       // Engine: start it if the sound came on mid-pass; lower revs while standing.
       if (!this.engine || !this.engine.isPlaying) this.startSound();
-      if (this.engine && this.engine.isPlaying) this.engine.setPlaybackRate(0.8 + 0.2 * run);
+      if (this.engine && this.engine.isPlaying) this.engine.setPlaybackRate((0.8 + 0.2 * run) * this.data.engineRate);
     },
 
     remove() {
+      this.sys.unregister(this);
       this.el.removeObject3D('car');
       if (this.shadow) { this.shadow.geometry.dispose(); this.shadow.material.alphaMap.dispose(); this.shadow.material.dispose(); }
       [this.engine, this.horn].forEach((a) => { if (a && a.isPlaying) a.stop(); });

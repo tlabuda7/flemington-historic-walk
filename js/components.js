@@ -550,7 +550,11 @@ AFRAME.registerComponent('baked-lighting', {
     // share: names of top-level objects (e.g. "model-t") that another component may draw a
     // second copy of (passing-car, js/traffic.js). Their meshes are kept in this.shared
     // (same GPU buffers, material and lightmap: nothing is loaded twice).
-    share:         { type: 'array', default: [] }
+    share:         { type: 'array', default: [] },
+    // lodNodes > 0: a top-level object "<name>" that has a far version "<name>_lo" in the file
+    // is drawn within lodNodes m and swapped for "<name>_lo" beyond lodNodes + 2 m (still
+    // within nearNodes). Both live in the one merged mesh: the swap only rewrites its index.
+    lodNodes:      { default: 0 }
   },
 
   init() {
@@ -581,7 +585,12 @@ AFRAME.registerComponent('baked-lighting', {
       for (const m of meshes.concat(kept)) {
         let top = m;
         while (top.parent && top.parent !== root) top = top.parent;
-        if (this.data.share.includes(top.name)) shareOf.set(m, top);
+        if (!this.data.share.includes(top.name)) continue;
+        // Wheel pairs ("<name>-wheels-f" children) are shared as their own parts, so a moving
+        // copy can spin them about their axle (the child's origin, in the object's frame).
+        let wheel = null;
+        for (let o = m; o && o !== top; o = o.parent) if (/-wheels-[a-z]+$/.test(o.name)) { wheel = o; break; }
+        shareOf.set(m, { top, wheel: wheel && wheel.name, pivot: wheel && wheel.position.clone() });
       }
     }
 
@@ -643,29 +652,38 @@ AFRAME.registerComponent('baked-lighting', {
     root.updateMatrixWorld(true);
     const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
     const out = {};
-    for (const [m, top] of shareOf) {
-      const e = out[top.name] || (out[top.name] = { nodeMatrix: top.matrix.clone(), indices: [], parts: [] });
+    for (const [m, info] of shareOf) {
+      const top = info.top;
+      const e = out[top.name] || (out[top.name] = { nodeMatrix: top.matrix.clone(), groups: new Map(), wheels: {} });
+      const key = info.wheel || '';
+      if (key && !e.wheels[key]) e.wheels[key] = { pivot: info.pivot, parts: [] };
+      if (!e.groups.has(key)) e.groups.set(key, { indices: [], parts: [] });
+      const g = e.groups.get(key);
       const r = ranges && ranges.get(m);
-      if (r) e.indices.push(this.merged.geometry.index.array.slice(r.start, r.start + r.count));
-      else e.parts.push({ mesh: m, matrix: new THREE.Matrix4().multiplyMatrices(toRoot, m.matrixWorld) });
+      if (r) g.indices.push(this.merged.geometry.index.array.slice(r.start, r.start + r.count));
+      else g.parts.push({ mesh: m, matrix: new THREE.Matrix4().multiplyMatrices(toRoot, m.matrixWorld) });
     }
     for (const e of Object.values(out)) {
-      if (e.indices.length) {
-        const src = this.merged.geometry;
-        const n = e.indices.reduce((sum, a) => sum + a.length, 0);
-        const idx = new e.indices[0].constructor(n);
-        let o = 0;
-        e.indices.forEach((a) => { idx.set(a, o); o += a.length; });
-        const geo = new THREE.BufferGeometry();
-        for (const k in src.attributes) geo.setAttribute(k, src.attributes[k]);   // shared buffers
-        geo.setIndex(new THREE.BufferAttribute(idx, 1));
-        const box = new THREE.Box3(), v = new THREE.Vector3(), P = src.attributes.position;
-        for (let i = 0; i < n; i++) box.expandByPoint(v.fromBufferAttribute(P, idx[i]));
-        geo.boundingBox = box;
-        geo.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-        e.parts.unshift({ mesh: new THREE.Mesh(geo, this.merged.material), matrix: new THREE.Matrix4() });
+      e.parts = [];
+      for (const [key, g] of e.groups) {
+        if (g.indices.length) {
+          const src = this.merged.geometry;
+          const n = g.indices.reduce((sum, a) => sum + a.length, 0);
+          const idx = new g.indices[0].constructor(n);
+          let o = 0;
+          g.indices.forEach((a) => { idx.set(a, o); o += a.length; });
+          const geo = new THREE.BufferGeometry();
+          for (const k in src.attributes) geo.setAttribute(k, src.attributes[k]);   // shared buffers
+          geo.setIndex(new THREE.BufferAttribute(idx, 1));
+          const box = new THREE.Box3(), v = new THREE.Vector3(), P = src.attributes.position;
+          for (let i = 0; i < n; i++) box.expandByPoint(v.fromBufferAttribute(P, idx[i]));
+          geo.boundingBox = box;
+          geo.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+          g.parts.unshift({ mesh: new THREE.Mesh(geo, this.merged.material), matrix: new THREE.Matrix4() });
+        }
+        if (key) e.wheels[key].parts = g.parts; else e.parts = g.parts;
       }
-      delete e.indices;
+      delete e.groups;
     }
     this.shared = out;
   },
@@ -679,17 +697,28 @@ AFRAME.registerComponent('baked-lighting', {
       let key = null, dist = 0;
       if (!Array.isArray(m.material) && d.nearMaterials.includes(m.material.name)) {
         key = 'materials'; dist = d.nearDistance;
-      } else if (d.nearNodes > 0) {
+      } else if (d.nearNodes > 0 || d.lodNodes > 0) {
         let top = m;
         while (top.parent && top.parent !== root) top = top.parent;
-        key = top; dist = d.nearNodes;
+        key = top; dist = d.nearNodes > 0 ? d.nearNodes : Infinity;
+        if (d.lodNodes > 0 && root.getObjectByName(top.name + '_lo')) dist = Math.min(dist, d.lodNodes);
       }
       if (key === null) continue;
-      if (!byKey.has(key)) byKey.set(key, { order: byKey.size, distance: dist, all: [], name: key.name || key });
+      if (!byKey.has(key)) byKey.set(key, { order: byKey.size, distance: dist, all: [], name: key.name || key, top: key.isObject3D ? key : null });
       byKey.get(key).all.push(m);
       out.set(m, byKey.get(key));
     }
-    byKey.forEach((p) => { p.box = footprintOf(p.all); });
+    byKey.forEach((p) => {
+      p.box = footprintOf(p.all);
+      const top = p.top;
+      if (!top) return;
+      p.never = !!top.userData.offstage;         // gltf-places "off": loaded only to be shared
+      if (d.lodNodes > 0 && p.distance === d.lodNodes) p.hyst = 2;
+      if (d.lodNodes > 0 && /_lo$/.test(top.name)) {
+        const near = byKey.get(root.getObjectByName(top.name.slice(0, -3)));
+        if (near) p.unlessKey = near;
+      }
+    });
     return out;
   },
 
@@ -697,8 +726,10 @@ AFRAME.registerComponent('baked-lighting', {
   // the others (glass, cut-outs) are hidden as whole meshes.
   startNearOnly(parts, ranges) {
     if (!parts.size) return;
-    const list = [...new Set(parts.values())].map((p) => ({ box: p.box, distance: p.distance, slices: [], meshes: [], name: p.name }));
+    const list = [...new Set(parts.values())].map((p) => ({ box: p.box, distance: p.distance, slices: [], meshes: [],
+      name: p.name, never: p.never, hyst: p.hyst }));
     const of = new Map([...new Set(parts.values())].map((p, i) => [p, list[i]]));
+    for (const [p, q] of of) if (p.unlessKey) q.unless = of.get(p.unlessKey);
     for (const [m, p] of parts) {
       const q = of.get(p);
       const r = ranges && ranges.get(m);
@@ -710,7 +741,7 @@ AFRAME.registerComponent('baked-lighting', {
     if (ranges) this.merged.geometry.userData.nearOnlyFixed = ranges.fixed;
     this.nearSet = this.el.sceneEl.systems['near-only'].add(list);
     console.info(`baked-lighting ${this.el.id || 'model'}: ${list.length} part(s) drawn only when near ` +
-      `(${list.map((p) => `${p.name} ${p.distance} m`).join(', ')})`);
+      `(${list.map((p) => `${p.name} ${p.never ? 'never' : p.unless ? p.distance + ' m, far version' : p.distance + ' m'}`).join(', ')})`);
   },
 
   // Why a mesh can't go into the merged mesh ('' = it can).
@@ -1093,12 +1124,21 @@ AFRAME.registerComponent('gltf-places', {
 
   init() {
     const src = this.data.src.replace(/^url\((.*)\)$/, '$1');
-    const places = this.data.places.split(',').map((s) => s.trim().split(/\s+/)).filter((p) => p.length >= 4);
+    const places = this.data.places.split(',').map((s) => s.trim().split(/\s+/)).filter((p) => p.length >= 4 || p[1] === 'off');
     new THREE.GLTFLoader().load(src, (gltf) => {
       const root = new THREE.Group();
       for (const [name, x, y, z, turn] of places) {
         const node = gltf.scene.getObjectByName(name);
         if (!node) { console.warn(`gltf-places: no node "${name}" in ${src}`); continue; }
+        if (x === 'off') {
+          // "name off": loaded but never drawn here (baked-lighting near-only part "never"),
+          // only so another component can share it (e.g. a moving car).
+          node.position.set(0, 0, 0);
+          node.rotation.set(0, 0, 0);
+          node.userData.offstage = true;
+          root.add(node);
+          continue;
+        }
         const t = THREE.MathUtils.degToRad(+turn || 0);
         let py = +y, roll = 0;
         if (y === 'road' && window.STREET_GROUND) {
@@ -1202,7 +1242,10 @@ AFRAME.registerSystem('near-only', {
 
   /*
    * parts: [{ box: THREE.Box3 (world), distance, slices: [{ geo, start, count }], meshes: [Object3D],
-   *           onChange: optional function(visible), called on every switch (lod) }]
+   *           onChange: optional function(visible), called on every switch (lod),
+   *           hyst: optional metres it stays drawn past `distance` (default 10 %, at least 3 m),
+   *           unless: optional other part of the same set; this one is drawn only while that
+   *                   one is out of range (a far version); never: never drawn }]
    * Every geo named in a slice must have its hideable slices AFTER `fixed` indices:
    * pass fixedCount per geo as geo.userData.nearOnlyFixed (indices always drawn).
    */
@@ -1210,6 +1253,7 @@ AFRAME.registerSystem('near-only', {
     const geos = new Map();
     for (const p of parts) {
       p.visible = true;
+      p.inRange = true;
       for (const s of p.slices) {
         if (!geos.has(s.geo)) {
           const idx = s.geo.index;
@@ -1246,9 +1290,12 @@ AFRAME.registerSystem('near-only', {
       const dz = Math.max(b.min.z - cz, 0, cz - b.max.z);
       const d = Math.sqrt(dx * dx + dz * dz);
       // Parts with onChange (lod) get their first decision without hysteresis.
-      const hyst = p.visible && !(force && p.onChange);
-      const limit = hyst ? p.distance + Math.max(3, 0.1 * p.distance) : p.distance;
-      const vis = d <= limit;
+      const hyst = p.inRange && !(force && p.onChange);
+      const extra = p.hyst !== undefined ? p.hyst : Math.max(3, 0.1 * p.distance);
+      p.inRange = !p.never && d <= (hyst ? p.distance + extra : p.distance);
+    }
+    for (const p of set.parts) {
+      const vis = p.inRange && !(p.unless && p.unless.inRange);
       if (vis !== p.visible || force) {
         p.visible = vis;
         p.meshes.forEach((m) => { m.visible = vis; });
