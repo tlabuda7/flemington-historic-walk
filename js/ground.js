@@ -552,13 +552,18 @@
   function buildDecals(g) {
     // Light dirt (owner, 2026-11-11). [x, z, cell, size m, turn deg]; cells: 0 droppings,
     // 1 flattened droppings, 2 paper scraps.
+    // The last three droppings belong to the standing horses (PLAN.md "Street traffic, round 2",
+    // T9.5, owner 2026-12-02): just behind the hind feet of the buggy horse (5.4, -69.55), the wagon
+    // horse (5.1, -96.42) and the saddle horse at hitching post H3 (-5.67, -27.35); the old
+    // dropping under the buggy horse and the paper scraps under the wagon and saddle horses moved.
     const spots = [
       [1.2, -22, 0, 0.6, 20], [-0.8, -64, 0, 0.6, 130], [5.3, -33, 0, 0.55, 75], [0.6, -104, 0, 0.6, 200],
-      [-5.2, -112, 0, 0.55, 310], [1.8, 24, 0, 0.6, 50], [-1.0, -140, 0, 0.6, 160], [5.2, -70, 0, 0.55, 260],
+      [-5.2, -112, 0, 0.55, 310], [1.8, 24, 0, 0.6, 50], [-1.0, -140, 0, 0.6, 160],
       [-0.3, -8, 1, 0.8, 5], [0.9, -48, 1, 0.8, 175], [-1.4, -90, 1, 0.75, 12], [2.1, 40, 1, 0.8, 186],
       [0.2, -126, 1, 0.8, 352], [-0.6, -158, 1, 0.75, 8],
-      [5.6, -58, 2, 0.7, 40], [-5.7, -30, 2, 0.7, 110], [4.6, -98, 2, 0.7, 230], [-5.6, -118, 2, 0.7, 300],
-      [5.5, 8, 2, 0.7, 15], [-3.6, 33, 2, 0.7, 80]
+      [5.6, -58, 2, 0.7, 40], [-5.2, -33.2, 2, 0.7, 110], [3.9, -104.5, 2, 0.7, 230], [-5.6, -118, 2, 0.7, 300],
+      [5.5, 8, 2, 0.7, 15], [-3.6, 33, 2, 0.7, 80],
+      [5.3, -71.15, 0, 0.5, 260], [5.0, -98.1, 0, 0.5, 140], [-5.6, -29.3, 0, 0.5, 35]
     ];
     const LIFT = 0.012;
     spots.forEach(([x, z, cell, size, deg]) => {

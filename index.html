@@ -12,22 +12,22 @@
        the file names A-Frame asks for; see js/vendor/README.md). -->
   <script>window.AFRAME_CDN_ROOT = 'js/vendor/webxr-input-profiles-assets-1.0.20/';</script>
   <!-- A-Frame 1.6.0 (WebXR framework). -->
-  <script src="js/vendor/aframe-1.6.0.min.js?v=20261201e"></script>
+  <script src="js/vendor/aframe-1.6.0.min.js?v=20261202a"></script>
   <!-- aframe-extras 7.7.0, loaders bundle only: provides `animation-mixer`,
        which plays the people's animation clips (Idle, Talk). -->
-  <script src="js/vendor/aframe-extras-7.7.0.loaders.min.js?v=20261201e"></script>
+  <script src="js/vendor/aframe-extras-7.7.0.loaders.min.js?v=20261202a"></script>
   <!-- Our own code: shared components, the building kit, the modelled landmarks,
        the townspeople you can talk to, and the street sounds. -->
-  <script src="js/components.js?v=20261201e"></script>
-  <script src="js/ground.js?v=20261201e"></script>
-  <script src="js/kit.js?v=20261201e"></script>
-  <script src="js/landmarks.js?v=20261201e"></script>
-  <script src="js/people.js?v=20261201e"></script>
-  <script src="js/ambience.js?v=20261201e"></script>
-  <script src="js/traffic.js?v=20261201e"></script>
-  <script src="js/minimap.js?v=20261201e"></script>
+  <script src="js/components.js?v=20261202a"></script>
+  <script src="js/ground.js?v=20261202a"></script>
+  <script src="js/kit.js?v=20261202a"></script>
+  <script src="js/landmarks.js?v=20261202a"></script>
+  <script src="js/people.js?v=20261202a"></script>
+  <script src="js/ambience.js?v=20261202a"></script>
+  <script src="js/traffic.js?v=20261202a"></script>
+  <script src="js/minimap.js?v=20261202a"></script>
   <!-- Start screen, help and About panel (page overlay; not shown inside VR). -->
-  <script src="js/ui.js?v=20261201e"></script>
+  <script src="js/ui.js?v=20261202a"></script>
 
   <style>
     /* ---- Page UI (js/ui.js): start screen, help, About. Not visible inside the headset. ---- */
@@ -698,14 +698,15 @@
          PARKED VEHICLES (tools/blender/vehicles.py + vehicles_bake.py
          → assets/models/vehicles.glb; PLAN.md "Street details pass 2", F12–F14)
          Model T at the Union Hotel curb, buggy at the bank, delivery wagon at the Rea
-         Building; no horses (owner decision). One file with three objects: each place is
+         Building. Since 2026-12-02 the buggy and the wagon have their horses (shafts raised to
+         them, v4; the horses are the STANDING HORSES below). One file with three objects: each place is
          "name x y z turn" (y = road: stand on the crowned road surface). They face south (turn 0), the way their lighting was baked.
          Each vehicle is drawn only within 80 m of you (nearNodes).
          ============================================================ -->
     <a-entity id="vehicles"
-      gltf-places="src: url(assets/models/vehicles.glb?v=3);
+      gltf-places="src: url(assets/models/vehicles.glb?v=4);
                    places: model-t 5.3 road -30 0, buggy 5.4 road -72 0, delivery-wagon 5.1 road -99 0"
-      baked-lighting="lightmap: assets/textures/vehicles-lightmap.jpg?v=3; intensity: 1.5178; keep: glass, enamel; nearNodes: 80; share: model-t"
+      baked-lighting="lightmap: assets/textures/vehicles-lightmap.jpg?v=4; intensity: 1.5122; keep: glass, enamel; nearNodes: 80; share: model-t"
       glass-reflect paint-reflect="intensity: 0.12"></a-entity>
     <!-- PASSING MODEL T (js/traffic.js `passing-car`): a second copy of the parked Model T
          above (share: model-t, so nothing loads twice) drives the length of Main St every
@@ -720,6 +721,33 @@
       <a-entity id="passing-car-driver" position="0.27 0.64 -0.10" rotation="0 0 0"
         extra="kit: man; outfit: motorist; clip: Drive; hideBeyond: 0; shadow: false"></a-entity>
     </a-entity>
+    <!-- ============================================================
+         STANDING HORSES (PLAN.md "Street traffic, round 2", stage A; owner 2026-12-02).
+         Horse kit assets/models/extras-horse.glb + its own atlas assets/textures/horse-atlas.jpg,
+         built by tools/blender/horse_kit.py + horse_kit_bake.py (preview horse_kit_preview.py).
+         Drawn by js/people.js `extra` like the people: one clone each (1 draw call), far mesh
+         <outfit>_lo beyond 16 m, hidden beyond 60 m, coat tints `horse-*` (bay = as painted).
+         Origin = ground under the middle of the barrel; they face south like their vehicles
+         (front = +z), y = the vehicle's road height. A snort now and then within 12 m.
+         A dropping lies behind each one (js/ground.js decals).
+         ============================================================ -->
+    <!-- A1, the bank customer's buggy horse (bay), 2.45 m in front of the buggy origin (5.4, -72): the
+         raised shafts pass its sides, the reins end at the dash rail; a strap runs from the near bit
+         ring to a cast-iron tie weight on the road by its near fore (5.76, -68.73). -->
+    <a-entity id="horse-a1" position="5.4 0.038 -69.55" rotation="0 0 0"
+      extra="kit: horse; outfit: buggy; clip: Idle; hideBeyond: 60; cullRadius: 2.2; shadowWidth: 1.0; shadowDepth: 2.6; snort: true"></a-entity>
+    <!-- A2, the delivery wagon's horse (dark brown, scale 1.04), eating from a nosebag while X4
+         unloads at the tail: 2.58 m in front of the wagon origin (5.1, -99); reins to the seat rail. -->
+    <a-entity id="horse-a2" position="5.1 0.038 -96.42" rotation="0 0 0" scale="1.04 1.04 1.04"
+      extra="kit: horse; outfit: wagon; tint: horse-brown; clip: Nosebag; hideBeyond: 60; cullRadius: 2.2; shadowWidth: 1.0; shadowDepth: 2.6; snort: true"></a-entity>
+    <!-- A3, a court visitor's saddle horse (iron grey) tied to hitching post H3 (-6.8, 0.15, -26.2):
+         placed so its lead-rope end (horse frame -1.00, 0.95, 1.15) meets the post's ring at
+         (-6.668, 0.90, -26.2): scale 0.96 (a 15-hand riding horse) brings the rope end down onto
+         the top of the ring, which hangs low on this post. Nearly parallel to the curb (head 2 deg
+         toward the post), so its flank stays 0.6 m clear of the passing car's lane; the fountain
+         bowl is 1.5 m behind its tail. -->
+    <a-entity id="horse-a3" position="-5.67 0.032 -27.27" rotation="0 -2 0" scale="0.96 0.96 0.96"
+      extra="kit: horse; outfit: saddle; tint: horse-irongrey; clip: Idle; hideBeyond: 60; cullRadius: 2.2; shadowWidth: 1.0; shadowDepth: 2.6; snort: true"></a-entity>
     <!-- ============================================================
          STREET PROPS (tools/blender/street_props.py + street_props_bake.py
          → assets/models/street-props.glb; PLAN.md "Street ambiance", pass 1)

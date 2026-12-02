@@ -868,9 +868,12 @@ function roundRect(ctx, x, y, w, h, r) {
  */
 const EXTRAS = {
   // Bump a kit's version when its GLB changes; ONE atlas URL for every kit (one GPU texture).
-  kitVersions: { man: 5, woman: 2, boy: 3 },
+  kitVersions: { man: 5, woman: 2, boy: 3, horse: 1 },
   kitUrl: (kit) => 'assets/models/extras-' + kit + '.glb?v=' + (EXTRAS.kitVersions[kit] || 1),
   atlasUrl: 'assets/textures/extras-atlas.jpg?v=7',
+  // Kits with their own atlas (one more GPU texture each; their tints use the same shader program).
+  // The horse kit (PLAN.md "Street traffic, round 2", T3: tools/blender/horse_kit*.py) is painted bay.
+  kitAtlas: { horse: 'assets/textures/horse-atlas.jpg?v=1' },
   maxShadows: 48,
   fullRateWithin: 15,       // m: mixers every frame inside this, every 2nd frame beyond
   // Clothing tints (PLAN.md "Street crowd, round 2", C3): `extra="...; tint: navy"` recolours the
@@ -879,7 +882,14 @@ const EXTRAS = {
     charcoal: ['#4A4A4C', 0.8], navy: ['#2C3E66', 1.0], slate: ['#5A6A78', 1.0],
     olive: ['#5F6236', 1.0], sand: ['#B39A72', 1.6], green: ['#2F4F3A', 1.0],
     blue: ['#3B5A85', 1.1], rose: ['#A0646E', 1.0], rust: ['#8A4B2E', 0.75],
-    plum: ['#5E3A55', 1.0], brown: ['#6B4A2E', 1.0]
+    plum: ['#5E3A55', 1.0], brown: ['#6B4A2E', 1.0],
+    // Horse coats (T3; the clothes already have a `brown`). The atlas coat is a bay of linear
+    // luminance 0.081, so gain = luminance(hex) / 0.081 keeps the coat at the hex's lightness.
+    // Points, mane, tail, hooves and tack are outside the kit's _TINT mask and stay as painted.
+    'horse-brown': ['#3B2A20', 0.33], 'horse-darkbay': ['#4E3122', 0.49],
+    // Iron grey: checked in the scene light 2026-12-02. Lighter greys (#8F8C86 x 3.25, #5F6164 x 1.4)
+    // read cream or pale grey in the warm sun; this one reads as a dark steel grey.
+    'horse-irongrey': ['#4D4D4E', 0.72]
   },
   // Atlas blocks (col, row) = (floor(u*4), floor(v*4)), glTF v (top-down). Skin and props blocks are
   // never tinted; an outfit's tint mask (when its GLB has no _TINT attribute) = its own block.
@@ -998,30 +1008,33 @@ AFRAME.registerSystem('extras', {
     return this.frustum;
   },
 
-  // The one material: atlas colour (with baked AO), lit by the scene lights like the townsfolk.
-  getMaterial() {
-    if (this.material) return this.material;
-    const tex = new THREE.TextureLoader().load(EXTRAS.atlasUrl, undefined, undefined,
-      (e) => console.error('extras: could not load the atlas', e));
+  // The one material per atlas: atlas colour (with baked AO), lit by the scene lights like the
+  // townsfolk. The people kits share EXTRAS.atlasUrl; a kit in EXTRAS.kitAtlas (the horse) has its own.
+  getMaterial(kit) {
+    const url = EXTRAS.kitAtlas[kit] || EXTRAS.atlasUrl;
+    this.materials = this.materials || {};
+    if (this.materials[url]) return this.materials[url];
+    const tex = new THREE.TextureLoader().load(url, undefined, undefined,
+      (e) => console.error('extras: could not load the atlas ' + url, e));
     tex.flipY = false;                       // glTF UV convention
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
-    this.material = new THREE.MeshStandardMaterial({
+    this.materials[url] = new THREE.MeshStandardMaterial({
       name: 'extras', map: tex, metalness: 0, roughness: 0.8, side: THREE.DoubleSide
     });
-    return this.material;
+    return this.materials[url];
   },
 
   // The material for one tint ('' = untinted): a clone of the one material (same `map`, so still
   // one GPU texture), with its own uniforms but one shared program (customProgramCacheKey).
   // Outfits with their own whites band (EXTRAS.whiteBand) get their own material per tint.
-  getTintMaterial(tint, outfit) {
+  getTintMaterial(tint, outfit, kit) {
     const name = EXTRAS.tints[tint] ? tint : '';
     if (tint && !name) console.warn('extra: unknown tint "' + tint + '" (left untinted)');
     const band = (name && EXTRAS.whiteBand[outfit]) || [0.45, 0.70];
-    const key = name + (name && EXTRAS.whiteBand[outfit] ? '|' + outfit : '');
+    const key = (EXTRAS.kitAtlas[kit] ? kit + ':' : '') + name + (name && EXTRAS.whiteBand[outfit] ? '|' + outfit : '');
     if (this.tinted[key]) return this.tinted[key];
-    const base = this.getMaterial();
+    const base = this.getMaterial(kit);
     const mat = base.clone();
     mat.name = 'extras' + (key ? '-' + key : '');
     mat.map = base.map;
@@ -1138,7 +1151,12 @@ AFRAME.registerComponent('extra', {
     walkRate:    { default: 1 },          // clip timeScale; speed = walkSpeed[kit] x walkRate x scale
     start:       { default: -1 },         // fraction of the path length to start at (-1 = random)
     walkClip:    { default: 'Walk' },
-    idleClip:    { default: 'Idle' }
+    idleClip:    { default: 'Idle' },
+    // Standing horses (PLAN.md "Street traffic, round 2", T3): while you are within 12 m, every
+    // 45-90 s one `horse-snort` (70 %) or a quiet `horse-neigh` (30 %) from its head (snortAt,
+    // model frame). The first comes 10-40 s after you walk up. Uses js/ambience.js's buffers.
+    snort:       { default: false },
+    snortAt:     { type: 'vec3', default: { x: 0, y: 1.6, z: 1.15 } }
   },
 
   init() {
@@ -1155,7 +1173,7 @@ AFRAME.registerComponent('extra', {
     this.headPos = new THREE.Vector3();
     this.myPos = new THREE.Vector3();
     this.tmpC = new THREE.Vector3();
-    const material = this.sys.getTintMaterial(this.data.tint, this.data.outfit.replace(/_lo$/, ''));
+    const material = this.sys.getTintMaterial(this.data.tint, this.data.outfit.replace(/_lo$/, ''), this.data.kit);
     this.sys.loadKit(this.data.kit).then((gltf) => {
       if (!this.el.parentNode) return;    // removed meanwhile
       this.build(gltf, material);
@@ -1235,6 +1253,7 @@ AFRAME.registerComponent('extra', {
       this.caption.geometry.dispose();
     }
     if (this.voice && this.voice.isPlaying) this.voice.stop();
+    if (this.snortVoice && this.snortVoice.isPlaying) this.snortVoice.stop();
   },
 
   // Called by the extras system every frame.
@@ -1311,6 +1330,29 @@ AFRAME.registerComponent('extra', {
     }
 
     if (this.data.bark) this.updateBark(time);
+    if (this.data.snort) this.updateSnort(time);
+  },
+
+  /* ---- standing horses: a snort now and then ---- */
+
+  updateSnort(time) {
+    if (this.dist > 12) { this.nextSnort = 0; return; }
+    if (!this.nextSnort) { this.nextSnort = time + (10 + Math.random() * 30) * 1000; return; }
+    if (time < this.nextSnort) return;
+    this.nextSnort = time + (45 + Math.random() * 45) * 1000;
+    const amb = this.ambience();
+    if (!amb || !amb.audioReady()) return;
+    if (!this.snortVoice) {
+      const p = this.data.snortAt;
+      this.snortVoice = amb.makeVoice(this.model || this.el.object3D);
+      this.snortVoice.position.set(p.x, p.y, p.z);
+      this.snortVoice.setDistanceModel('inverse');
+      this.snortVoice.setRefDistance(3);
+      this.snortVoice.setRolloffFactor(1.2);
+      this.snortVoice.setMaxDistance(40);
+    }
+    if (Math.random() < 0.7) amb.shot(this.snortVoice, 'horse-snort', 0.5);
+    else amb.shot(this.snortVoice, 'horse-neigh', 0.35);
   },
 
   /* ---- walkers (PLAN.md "Street crowd, round 2", C5) ---- */

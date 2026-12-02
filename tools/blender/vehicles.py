@@ -21,12 +21,12 @@ Builds three mesh objects in the collection "vehicles", each at the file origin:
                     patent-leather dash, folding top with 4 bows, top joints and sag, transverse
                     elliptic springs, axles and beds, fifth wheel, reach and stays, step plates,
                     dished carriage wheels on steel tyres (14 / 16 spokes), shafts with
-                    crossbar and singletree, tips resting on the ground.
+                    crossbar and singletree, raised to the horse (stage A, 2026-12-02).
     delivery-wagon  open-box light delivery wagon: individual side, end, floor and tailgate
                     boards, iron stake straps, corner irons and top bands, tailgate chains,
                     sills and bolsters, front elliptic and rear side springs, footboard and dash,
                     seat on iron risers with back rail, dished wheels on steel tyres (12 / 14
-                    spokes), shafts resting on the ground. Unlettered.
+                    spokes), shafts raised to the horse (stage A, 2026-12-02). Unlettered.
 
 Frame: origin on the ground midway between the axles; FRONT towards -Y (glTF +Z after export),
 width along X (+X = the vehicle's left), Z up.
@@ -542,33 +542,70 @@ def elliptic_spring(B, c, half_w, half_h, along, mat, w=0.038, t=0.008, leaves=2
                 6, mat, T(*(c + u * s * half_w)) @ (ROT_XM90 if along == "x" else ROT_Y90))
 
 
-def shafts(B, fa, attach_z, x_att, x_tip, mat, length, z_tip=0.035, heavy=1.0):
-    """Two shafts hinged at the front axle, lying with their tips on the ground; crossbar and a
-    singletree on the crossbar."""
+# Stage A of "Street traffic, round 2" (2026-12-02): the buggy and the delivery wagon get a horse
+# (tools/blender/horse_kit.py), so their shafts are RAISED to the harness. Everything the horse
+# kit and the scene need to know is in HORSE / shaft_layout() and printed by build_all():
+#   hitch     horse origin, metres in front of the vehicle origin (HITCH <node>)
+#   scale     scale of the horse entity in the scene
+#   z_tug     shaft height at the shaft tugs on the harness saddle (vehicle frame)
+#   rein_end  where the reins are tied (buggy: top of the dash rail; wagon: seat back rail)
+HORSE = {
+    "buggy": dict(hitch=2.45, scale=1.0, z_tug=1.00, rein_end=(0.0, -0.838, 1.376),
+                  shaft=dict(fa=-0.80, attach_z=0.49, x_att=0.39, x_tip=0.33, length=2.40, heavy=1.0)),
+    "delivery-wagon": dict(hitch=2.58, scale=1.04, z_tug=1.04, rein_end=(0.0, -0.60, 1.684),
+                           shaft=dict(fa=-0.95, attach_z=0.45, x_att=0.42, x_tip=0.345, length=2.55, heavy=1.12)),
+}
+
+
+def shaft_layout(name):
+    """Centre line of the raised shafts (+X side), crossbar and singletree of a horse-drawn vehicle."""
+    h = HORSE[name]
+    sh = h["shaft"]
+    fa, z0, x_att, x_tip, length = sh["fa"], sh["attach_z"], sh["x_att"], sh["x_tip"], sh["length"]
+    z_mid, z_tip = h["z_tug"] - 0.03, h["z_tug"] + 0.02
+    x_mid = lerp(x_att, x_tip, 0.45)
+    raw = [(x_att, fa + 0.06, z0), (x_att, fa - 0.10, z0 + 0.012),
+           (lerp(x_att, x_mid, 0.30), fa - 0.30, z0 + 0.13), (lerp(x_att, x_mid, 0.55), fa - 0.50, lerp(z0, z_mid, 0.55)),
+           (lerp(x_att, x_mid, 0.85), fa - 0.78, lerp(z0, z_mid, 0.86)), (x_mid, fa - 1.05, z_mid),
+           (lerp(x_mid, x_tip, 0.5), (fa - 1.05 + fa - length) / 2, (z_mid + z_tip) / 2),
+           (x_tip, fa - length + 0.12, lerp(z_mid, z_tip, 1 - 0.12 / (length - 1.05))), (x_tip, fa - length, z_tip)]
+    pts = smooth_path(raw, 15)
+    yb = fa - 0.42
+    dense = smooth_path(raw, 200)
+    near = min(dense, key=lambda q: abs(q.y - yb))
+    zb = near.z
+    return dict(raw=raw, pts=pts, mid=(x_mid, fa - 1.05, z_mid), tip=(x_tip, fa - length, z_tip), yb=yb, zb=zb,
+                xb=near.x, singletree=(0.335, yb - 0.085, zb + 0.005), hitch=h["hitch"], scale=h["scale"],
+                rein_end=h["rein_end"], heavy=sh["heavy"])
+
+
+def shafts(B, name, mat):
+    """Two shafts hinged at the front axle and raised to the horse's shaft tugs (S-bend up from
+    the axle, then nearly level along the horse's sides); crossbar and a singletree in front of
+    it, level with the traces."""
+    L = shaft_layout(name)
+    heavy = L["heavy"]
+    sh = HORSE[name]["shaft"]
+    fa, attach_z, x_att = sh["fa"], sh["attach_z"], sh["x_att"]
+    n = len(L["pts"])
     for s in (1, -1):
-        raw = [(s * x_att, fa + 0.06, attach_z), (s * x_att, fa - 0.20, attach_z - 0.03),
-               (s * lerp(x_att, x_tip, 0.25), fa - 0.65, attach_z - 0.13),
-               (s * lerp(x_att, x_tip, 0.55), fa - 1.25, lerp(attach_z, z_tip, 0.55)),
-               (s * lerp(x_att, x_tip, 0.85), fa - 1.85, lerp(attach_z, z_tip, 0.86)),
-               (s * x_tip, fa - length + 0.12, z_tip - 0.008), (s * x_tip, fa - length, z_tip + 0.012)]
-        pts = smooth_path(raw, 11)
-        rad = [(lerp(0.024, 0.016, i / 10) * heavy, lerp(0.020, 0.014, i / 10) * heavy) for i in range(11)]
+        pts = [Vector((s * q.x, q.y, q.z)) for q in L["pts"]]
+        rad = [(lerp(0.024, 0.016, i / (n - 1)) * heavy, lerp(0.020, 0.014, i / (n - 1)) * heavy) for i in range(n)]
         B.tube(pts, rad, 6, mat, nrm=(0, 0, 1))
         # iron tip ferrule and the shaft coupling at the axle
         B.lathe([(0.0, -0.004), (0.016 * heavy, -0.004), (0.016 * heavy, 0.05), (0.0, 0.056)], 6, "iron",
                 T(*pts[-1]) @ frame_from(pts[-1] - pts[-3]))
         B.beam((s * x_att, fa + 0.10, attach_z), (s * x_att, fa - 0.04, attach_z), 0.05, 0.05, "iron", bev=0)
-    yb = fa - 0.42
-    zb = attach_z - 0.07
-    xb = lerp(x_att, x_tip, 0.12)
+    yb, zb, xb = L["yb"], L["zb"], L["xb"]
     B.beam((-xb, yb, zb), (xb, yb, zb), 0.055 * heavy, 0.05 * heavy, mat, hint=(0, 0, 1), bev=0.01, seg=1)
     # singletree: tapered round bar on a clip in front of the crossbar, iron end hooks
-    st = [(-0.34, yb - 0.08, zb + 0.005), (0.0, yb - 0.08, zb + 0.005), (0.34, yb - 0.08, zb + 0.005)]
+    sx, sy_, sz = L["singletree"]
+    st = [(-sx - 0.005, sy_, sz), (0.0, sy_, sz), (sx + 0.005, sy_, sz)]
     B.tube(st, [(0.016, 0.016), (0.026, 0.026), (0.016, 0.016)], 6, mat, nrm=(0, 1, 0))
-    B.beam((0, yb - 0.02, zb), (0, yb - 0.09, zb + 0.005), 0.03, 0.02, "iron", bev=0)
+    B.beam((0, yb - 0.02, zb), (0, sy_ - 0.01, sz), 0.03, 0.02, "iron", bev=0)
     for s in (1, -1):
         B.lathe([(0.0, -0.01), (0.019, -0.01), (0.019, 0.03), (0.0, 0.03)], 6, "iron",
-                T(s * 0.335, yb - 0.08, zb + 0.005) @ (ROT_Y90 if s > 0 else ROT_YM90))
+                T(s * sx, sy_, sz) @ (ROT_Y90 if s > 0 else ROT_YM90))
 
 
 def folding_top(B, hw_top, hw_bot, bows, zr, pivot, back_y, z_bot, rc_bot, fabric, bow_mat,
@@ -1193,7 +1230,7 @@ def build_model_t():
 
 
 # ----------------------------------------------------------------------------------------------
-# F13 piano-box top buggy, shafts down, no horse
+# F13 piano-box top buggy, shafts raised to the horse (horse_kit.py)
 # ----------------------------------------------------------------------------------------------
 def box_body(B, hw, y0, y1, rc, prof, mat, ridges=(), closed_floor=None):
     """Closed plan loop (rounded rectangle) swept with a closed profile; vertical moulding ridges at
@@ -1308,12 +1345,12 @@ def build_buggy():
                     T(*p) @ (ROT_Y90 if s > 0 else ROT_YM90))
     for s in (1, -1):        # seat irons carrying the top pivots down to the seat box sides
         B.beam((s * 0.349, 0.46, 1.318), (s * 0.349, 0.46, 1.10), 0.03, 0.012, "iron", hint=(1, 0, 0), bev=0)
-    shafts(B, FA, RF, 0.39, 0.33, G, 2.40)
+    shafts(B, "buggy", G)
     return B
 
 
 # ----------------------------------------------------------------------------------------------
-# F14 light delivery wagon, open plank box, shafts down, no horse, unlettered
+# F14 light delivery wagon, open plank box, shafts raised to the horse (horse_kit.py), unlettered
 # ----------------------------------------------------------------------------------------------
 def build_delivery_wagon():
     B = Builder()
@@ -1414,7 +1451,7 @@ def build_delivery_wagon():
     bi += 1
     for x in (-0.50, -0.17, 0.17, 0.50):
         B.tube([(x, sy + 0.17, 1.43), (x, sy + 0.20, 1.57)], 0.008, 5, "iron")
-    shafts(B, FA, RF, 0.42, 0.34, G, 2.55, heavy=1.12)
+    shafts(B, "delivery-wagon", G)
     return B
 
 
@@ -1493,6 +1530,11 @@ def build_all():
         report[name] = sum(len(p.vertices) - 2 for p in ob.data.polygons)
         d = ob.dimensions
         print(name, "tris", report[name], "size x %.2f y %.2f z %.2f" % tuple(d))
+    for name in HORSE:
+        L = shaft_layout(name)
+        print("HITCH", name, "horse origin (0, %.3f, 0), horse scale %.2f; shaft tips (+-%.3f, %.3f, %.3f); "
+              "singletree ends (+-%.3f, %.3f, %.3f); reins end (%.3f, %.3f, %.3f)"
+              % ((-L["hitch"], L["scale"]) + tuple(L["tip"]) + tuple(L["singletree"]) + tuple(L["rein_end"])))
     return report
 
 

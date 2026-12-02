@@ -109,7 +109,8 @@ General rules used on every building:
 | **Distant hills** | Real ground shape (U.S. Geological Survey elevation data) | The hills are **squeezed closer** than they really are (into a ring 330–800 m away). Tree lines and far rooftops are generic shapes. |
 | **Sky** | A photographed sky (Poly Haven), not a Flemington sky | |
 | **Street trees** (maples) | PHOTO for where trees stood (1905–1914 cards) | Sizes for 1920, counts and spacing in places are guesses. Species "read as maples" from one plate. |
-| **Parked vehicles**: Model T at the Union Hotel, buggy at the bank, delivery wagon at the Rea Building | PHOTO for the types (1908–1910s cards) | Exact positions chosen; no horses; no lettering. |
+| **Parked vehicles**: Model T at the Union Hotel, buggy at the bank, delivery wagon at the Rea Building, **the buggy and the wagon with their horses** | PHOTO for the types (1908–1910s cards: a grey and a dark horse with a top buggy at a Main St curb, 1908; a single delivery horse in harness, Flemington 1910) | Exact positions chosen; no lettering. **The horses are a guess**: their size, build and coats (a bay at the buggy, a dark brown at the wagon) are typical, not seen at these spots. The harness follows the 1910 Flemington delivery-wagon photo; the buggy harness is typical light harness. The **tie weight** at the buggy horse's feet and the **nosebag** on the wagon horse are TYPICAL period practice, not seen in Flemington. The droppings behind them are a guess too. |
+| **Saddle horse at the Court House hitching post** (iron grey, tied to the post by the County Offices) | **Invented.** The hitching post is PHOTO (1908–1909 cards) | Everything about the horse and its rider: coat, saddle (a plain flat saddle), bridle and halter are typical, not seen here. |
 | **Road** | Earth/gravel in 1905–14 photos; dark and smooth on a c. 1915–20 card | Shown as oiled earth-and-stone. **When Main Street was paved is not known.** Width per stretch follows the 1921 map. |
 | **Sidewalks and curbs** | PHOTO in most places (concrete, bluestone flags, brick patches) | Material in front of the Rea Building, the bank, 68 and 51–57 Main cannot be read and is guessed. |
 | **Poles and wires, arc lamps** | PHOTO (1905–1910 cards) | Pole spacing mostly guessed. The arc lamps may have been replaced by 1920. |
@@ -194,7 +195,7 @@ of a particular day.
   digitised by a Freesound user.
 - The church bell is a bell in La Loupe, France; the train whistle is a steam whistle in France.
   Which Flemington church rang a bell is not documented (a guess: the Baptist church).
-- One Model T drives along the street every minute or two (invented traffic, with an invented driver); horses and wagons are heard but not seen moving; the parked vehicles do not move.
+- One Model T drives along the street every minute or two (invented traffic, with an invented driver); horses and wagons are heard but not seen moving; the parked vehicles do not move. The three standing horses (buggy, wagon, saddle horse) snort or neigh now and then when you are near (the same old studio recordings).
 
 ## (e) Things a local historian should check
 
