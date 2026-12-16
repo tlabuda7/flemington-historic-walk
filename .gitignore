@@ -59,3 +59,7 @@ __pycache__/
 # The owner's raw narration recordings and processing tests (only the finished
 # narration clips in media/video-tour/narration/ are committed).
 media/video-tour/my-voice/
+
+# Builder work files of the extras parts kits (temporary parts GLBs, texel blocks, reports; re-made by
+# tools/blender/extras_parts*.py).
+assets/models/source/extras-parts-work/

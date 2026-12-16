@@ -133,6 +133,13 @@ synthetic speech** (ElevenLabs). Two voices are stock voices and the rest were "
 written descriptions. They are not anyone's real voice. Accents and pronunciations are choices
 (see section e).
 
+The background figures are invented people. Their faces are made up (eleven MakeHuman faces, young
+to old; two of them are Black, in ordinary roles: a working man talking at the County Hotel and a young
+woman at the 65 Main gate, since Flemington had Black families from the early 1800s; the 1920 number was
+not found). Faces, hair, hats and clothes colours are mixed so that people standing together look
+different. The kinds of people are typical of a 1920 county seat, chosen from Flemington photographs of
+1906–1914 and general 1920 dress.
+
 The rule followed: real people say only things documented about them and their place; invented
 people have no name and only general period small talk.
 

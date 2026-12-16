@@ -466,6 +466,22 @@ poplin (shirt, cream for the apron), charcoal herringbone tinted dark brown-grey
 | `assets/models/npc-grocer-boy.glb` | `tools/blender/npc_grocer_boy.py` + `npc_grocer_boy_bake.py` (original work on the CC0 UAL rig/clips, MakeHuman and Poly Haven sources above) | original work; sources CC0 |
 | `assets/textures/npc-grocer-boy-atlas.jpg` (2048², also embedded in the GLB) | baked by `tools/blender/npc_grocer_boy_bake.py` | original work; sources CC0 |
 
+MakeHuman CC0 items used for the extras parts kits (`extras-{man,woman,boy}.glb`, `extras-atlas-man.jpg`,
+`extras-atlas-wc.jpg`; `tools/blender/extras_parts*.py`; People round 3, stage B, 2026-12-02 … 12-16): no new
+downloads, all from the system-asset pack above (every item marked CC0 in the pack JSON, checked 2026-12-16).
+Skins `skins/middleage_caucasian_male`, `skins/old_caucasian_male`, `skins/middleage_african_male`,
+`skins/old_caucasian_female`, `skins/young_african_female` (plus `young_caucasian_male` and
+`young_caucasian_female`, already listed above); eye textures `eyes/materials/blue_eye.png` and
+`eyes/materials/brownlight_eye.png`; face shapes from MakeHuman sliders via MPFB 2.0.18. No CC-BY items.
+
+| Output | Made by | Licence |
+|--------|---------|---------|
+| `assets/textures/extras-atlas-man.jpg` (2048², the man kit's atlas: today's man blocks + new faces, dark skin, hats) | `tools/blender/extras_parts_bake.py` + `extras_parts_merge.py` | original work; sources CC0 |
+| `assets/textures/extras-atlas-wc.jpg` (2048², the woman and boy kits' atlas: today's blocks + new faces, dark skin, hats) | `tools/blender/extras_parts_bake.py` + `extras_parts_merge.py` | original work; sources CC0 |
+
+Since stage B the scene loads these two atlases instead of `extras-atlas.jpg` (kept in the repository; the old
+outfits' UVs fit the new atlases).
+
 ## Audio (`assets/audio/`)
 
 Street ambiance pass 1. All files: mono OGG Vorbis, 44.1 kHz, ~64 kbps, trimmed, high-passed

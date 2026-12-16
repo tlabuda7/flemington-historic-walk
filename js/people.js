@@ -848,10 +848,11 @@ function roundRect(ctx, x, y, w, h, r) {
  * Background people doing one looping task (PLAN.md "Background extras"). Not `npc`s: no
  * panel, no turning to face you. Cheap by design:
  *   - each body kit GLB (assets/models/extras-<kit>.glb: one armature, one skinned mesh per
- *     outfit, the kit's clips) is loaded ONCE; the shared atlas (assets/textures/extras-atlas.jpg)
- *     is loaded ONCE into ONE material used by every extra (1 GPU texture however many);
- *   - each extra is a clone (bones rebuilt, geometry + material shared) keeping only its outfit
- *     mesh: 1 draw call each, one AnimationMixer each (random start time);
+ *     outfit or part, the kit's clips) is loaded ONCE; each atlas (extras-atlas-man.jpg for the man
+ *     kit, extras-atlas-wc.jpg for woman and boy, horse-atlas.jpg) is loaded ONCE (1 GPU texture each
+ *     however many figures);
+ *   - each extra is a copy of the bare rig with ONE skinned mesh (its outfit, or its merged parts;
+ *     geometry shared): 1 draw call each, one AnimationMixer each (random start time);
  *   - all their blob shadows are ONE InstancedMesh (+1 draw call in total);
  *   - hidden beyond `hideBeyond` (back inside it, gone past it + 10 %); hidden ones are not
  *     animated; mixers run every frame within 15 m, every 2nd frame (summed dt) beyond.
@@ -871,15 +872,35 @@ function roundRect(ctx, x, y, w, h, r) {
  * standing figures and walkers glance at a visitor within 4 m (and 6 in 10 nod on a new approach),
  * `look: false` for busy figures (riders and horses never); `pair: name` replaces the shared 6 s turn
  * clock with a seeded 4-9 s one per pair.
+ *
+ * People round 3, stage B (PLAN.md "People, round 3", P4 V3/V4, P6-B): the kits also hold PARTS on the
+ * same skeleton (body_<outfit>, head_H1..H5 / W1..W4 / B1..B2, hair_*, hat_*, moust_H*, each with a
+ * `_lo`; built by tools/blender/extras_parts*.py). A figure with `body` is ASSEMBLED: the chosen
+ * parts are merged while loading into ONE skinned geometry (near and `_lo`; cached per combination,
+ * so clones share it), so it is still 1 draw call. Slot tints recolour the parts by their `_SLOT`
+ * (1 top, 2 bottom, 3 hat, 4 hair + moustache, 5 skin, 6 accent, 7 stockings):
+ *   extra="kit: man; body: body_derby; head: head_H2; hair: hair_short_hat; hat: hat_softfelt;
+ *          moust: moust_H2; top: charcoal; hatTint: hat-grey; hairTint: hair-darkbrown; ..."
+ * A colour is an EXTRAS.tints name or '#RRGGBB gain' (result lightness = painted lightness x gain).
+ * Without `body` the old `outfit` (one whole mesh) still works (riders, horses).
  */
 const EXTRAS = {
-  // Bump a kit's version when its GLB changes; ONE atlas URL for every kit (one GPU texture).
-  kitVersions: { man: 6, woman: 3, boy: 3, horse: 2 },
+  // Bump a kit's version when its GLB changes.
+  kitVersions: { man: 7, woman: 4, boy: 4, horse: 2 },
   kitUrl: (kit) => 'assets/models/extras-' + kit + '.glb?v=' + (EXTRAS.kitVersions[kit] || 1),
-  atlasUrl: 'assets/textures/extras-atlas.jpg?v=7',
-  // Kits with their own atlas (one more GPU texture each; their tints use the same shader program).
+  // One atlas per kit family (one GPU texture each; all tints use the same shader program). Stage B
+  // split the old shared extras-atlas.jpg into a man atlas and a woman + boy ("wc") atlas: the old
+  // outfits' UVs still fit them (same 512 px blocks), so extras-atlas.jpg is no longer loaded.
   // The horse kit (PLAN.md "Street traffic, round 2", T3: tools/blender/horse_kit*.py) is painted bay.
-  kitAtlas: { horse: 'assets/textures/horse-atlas.jpg?v=1' },
+  kitAtlas: {
+    man: 'assets/textures/extras-atlas-man.jpg?v=1',
+    woman: 'assets/textures/extras-atlas-wc.jpg?v=1',
+    boy: 'assets/textures/extras-atlas-wc.jpg?v=1',
+    horse: 'assets/textures/horse-atlas.jpg?v=1'
+  },
+  // Stage B, dark-skinned heads: the BODY part's skin (slot 5: hands, wrists) is moved to the dark
+  // skin block of the atlas by shifting its UVs (glTF u, v), so the hands match the face.
+  darkSkin: { head_H5: [0.5, 0], head_W4: [0, 0.25] },
   maxShadows: 48,
   fullRateWithin: 15,       // m: mixers every frame inside this, every 2nd frame beyond
   // Clothing tints (PLAN.md "Street crowd, round 2", C3): `extra="...; tint: navy"` recolours the
@@ -895,7 +916,22 @@ const EXTRAS = {
     'horse-brown': ['#3B2A20', 0.33], 'horse-darkbay': ['#4E3122', 0.49],
     // Iron grey: checked in the scene light 2026-12-02. Lighter greys (#8F8C86 x 3.25, #5F6164 x 1.4)
     // read cream or pale grey in the warm sun; this one reads as a dark steel grey.
-    'horse-irongrey': ['#4D4D4E', 0.72]
+    'horse-irongrey': ['#4D4D4E', 0.72],
+    // Stage B slot colours. Hair parts are painted at linear luminance about 0.071 (moustaches 0.062),
+    // so gain = wanted luminance / 0.071. White hair needs a strong gain (the reviewer used about 8).
+    'hair-black': ['#1C1A18', 0.16], 'hair-darkbrown': ['#3A281C', 0.36], 'hair-brown': ['#6B4A30', 0.8],
+    'hair-auburn': ['#6E4430', 0.62], 'hair-fair': ['#B8995F', 2.6], 'hair-grey': ['#8E8A84', 2.8],
+    'hair-white': ['#DCD8CE', 7.5],
+    // H5's moustache (and hair): a dark brown, lighter than near-black (reviewer, 2026-12-16).
+    'hair-h5brown': ['#3E2A1E', 0.5],
+    // Hats. The soft felt is painted mid grey (0.169), the caps grey (0.13-0.16), the derby black.
+    'hat-grey': ['#6E6C68', 0.95], 'hat-brown': ['#5A4632', 0.55], 'hat-darkbrown': ['#3E3026', 0.3],
+    'hat-black': ['#262422', 0.15], 'hat-panama': ['#D9CCA6', 2.7], 'hat-navy': ['#2C3448', 0.5],
+    // Hat bands / ribbons (slot 6, painted near black, 0.02-0.04).
+    'band-black': ['#1E1C1C', 0.6], 'ribbon-navy': ['#2C3E66', 1.6], 'ribbon-plum': ['#5E3A55', 1.8],
+    'ribbon-green': ['#2F4F3A', 1.6],
+    // Stockings (slot 7; the shirtwaist's are painted pale, 0.22): dark, tinted without whites protection.
+    'stock-black': ['#1E1C1C', 0.06], 'stock-brown': ['#3A2C22', 0.12]
   },
   // Atlas blocks (col, row) = (floor(u*4), floor(v*4)), glTF v (top-down). Skin and props blocks are
   // never tinted; an outfit's tint mask (when its GLB has no _TINT attribute) = its own block.
@@ -932,6 +968,7 @@ const EXTRAS = {
     hold: 6,                // s at most, then look back ...
     rest: 4,                // ... and wait at least this before looking again
     rearm: 8,               // m: a new approach (a new chance to nod) after walking this far away
+    delay: 1,               // s: each glance starts after a random 0 ... 1 s (a group does not look up in unison)
     nodChance: 0.6, nodDeg: 10, nodDown: 0.25, nodUp: 0.35, nodAfter: 0.45   // nod: s down, s back, s into the glance
   },
   // Talk/Idle pairs (`pair: name`): turn lengths 4-9 s, seeded by the pair name; now and then 1.5x.
@@ -952,28 +989,63 @@ function seededRandom(name) {
   };
 }
 
-// One tint material per tint name, all sharing the atlas texture and ONE shader program.
-// GLSL from PLAN.md C3 (linear colour, after the map is applied; whites protected).
+// One material per tint combination, all sharing the kit's atlas texture and ONE shader program.
+// GLSL from PLAN.md C3 (linear colour, after the map is applied; whites protected), extended in
+// stage B with slot colours: uSlots[s] = (colour x gain / luminance, on) for _SLOT s. A slot colour
+// wins over the old `tint` (which recolours the _TINT mask). Slot 7 (stockings) has no whites
+// protection. The colour is worked out per vertex (the slot is constant over a part).
 function extrasTintShader(shader, mat) {
   shader.uniforms.uTint = mat.userData.uTint;
   shader.uniforms.uTintOn = mat.userData.uTintOn;
   shader.uniforms.uWhite = mat.userData.uWhite;
-  shader.vertexShader = 'attribute float tintMask;\nvarying float vTint;\n' +
-    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvTint = tintMask;');
-  shader.fragmentShader = 'uniform vec3 uTint;\nuniform float uTintOn;\nuniform vec2 uWhite;\nvarying float vTint;\n' +
+  shader.uniforms.uSlots = mat.userData.uSlots;
+  shader.vertexShader = [
+    'attribute float tintMask;', 'attribute float slotId;',
+    'uniform vec3 uTint;', 'uniform float uTintOn;', 'uniform vec4 uSlots[8];',
+    'varying vec4 vTintC;', 'varying float vProt;', ''
+  ].join('\n') + shader.vertexShader.replace('#include <begin_vertex>', [
+    '#include <begin_vertex>',
+    '\tint sIdx = int(clamp(slotId + 0.5, 0.0, 7.0));',
+    '\tvec4 sCol = uSlots[sIdx];',
+    '\tvTintC = sCol.a > 0.0 ? vec4(sCol.rgb, 1.0) : vec4(uTint, uTintOn * tintMask);',
+    '\tvProt = sIdx == 7 ? 0.0 : 1.0;'
+  ].join('\n'));
+  shader.fragmentShader = 'uniform vec2 uWhite;\nvarying vec4 vTintC;\nvarying float vProt;\n' +
     shader.fragmentShader.replace('#include <map_fragment>', [
       '#include <map_fragment>',
       '\tfloat hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));',
-      '\tfloat w = uTintOn * vTint * (1.0 - smoothstep(uWhite.x, uWhite.y, hi));',
+      '\tfloat w = vTintC.a * (1.0 - vProt * smoothstep(uWhite.x, uWhite.y, hi));',
       '\tfloat g = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));',
-      '\tdiffuseColor.rgb = mix(diffuseColor.rgb, g * uTint, w);'
+      '\tdiffuseColor.rgb = mix(diffuseColor.rgb, g * vTintC.rgb, w);'
     ].join('\n'));
 }
 
-// Per-vertex tint mask for one outfit geometry (once per geometry, shared by every clone): the
+// A colour option -> linear rgb scaled so that (painted luminance) x gain comes out, or null.
+// Accepts an EXTRAS.tints name, or '#RRGGBB' with an optional gain ('#6B4A30 0.8'; default 1).
+function extrasColour(spec) {
+  spec = (spec || '').trim();
+  if (!spec || spec === 'none') return null;
+  let hex, gain;
+  if (EXTRAS.tints[spec]) [hex, gain] = EXTRAS.tints[spec];
+  else {
+    const m = /^(#[0-9a-fA-F]{6})(?:\s+([0-9.]+))?$/.exec(spec);
+    if (!m) { console.warn('extra: unknown colour "' + spec + '" (left as painted)'); return null; }
+    hex = m[1]; gain = m[2] ? Number(m[2]) : 1;
+  }
+  const c = new THREE.Color(hex);                 // three.js converts hex sRGB -> linear
+  const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  return new THREE.Vector3(c.r, c.g, c.b).multiplyScalar(gain / Math.max(lum, 1e-4));
+}
+
+// Per-vertex tint mask and slot for one geometry (once per geometry, shared by every clone): the
 // kit's `_TINT` attribute (three.js: `_tint`) if present, else 1 inside the outfit's atlas block
-// and below the kit's hat line.
+// and below the kit's hat line; the slot from `_SLOT` (three.js `_slot`), else 0 (no slot tints).
 function ensureTintMask(geometry, outfit, kit) {
+  if (!geometry.getAttribute('slotId')) {
+    const slot = geometry.getAttribute('_slot');
+    geometry.setAttribute('slotId', slot ||
+      new THREE.BufferAttribute(new Float32Array(geometry.getAttribute('position').count), 1));
+  }
   if (geometry.getAttribute('tintMask')) return;
   const given = geometry.getAttribute('_tint');
   if (given) { geometry.setAttribute('tintMask', given); return; }
@@ -994,36 +1066,81 @@ function ensureTintMask(geometry, outfit, kit) {
   geometry.setAttribute('tintMask', new THREE.BufferAttribute(mask, 1));
 }
 
+// Stage B: merge parts (skinned meshes of one kit, same skeleton and attribute layout) into ONE
+// geometry. Only the vertices each part's index uses are kept (a body part is a second index list
+// over its outfit's vertex buffers). `shift` = [du, dv] for the first part's slot-5 (skin) vertices:
+// the hands of a dark-skinned head (EXTRAS.darkSkin).
+const MERGE_ATTRS = ['position', 'normal', 'uv', 'skinIndex', 'skinWeight', '_tint', '_slot'];
+function mergeParts(geos, shift) {
+  const used = [];
+  let total = 0;
+  geos.forEach((g) => {
+    const idx = g.index.array, n = g.getAttribute('position').count;
+    const remap = new Int32Array(n).fill(-1);
+    const list = [];
+    for (let i = 0; i < idx.length; i++) {
+      const v = idx[i];
+      if (remap[v] < 0) { remap[v] = total + list.length; list.push(v); }
+    }
+    used.push({ remap, list, base: total });
+    total += list.length;
+  });
+  const out = new THREE.BufferGeometry();
+  MERGE_ATTRS.forEach((name) => {
+    const first = geos[0].getAttribute(name);
+    if (!first) return;
+    const size = first.itemSize;
+    const Arr = first.isInterleavedBufferAttribute ? Float32Array : first.array.constructor;
+    const arr = new Arr(total * size);
+    geos.forEach((g, p) => {
+      const a = g.getAttribute(name);
+      const { list, base } = used[p];
+      if (!a) return;                                  // (all parts carry every attribute)
+      if (a.isInterleavedBufferAttribute) {
+        const get = [a.getX, a.getY, a.getZ, a.getW];
+        for (let k = 0; k < list.length; k++) {
+          for (let c = 0; c < size; c++) arr[(base + k) * size + c] = get[c].call(a, list[k]);
+        }
+      } else {
+        const src = a.array;
+        for (let k = 0; k < list.length; k++) {
+          const s = list[k] * size, d = (base + k) * size;
+          for (let c = 0; c < size; c++) arr[d + c] = src[s + c];
+        }
+      }
+    });
+    out.setAttribute(name, new THREE.BufferAttribute(arr, size, first.normalized));
+  });
+  if (shift && (shift[0] || shift[1])) {
+    const uv = out.getAttribute('uv').array, slot = out.getAttribute('_slot').array;
+    for (let k = 0; k < used[0].list.length; k++) {
+      if (Math.round(slot[k]) !== 5) continue;
+      uv[2 * k] += shift[0];
+      uv[2 * k + 1] += shift[1];
+    }
+  }
+  let count = 0;
+  geos.forEach((g) => { count += g.index.count; });
+  const index = total > 65535 ? new Uint32Array(count) : new Uint16Array(count);
+  let o = 0;
+  geos.forEach((g, p) => {
+    const idx = g.index.array, remap = used[p].remap;
+    for (let i = 0; i < idx.length; i++) index[o++] = remap[idx[i]];
+  });
+  out.setIndex(new THREE.BufferAttribute(index, 1));
+  out.setAttribute('tintMask', out.getAttribute('_tint'));
+  out.setAttribute('slotId', out.getAttribute('_slot'));
+  return out;
+}
+
 // Axes for the post-mixer layer (stage A), in the model root's frame: across (pitch), up (yaw).
 const POSE_X = new THREE.Vector3(1, 0, 0);
 const POSE_Y = new THREE.Vector3(0, 1, 0);
 const POSE_SIDE = new THREE.Vector3();
 
-// Port of three.js SkeletonUtils.clone (examples/jsm/utils/SkeletonUtils.js, MIT): a deep copy
-// of a skinned hierarchy whose meshes point at the CLONED bones. Geometry and material shared.
-function cloneSkinned(source) {
-  const sourceLookup = new Map();
-  const cloneLookup = new Map();
-  const copy = source.clone();
-  (function walk(a, b) {
-    sourceLookup.set(b, a);
-    cloneLookup.set(a, b);
-    for (let i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i]);
-  })(source, copy);
-  copy.traverse((node) => {
-    if (!node.isSkinnedMesh) return;
-    const src = sourceLookup.get(node);
-    node.skeleton = src.skeleton.clone();
-    node.bindMatrix.copy(src.bindMatrix);
-    node.skeleton.bones = src.skeleton.bones.map((bone) => cloneLookup.get(bone));
-    node.bind(node.skeleton, node.bindMatrix);
-  });
-  return copy;
-}
-
 AFRAME.registerSystem('extras', {
   init() {
-    this.kits = {};          // kit -> Promise<gltf>
+    this.kits = {};          // kit -> Promise<{ scene (bare rig), animations, meshes, assembled }>
     this.members = [];       // extra components
     this.frame = 0;
     this.material = null;
@@ -1081,9 +1198,10 @@ AFRAME.registerSystem('extras', {
   },
 
   // The one material per atlas: atlas colour (with baked AO), lit by the scene lights like the
-  // townsfolk. The people kits share EXTRAS.atlasUrl; a kit in EXTRAS.kitAtlas (the horse) has its own.
+  // townsfolk. Each kit's atlas is in EXTRAS.kitAtlas (man; woman + boy; horse).
   getMaterial(kit) {
-    const url = EXTRAS.kitAtlas[kit] || EXTRAS.atlasUrl;
+    const url = EXTRAS.kitAtlas[kit];
+    if (!url) console.error('extras: no atlas for kit ' + kit);
     this.materials = this.materials || {};
     if (this.materials[url]) return this.materials[url];
     const tex = new THREE.TextureLoader().load(url, undefined, undefined,
@@ -1097,43 +1215,102 @@ AFRAME.registerSystem('extras', {
     return this.materials[url];
   },
 
-  // The material for one tint ('' = untinted): a clone of the one material (same `map`, so still
-  // one GPU texture), with its own uniforms but one shared program (customProgramCacheKey).
-  // Outfits with their own whites band (EXTRAS.whiteBand) get their own material per tint.
-  getTintMaterial(tint, outfit, kit) {
+  // The material for one tint combination: the old `tint` ('' = untinted) and the stage B slot colours
+  // `slots` (8 colour options, '' = as painted). A clone of the atlas material (same `map`, so still
+  // one GPU texture per atlas), with its own uniforms but one shared program (customProgramCacheKey).
+  // Outfits with their own whites band (EXTRAS.whiteBand) get their own material per combination.
+  getTintMaterial(tint, outfit, kit, slots) {
     const name = EXTRAS.tints[tint] ? tint : '';
     if (tint && !name) console.warn('extra: unknown tint "' + tint + '" (left untinted)');
-    const band = (name && EXTRAS.whiteBand[outfit]) || [0.45, 0.70];
-    const key = (EXTRAS.kitAtlas[kit] ? kit + ':' : '') + name + (name && EXTRAS.whiteBand[outfit] ? '|' + outfit : '');
+    slots = slots || [];
+    const cols = [];
+    for (let s = 0; s < 8; s++) cols.push(extrasColour(slots[s]));
+    const any = !!name || cols.some((c) => c);
+    const ownBand = any && EXTRAS.whiteBand[outfit];
+    const band = ownBand || [0.45, 0.70];
+    const key = kit + ':' + name + ':' + cols.map((c, s) => c ? slots[s].trim() : '').join(',') +
+      (ownBand ? '|' + outfit : '');
     if (this.tinted[key]) return this.tinted[key];
     const base = this.getMaterial(kit);
     const mat = base.clone();
-    mat.name = 'extras' + (key ? '-' + key : '');
+    mat.name = 'extras-' + key;
     mat.map = base.map;
-    const uTint = new THREE.Vector3(1, 1, 1);
-    if (name) {
-      const [hex, gain] = EXTRAS.tints[name];
-      const c = new THREE.Color(hex);                 // three.js converts hex sRGB -> linear
-      const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-      uTint.set(c.r, c.g, c.b).multiplyScalar(gain / lum);
-    }
-    mat.userData.uTint = { value: uTint };
+    mat.userData.uTint = { value: extrasColour(name) || new THREE.Vector3(1, 1, 1) };
     mat.userData.uTintOn = { value: name ? 1 : 0 };
     mat.userData.uWhite = { value: new THREE.Vector2(band[0], band[1]) };
+    mat.userData.uSlots = { value: cols.map((c) => c ? new THREE.Vector4(c.x, c.y, c.z, 1) : new THREE.Vector4(0, 0, 0, 0)) };
     mat.onBeforeCompile = (shader) => extrasTintShader(shader, mat);
     mat.customProgramCacheKey = () => 'extras-tint';
     this.tinted[key] = mat;
     return mat;
   },
 
+  // Loads a kit once. The meshes are taken out of the loaded scene (kept by name with their parent),
+  // so the scene left over is the bare rig: each figure clones only the bones and gets ONE new
+  // skinned mesh on its own skeleton (stage B; no 66 clones and skeletons per figure to throw away).
   loadKit(kit) {
     if (!this.kits[kit]) {
       this.kits[kit] = new Promise((resolve, reject) => {
         new THREE.GLTFLoader().load(EXTRAS.kitUrl(kit), resolve, undefined, reject);
+      }).then((gltf) => {
+        const meshes = {};
+        const list = [];
+        gltf.scene.traverse((o) => { if (o.isMesh) list.push(o); });
+        list.forEach((o) => {
+          if (!meshes[o.name]) meshes[o.name] = { mesh: o, parent: o.parent };
+          o.parent.remove(o);
+        });
+        return { kit, scene: gltf.scene, animations: gltf.animations, meshes, assembled: {} };
       });
       this.kits[kit].catch((e) => console.error('extras: could not load kit ' + kit, e));
     }
     return this.kits[kit];
+  },
+
+  // A copy of the kit's bare rig, and a map from the kit's bones to the copy's.
+  cloneRig(K) {
+    const root = K.scene.clone();
+    const lookup = new Map();
+    (function walk(a, b) {
+      lookup.set(a, b);
+      for (let i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i]);
+    })(K.scene, root);
+    return { root, lookup };
+  },
+
+  // A skinned mesh with `geometry` on the copied rig, bound like the kit's mesh `entry` was.
+  attachMesh(rig, entry, geometry, material, name) {
+    const src = entry.mesh;
+    const m = new THREE.SkinnedMesh(geometry, material);
+    m.name = name;
+    m.position.copy(src.position);
+    m.quaternion.copy(src.quaternion);
+    m.scale.copy(src.scale);
+    rig.lookup.get(entry.parent).add(m);
+    const skeleton = new THREE.Skeleton(src.skeleton.bones.map((b) => rig.lookup.get(b)), src.skeleton.boneInverses);
+    m.bind(skeleton, src.bindMatrix);
+    return m;
+  },
+
+  // Stage B: the merged geometry of a part list (near or `_lo`), cached per combination so every
+  // figure dressed the same shares it. Returns null (and says why) if a part is missing.
+  assemble(K, parts, lo) {
+    const names = parts.map((p) => lo ? p + '_lo' : p);
+    const head = parts.find((p) => p.indexOf('head_') === 0);
+    const key = names.join('+');
+    if (K.assembled[key] !== undefined) return K.assembled[key];
+    const missing = names.filter((n) => !K.meshes[n]);
+    if (missing.length) {
+      console.error('extra: kit ' + K.kit + ' has no part ' + missing.join(', '));
+      K.assembled[key] = null;
+      return null;
+    }
+    const t0 = performance.now();
+    const geo = mergeParts(names.map((n) => K.meshes[n].mesh.geometry), head && EXTRAS.darkSkin[head]);
+    this.mergeMs = (this.mergeMs || 0) + performance.now() - t0;
+    this.mergeCount = (this.mergeCount || 0) + 1;
+    K.assembled[key] = geo;
+    return geo;
   },
 
   add(c) { this.members.push(c); this.shadowDirty = true; },
@@ -1234,7 +1411,24 @@ AFRAME.registerComponent('extra', {
     build:       { default: 1 },          // 0.92 slim ... 1.10 stout: width and depth (the head keeps its shape)
     stoop:       { default: 0 },          // 0 ... 1: an older figure's bent back (added after the clip)
     look:        { default: true },       // glance (and maybe nod) at a visitor within 4 m; never riders or horses
-    pair:        { default: '' }          // Talk/Idle turn-taking on the pair's own seeded clock (replaces `turns`)
+    pair:        { default: '' },         // Talk/Idle turn-taking on the pair's own seeded clock (replaces `turns`)
+    // People round 3, stage B (PLAN.md "People, round 3", P6-B): an ASSEMBLED figure. With `body` set,
+    // `outfit` is not used; the parts below are merged into one mesh ('' or 'none' = no such part).
+    // Short names work too (body: derby, head: H2, hat: softfelt, hair: short_hat, moust: H2).
+    body:        { default: '' },         // body_<outfit> (collar down)
+    head:        { default: '' },         // head_H1..H5 (man), head_W1..W4 (woman), head_B1..B2 (boy)
+    hair:        { default: '' },         // hair_* (the *_hat trims under a hat)
+    hat:         { default: '' },         // hat_* ('' = bareheaded)
+    moust:       { default: '' },         // moust_Hn, only with head_Hn
+    // Slot colours (EXTRAS.tints name or '#RRGGBB gain'; '' = as painted). One option per slot,
+    // because ';' separates A-Frame properties. They work on the old outfits too (they have _SLOT).
+    top:         { default: '' },         // slot 1: coat, jacket, bodice
+    bottom:      { default: '' },         // slot 2: trousers, skirt
+    hatTint:     { default: '' },         // slot 3
+    hairTint:    { default: '' },         // slot 4: hair and moustache
+    skinTint:    { default: '' },         // slot 5 (not used: faces and hands are painted)
+    accent:      { default: '' },         // slot 6: tie, hat band, ribbon, sash
+    stockings:   { default: '' }          // slot 7: a woman's stockings (no whites protection)
   },
 
   init() {
@@ -1251,31 +1445,60 @@ AFRAME.registerComponent('extra', {
     this.headPos = new THREE.Vector3();
     this.myPos = new THREE.Vector3();
     this.tmpC = new THREE.Vector3();
-    const material = this.sys.getTintMaterial(this.data.tint, this.data.outfit.replace(/_lo$/, ''), this.data.kit);
-    this.sys.loadKit(this.data.kit).then((gltf) => {
+    const d = this.data;
+    const parts = this.partList();
+    const bandOf = parts ? parts[0].replace(/^body_/, '') : d.outfit.replace(/_lo$/, '');
+    const slots = ['', d.top, d.bottom, d.hatTint, d.hairTint, d.skinTint, d.accent, d.stockings];
+    const material = this.sys.getTintMaterial(d.tint, bandOf, d.kit, slots);
+    this.sys.loadKit(d.kit).then((K) => {
       if (!this.el.parentNode) return;    // removed meanwhile
-      this.build(gltf, material);
+      this.build(K, material, parts);
     }, () => {});
   },
 
-  build(gltf, material) {
+  // Stage B: the part names of an assembled figure (body first), or null for an old `outfit` figure.
+  partList() {
     const d = this.data;
-    const root = cloneSkinned(gltf.scene);
+    if (!d.body.trim()) return null;
+    const full = (v, prefix) => {
+      v = (v || '').trim();
+      if (!v || v === 'none') return null;
+      return v.indexOf(prefix) === 0 ? v : prefix + v;
+    };
+    const parts = [full(d.body, 'body_'), full(d.head, 'head_'), full(d.hair, 'hair_'),
+      full(d.hat, 'hat_'), full(d.moust, 'moust_')].filter((p) => p);
+    const head = full(d.head, 'head_'), moust = full(d.moust, 'moust_');
+    if (moust && head && moust.slice(6) !== head.slice(5)) {
+      console.warn('extra ' + this.el.id + ': ' + moust + ' is painted for ' + moust.replace('moust_', 'head_') + ', not ' + head);
+    }
+    return parts;
+  },
+
+  build(K, material, parts) {
+    const d = this.data;
+    const rig = this.sys.cloneRig(K);
+    const root = rig.root;
     let keep = null, lo = null;
-    const drop = [];
-    root.traverse((o) => {
-      if (!o.isMesh) return;
-      if (o.name === d.outfit && !keep) keep = o;
-      else if (d.lod && o.name === d.outfit + '_lo' && !lo) lo = o;
-      else drop.push(o);
-    });
-    if (!keep) { console.error('extra: no outfit "' + d.outfit + '" in kit ' + d.kit); return; }
-    drop.forEach((o) => o.parent.remove(o));
-    ensureTintMask(keep.geometry, d.outfit, d.kit);
-    keep.material = material;
+    if (parts) {
+      // Assembled (stage B): one merged geometry near, one far (`_lo`), on the body part's binding.
+      const near = this.sys.assemble(K, parts, false);
+      if (!near) return;
+      const entry = K.meshes[parts[0]];
+      keep = this.sys.attachMesh(rig, entry, near, material, parts.join('+'));
+      const far = d.lod ? this.sys.assemble(K, parts, true) : null;
+      if (far) lo = this.sys.attachMesh(rig, entry, far, material, parts.join('+') + '_lo');
+    } else {
+      const entry = K.meshes[d.outfit];
+      if (!entry) { console.error('extra: no outfit "' + d.outfit + '" in kit ' + d.kit); return; }
+      ensureTintMask(entry.mesh.geometry, d.outfit, d.kit);
+      keep = this.sys.attachMesh(rig, entry, entry.mesh.geometry, material, d.outfit);
+      const loEntry = d.lod && K.meshes[d.outfit + '_lo'];
+      if (loEntry) {
+        ensureTintMask(loEntry.mesh.geometry, d.outfit + '_lo', d.kit);
+        lo = this.sys.attachMesh(rig, loEntry, loEntry.mesh.geometry, material, d.outfit + '_lo');
+      }
+    }
     if (lo) {
-      ensureTintMask(lo.geometry, d.outfit + '_lo', d.kit);
-      lo.material = material;
       lo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), d.cullRadius);
       lo.visible = false;
     }
@@ -1300,11 +1523,11 @@ AFRAME.registerComponent('extra', {
     this.setupPose(root);
     this.mixer = new THREE.AnimationMixer(root);
     this.actions = {};
-    this.animations = gltf.animations;   // for drive() (a horse pulling the moving buggy)
+    this.animations = K.animations;      // for drive() (a horse pulling the moving buggy)
     this.walker = !!d.path.trim();
     const names = this.walker ? [d.walkClip, d.idleClip] : [d.clip].concat(d.alt ? [d.alt] : []);
     names.forEach((name) => {
-      const clip = THREE.AnimationClip.findByName(gltf.animations, name);
+      const clip = THREE.AnimationClip.findByName(K.animations, name);
       if (!clip) { console.warn('extra: no clip ' + name + ' in kit ' + d.kit); return; }
       this.actions[name] = this.mixer.clipAction(clip);
     });
@@ -1643,7 +1866,7 @@ AFRAME.registerComponent('extra', {
       state: 'idle', t: 0,                  // idle | look | rest
       w: 0,                                 // 0 ... 1: how far into the glance (eased)
       yaw: 0, pitch: 0,                     // rad, smoothed aim toward the visitor (model frame)
-      nodWait: -1, nodT: -1, armed: true,
+      nodWait: -1, nodT: -1, armed: true, delay: -1,
       // The clip's pose of the five bones (and the head's scale) before the layer changed them.
       // three.js's mixer writes a value only when it changes, so the layer's changes must be
       // undone before the next mixer update, or they would add up.
@@ -1743,8 +1966,14 @@ AFRAME.registerComponent('extra', {
         -L.maxPitch * D2R, L.maxPitch * D2R);
     }
     P.t += dt;
-    if (P.state === 'idle' && inside) {
-      P.state = 'look'; P.t = 0;
+    // Each glance starts after a random 0 ... 1 s, so a group does not look up in unison.
+    if (P.state === 'idle') {
+      if (!inside) P.delay = -1;
+      else if (P.delay < 0) P.delay = Math.random() * L.delay;
+      else P.delay -= dt;
+    }
+    if (P.state === 'idle' && inside && P.delay <= 0) {
+      P.state = 'look'; P.t = 0; P.delay = -1;
       if (P.armed) {                                         // first glance of this approach
         P.armed = false;
         const panel = this.el.sceneEl.systems.dialogue;      // a townsperson talking: look only
