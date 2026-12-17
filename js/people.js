@@ -3,7 +3,8 @@
  *
  *   npc          A person who notices you when you walk up, turns to face you and talks.
  *                Their lines come from a JSON file in data/dialogue/ (one file per person).
- *   blob-shadow  A soft dark patch on the ground under someone's feet (1 draw call).
+ *   blob-shadow  A soft dark patch on the ground under someone's feet (pooled into the extras'
+ *                instanced blob mesh: 0 draw calls of its own; `pool: false` = own mesh, 1 call).
  *   dialogue     (system) The one shared speech panel, plus the controls that pick replies:
  *                  VR:      point the right controller's laser at a reply, pull the right trigger.
  *                  Desktop: click a reply with the mouse, or press 1, 2 or 3.
@@ -101,11 +102,22 @@ AFRAME.registerComponent('npc', {
     // Not drawn (body and blob shadow) while you are further than this (m, horizontal):
     // a ~13k-triangle person is a few pixels tall there. Comes back at hideBeyond, goes
     // past hideBeyond + 10 %, so it never flickers. 0 = always drawn.
-    hideBeyond:  { default: 60 }
+    hideBeyond:  { default: 60 },
+    // Far version (PLAN.md P14.2 S1): the GLB may hold a light `<Name>_lo` skinned mesh beside the
+    // full one, on the same skin. Exactly one of the two is drawn: `_lo` beyond lodNear (m,
+    // horizontal), the full mesh again inside lodNear - 1 (never `_lo` while talking).
+    lod:         { default: true },
+    lodNear:     { default: 16 },
+    // Bounding sphere around (0, 0.9, 0) for every pose (the bind pose is a T-pose, arms 0.9 m out),
+    // used for frustum culling of both meshes instead of a sphere from whatever pose came first.
+    cullRadius:  { default: 1.35 }
   },
 
   init() {
     this.dialogue = null;
+    this.nearMeshes = [];      // the full skinned mesh(es)
+    this.loMeshes = [];        // `<Name>_lo` (empty: no far version, always the full mesh)
+    this.isLo = false;
     this.talking = false;      // panel open for this person
     this.talkedBefore = false; // this visit: use the "returnStart" node next time
     this.armed = true;         // must walk away past closeRadius before it can re-open
@@ -141,9 +153,14 @@ AFRAME.registerComponent('npc', {
     }
 
     // Brightness tweak (one number), instead of adding lights.
+    // Also: find the far version and pick the mesh to draw NOW (model-loaded fires before the
+    // model's first frame, so the first visible frame never shows both meshes).
     this.onModel = () => {
+      const model = this.el.getObject3D('mesh');
+      if (!model) return;
+      this.setupLod(model);
       if (this.data.brightness === 1) return;
-      this.el.getObject3D('mesh').traverse((o) => {
+      model.traverse((o) => {
         if (o.isMesh && o.material && o.material.color) o.material.color.multiplyScalar(this.data.brightness);
       });
     };
@@ -222,14 +239,50 @@ AFRAME.registerComponent('npc', {
     }
   },
 
+  // Far version: split the loaded model's skinned meshes into full and `_lo`, give them a fixed
+  // bounding sphere, and show the right one for where the camera is now.
+  setupLod(model) {
+    this.nearMeshes = [];
+    this.loMeshes = [];
+    model.traverse((o) => {
+      if (!o.isSkinnedMesh) return;
+      o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), this.data.cullRadius);
+      (/_lo$/.test(o.name) ? this.loMeshes : this.nearMeshes).push(o);
+    });
+    if (!this.data.lod || !this.nearMeshes.length) {
+      this.loMeshes.forEach((m) => { m.visible = false; });   // no switching: full mesh only
+      this.loMeshes = [];
+      return;
+    }
+    let lo = false;
+    const cam = this.el.sceneEl.camera;
+    if (cam && this.loMeshes.length) {
+      cam.getWorldPosition(this.headPos);
+      this.el.object3D.getWorldPosition(this.myPos);
+      lo = Math.hypot(this.headPos.x - this.myPos.x, this.headPos.z - this.myPos.z) > this.data.lodNear;
+    }
+    this.applyLod(lo);
+  },
+
+  applyLod(lo) {
+    this.isLo = lo;
+    this.nearMeshes.forEach((m) => { m.visible = !lo; });
+    this.loMeshes.forEach((m) => { m.visible = lo; });
+  },
+
   updateVisibility() {
-    const far = this.data.hideBeyond;
-    if (!(far > 0)) return;
     const obj = this.el.object3D;
     const d = Math.hypot(this.headPos.x - this.myPos.x, this.headPos.z - this.myPos.z);
+    // Far version: `_lo` beyond lodNear, the full mesh again inside lodNear - 1 m (hysteresis).
+    if (this.loMeshes.length) {
+      const lo = !this.talking && (this.isLo ? d > this.data.lodNear - 1 : d > this.data.lodNear);
+      if (lo !== this.isLo) this.applyLod(lo);
+    }
+    const far = this.data.hideBeyond;
+    if (!(far > 0)) return;
     const limit = obj.visible ? far + Math.max(3, 0.1 * far) : far;
     const vis = this.talking || d <= limit;
-    if (vis !== obj.visible) obj.visible = vis;   // the blob shadow is a child: it goes too
+    if (vis !== obj.visible) obj.visible = vis;   // the blob shadow goes too (pooled: it reads this)
   },
 
   setClip(name) {
@@ -414,7 +467,8 @@ AFRAME.registerComponent('npc', {
 /* ------------------------------------------------------------------ */
 /*
  * A flat, soft-edged dark ellipse just above the ground under a person (the scene has
- * no real-time shadows). Costs 1 draw call; the first thing to drop if the budget is tight.
+ * no real-time shadows). Pooled (default): one instance of the extras' shared blob mesh, 0 draw
+ * calls of its own. `pool: false`: its own mesh, 1 draw call.
  */
 let blobTexture = null;
 function getBlobTexture() {
@@ -440,11 +494,21 @@ AFRAME.registerComponent('blob-shadow', {
     width:   { default: 0.9 },   // across the shoulders (m)
     depth:   { default: 0.6 },   // front to back (m)
     opacity: { default: 0.45 },
-    y:       { default: 0.002 }  // above the entity's ground level, to avoid flicker
+    y:       { default: 0.002 }, // above the entity's ground level, to avoid flicker
+    // PLAN.md P14.2 S2: drawn as one more instance of the extras' shared blob mesh (0 extra draw
+    // calls; opacity is then the pool's 0.6, y 0.002). It follows the entity (turning, moving) and
+    // is gone while the entity or a parent is hidden. false = its own mesh (1 draw call).
+    pool:    { default: true }
   },
 
   init() {
     const d = this.data;
+    const sys = this.el.sceneEl.systems.extras;
+    if (d.pool && sys) {
+      this.sys = sys;
+      sys.addBlob(this);
+      return;
+    }
     this.mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(d.width, d.depth),
       new THREE.MeshBasicMaterial({
@@ -462,6 +526,7 @@ AFRAME.registerComponent('blob-shadow', {
   },
 
   remove() {
+    if (this.sys) { this.sys.removeBlob(this); return; }
     this.el.removeObject3D('blob-shadow');
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
@@ -886,30 +951,38 @@ function roundRect(ctx, x, y, w, h, r) {
  */
 const EXTRAS = {
   // Bump a kit's version when its GLB changes.
-  kitVersions: { man: 7, woman: 4, boy: 4, horse: 2 },
+  kitVersions: { man: 8, woman: 5, boy: 4, horse: 2 },
   kitUrl: (kit) => 'assets/models/extras-' + kit + '.glb?v=' + (EXTRAS.kitVersions[kit] || 1),
   // One atlas per kit family (one GPU texture each; all tints use the same shader program). Stage B
   // split the old shared extras-atlas.jpg into a man atlas and a woman + boy ("wc") atlas: the old
   // outfits' UVs still fit them (same 512 px blocks), so extras-atlas.jpg is no longer loaded.
   // The horse kit (PLAN.md "Street traffic, round 2", T3: tools/blender/horse_kit*.py) is painted bay.
   kitAtlas: {
-    man: 'assets/textures/extras-atlas-man.jpg?v=1',
-    woman: 'assets/textures/extras-atlas-wc.jpg?v=1',
-    boy: 'assets/textures/extras-atlas-wc.jpg?v=1',
+    man: 'assets/textures/extras-atlas-man.jpg?v=2',
+    woman: 'assets/textures/extras-atlas-wc.jpg?v=2',
+    boy: 'assets/textures/extras-atlas-wc.jpg?v=2',
     horse: 'assets/textures/horse-atlas.jpg?v=1'
   },
   // Stage B, dark-skinned heads: the BODY part's skin (slot 5: hands, wrists) is moved to the dark
   // skin block of the atlas by shifting its UVs (glTF u, v), so the hands match the face.
   darkSkin: { head_H5: [0.5, 0], head_W4: [0, 0.25] },
-  maxShadows: 48,
+  maxShadows: 64,           // blob instances: extras + the townspeople's pooled blob-shadows (P14 S2)
   fullRateWithin: 15,       // m: mixers every frame inside this, every 2nd frame beyond
   // Clothing tints (PLAN.md "Street crowd, round 2", C3): `extra="...; tint: navy"` recolours the
   // figure's main garments at their own lightness. [hex, gain]; '' = untinted.
   tints: {
-    charcoal: ['#4A4A4C', 0.8], navy: ['#2C3E66', 1.0], slate: ['#5A6A78', 1.0],
-    olive: ['#5F6236', 1.0], sand: ['#B39A72', 1.6], green: ['#2F4F3A', 1.0],
-    blue: ['#3B5A85', 1.1], rose: ['#A0646E', 1.0], rust: ['#8A4B2E', 0.75],
-    plum: ['#5E3A55', 1.0], brown: ['#6B4A2E', 1.0],
+    // Muted 2026-12-16 to the P14.7 rule below: same hue, hex saturation <= 0.28 (dark cloth comes out at
+    // <= 0.35 in the shader), value <= 0.55, gain scaled with the value. Was: navy #2C3E66, olive #5F6236, sand #B39A72 x1.6, green #2F4F3A, blue #3B5A85,
+    // rose #A0646E, rust #8A4B2E, plum #5E3A55, brown #6B4A2E.
+    charcoal: ['#4A4A4C', 0.8], navy: ['#495266', 1.0], slate: ['#5A6A78', 1.0],
+    olive: ['#606247', 1.0], sand: ['#8C7D65', 1.25], green: ['#394F40', 1.0],
+    blue: ['#606F85', 1.1], rose: ['#8C656C', 0.88], rust: ['#8A7063', 0.75],
+    plum: ['#5E4457', 1.0], brown: ['#6B5B4D', 1.0],
+    // Muted 1920 colours (PLAN.md P14.7; rule for every garment colour: HSV saturation <= 0.35 and
+    // value <= 0.55, except whites and straw).
+    serge: ['#3A4250', 0.9], mauve: ['#6E5458', 0.9], cocoa: ['#5A4A3E', 0.85], drab: ['#55553F', 0.8],
+    dove: ['#6A6862', 0.8], steel: ['#4E5560', 0.85], heather: ['#4A4752', 0.9], bottle: ['#34463A', 0.85],
+    taupe: ['#6B6055', 0.9], blackcoat: ['#2E2C2A', 0.8],
     // Horse coats (T3; the clothes already have a `brown`). The atlas coat is a bay of linear
     // luminance 0.081, so gain = luminance(hex) / 0.081 keeps the coat at the hex's lightness.
     // Points, mane, tail, hooves and tack are outside the kit's _TINT mask and stay as painted.
@@ -925,13 +998,15 @@ const EXTRAS = {
     // H5's moustache (and hair): a dark brown, lighter than near-black (reviewer, 2026-12-16).
     'hair-h5brown': ['#3E2A1E', 0.5],
     // Hats. The soft felt is painted mid grey (0.169), the caps grey (0.13-0.16), the derby black.
-    'hat-grey': ['#6E6C68', 0.95], 'hat-brown': ['#5A4632', 0.55], 'hat-darkbrown': ['#3E3026', 0.3],
-    'hat-black': ['#262422', 0.15], 'hat-panama': ['#D9CCA6', 2.7], 'hat-navy': ['#2C3448', 0.5],
+    // (hat-brown, hat-darkbrown, hat-navy muted 2026-12-16 like the clothes above, P14.7: were #5A4632, #3E3026, #2C3448)
+    'hat-grey': ['#6E6C68', 0.95], 'hat-brown': ['#5A4D41', 0.55], 'hat-darkbrown': ['#3E342D', 0.3],
+    'hat-black': ['#262422', 0.15], 'hat-panama': ['#D9CCA6', 2.7], 'hat-navy': ['#343A48', 0.5],
     // Hat bands / ribbons (slot 6, painted near black, 0.02-0.04).
-    'band-black': ['#1E1C1C', 0.6], 'ribbon-navy': ['#2C3E66', 1.6], 'ribbon-plum': ['#5E3A55', 1.8],
-    'ribbon-green': ['#2F4F3A', 1.6],
+    // (ribbons muted 2026-12-16, P14.7: were #2C3E66, #5E3A55, #2F4F3A)
+    'band-black': ['#1E1C1C', 0.6], 'ribbon-navy': ['#495266', 1.6], 'ribbon-plum': ['#5E4457', 1.8],
+    'ribbon-green': ['#394F40', 1.6],
     // Stockings (slot 7; the shirtwaist's are painted pale, 0.22): dark, tinted without whites protection.
-    'stock-black': ['#1E1C1C', 0.06], 'stock-brown': ['#3A2C22', 0.12]
+    'stock-black': ['#1E1C1C', 0.06], 'stock-brown': ['#3A312A', 0.12]   // stock-brown muted 2026-12-16 (was #3A2C22)
   },
   // Atlas blocks (col, row) = (floor(u*4), floor(v*4)), glTF v (top-down). Skin and props blocks are
   // never tinted; an outfit's tint mask (when its GLB has no _TINT attribute) = its own block.
@@ -1142,6 +1217,7 @@ AFRAME.registerSystem('extras', {
   init() {
     this.kits = {};          // kit -> Promise<{ scene (bare rig), animations, meshes, assembled }>
     this.members = [];       // extra components
+    this.blobs = [];         // pooled blob-shadow components (townspeople)
     this.frame = 0;
     this.material = null;
     this.tinted = {};        // tint name -> material (same atlas, same shader program)
@@ -1313,6 +1389,30 @@ AFRAME.registerSystem('extras', {
     return geo;
   },
 
+  // Pooled `blob-shadow`s (the townspeople, P14 S2): drawn first, so they always get an instance.
+  addBlob(b) { this.blobs.push(b); b.poolKey = ''; this.shadowDirty = true; },
+  removeBlob(b) {
+    const i = this.blobs.indexOf(b);
+    if (i >= 0) this.blobs.splice(i, 1);
+    this.shadowDirty = true;
+  },
+  // Shown = the entity and every parent visible (the npc hides its entity far away).
+  blobShown(b) {
+    for (let o = b.el.object3D; o; o = o.parent) if (!o.visible) return false;
+    return true;
+  },
+  // Something about a pooled blob changed since the last shadow update (shown, moved, turned)?
+  blobsChanged() {
+    let changed = false;
+    for (const b of this.blobs) {
+      const o = b.el.object3D;
+      const key = this.blobShown(b) ? o.position.x.toFixed(3) + ',' + o.position.y.toFixed(3) + ',' +
+        o.position.z.toFixed(3) + ',' + o.rotation.y.toFixed(4) : 'hidden';
+      if (key !== b.poolKey) { b.poolKey = key; changed = true; }
+    }
+    return changed;
+  },
+
   add(c) { this.members.push(c); this.shadowDirty = true; },
   remove(c) {
     const i = this.members.indexOf(c);
@@ -1340,14 +1440,28 @@ AFRAME.registerSystem('extras', {
   updateShadows() {
     const mesh = this.shadows();
     let n = 0;
+    for (const b of this.blobs) {
+      if (n >= EXTRAS.maxShadows || !this.blobShown(b)) continue;
+      b.el.object3D.updateMatrixWorld();
+      b.el.object3D.matrixWorld.decompose(this.tmpP, this.tmpQ, this.tmpS);
+      this.tmpP.y += 0.002;
+      this.tmpS.set(b.data.width, 1, b.data.depth);
+      mesh.setMatrixAt(n++, this.tmpM.compose(this.tmpP, this.tmpQ, this.tmpS));
+    }
+    let dropped = 0;
     for (const c of this.members) {
-      if (!c.shown || !c.data.shadow || n >= EXTRAS.maxShadows) continue;
+      if (!c.shown || !c.data.shadow) continue;
+      if (n >= EXTRAS.maxShadows) { dropped++; continue; }
       c.el.object3D.updateMatrixWorld();
       c.el.object3D.matrixWorld.decompose(this.tmpP, this.tmpQ, this.tmpS);
       this.tmpP.y += 0.002;
       const b = c.build_ || 1;
       this.tmpS.set(c.data.shadowWidth * b, 1, c.data.shadowDepth * b);
       mesh.setMatrixAt(n++, this.tmpM.compose(this.tmpP, this.tmpQ, this.tmpS));
+    }
+    if (dropped && !this.warnedShadows) {
+      this.warnedShadows = true;
+      console.warn('extras: more blob shadows than EXTRAS.maxShadows (' + EXTRAS.maxShadows + '); ' + dropped + ' not drawn');
     }
     mesh.count = n;
     mesh.visible = n > 0;
@@ -1357,13 +1471,14 @@ AFRAME.registerSystem('extras', {
   },
 
   tick(time, delta) {
-    if (!this.members.length || !this.el.camera) return;
+    if ((!this.members.length && !this.blobs.length) || !this.el.camera) return;
     this.frame++;
     const dt = Math.min(delta, 100) / 1000;
     for (const c of this.members) {
       c.step(time, dt, this.frame);
       if (c.walker && c.shown) this.shadowDirty = true;     // blob follows the walker
     }
+    if (this.blobs.length && this.blobsChanged()) this.shadowDirty = true;
     if (this.shadowDirty) this.updateShadows();
   }
 });

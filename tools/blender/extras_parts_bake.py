@@ -550,6 +550,8 @@ def write_blocks():
             mean = img[mask].mean(0) if mask.any() else np.array((0.2, 0.2, 0.2))
             im[~_m] = mean
         out = (lin_to_srgb(im) * 255.0 + 0.5).astype(np.uint8)
+        if tuple(block) == globals().get("P14_BLOCK", {}).get(KIT):
+            out = p14_frame(out)
         np.save(os.path.join(PWORK, "%s-block-%d-%d.npy" % (KIT, block[0], block[1])), out)
         print("BLOCK", KIT, block, "painted texels %d %%" % (100 * mask.mean()))
 
@@ -819,6 +821,7 @@ def bake_man():
     scalp = scalp_colour(faces, ("H3", "H4"), ("H2", "H3", "H4"))
     paint_hair_swatch(scalp)
     paint_mesh(bpy.data.objects["hat_softfelt"], CFG["hats_block"], felt_colour)
+    p14()["p14_paint"]()
     write_blocks()
 
 
@@ -976,6 +979,7 @@ def bake_woman():
     paint_hair_swatch(None)
     hat = bpy.data.objects["hat_flowerstraw"]
     paint_mesh(hat, CFG["hats_block"], straw_colour_fn(hat))
+    p14()["p14_paint"]()
     write_blocks()
 
 

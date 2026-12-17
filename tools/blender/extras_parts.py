@@ -1479,17 +1479,20 @@ def build_flowerhat(name, objs, S=16, flowers=7, rim=5):
     return ob
 
 
+def p14():
+    """Load extras_parts_p14.py into this session (it uses these globals)."""
+    if "p14_build" not in globals():
+        exec(open(os.path.join(ROOT, "tools", "blender", "extras_parts_p14.py"), encoding="utf-8").read(), globals())
+    return globals()
+
+
 def build_woman():
     info = build_heads()
-    h1 = bpy.data.objects["head_W1"]
     # under-hat trims re-cut from today's outfits; bare-headed hair is new
     hair_part("basket", "hair_lowbun_hat")                                   # under the wide hats (bun shows below the brim)
     hair_part("shirtwaist", "hair_lowbun_cloche")                            # under the close straw
     hair_part("basket", "hair_highbun_hat", names=("hair", "hairvol"))       # high bun: inside the crown, nothing shows
-    for lo in (False, True):
-        kw = dict(thick=(0.004, 0.015, 0.016), puff=0.011, drop=(11.0, 7.0), back=0.008)
-        build_domehair("hair_lowbun", h1, bun_from="basket", high=False, lo=lo, **kw)
-        build_domehair("hair_highbun", h1, bun_from="basket", high=True, lo=lo, **kw)
+    p14()["p14_build"]()                  # bare hair with parting, waves and bun (extras_parts_p14.py; build_domehair: only the boy now)
     cut_pair("basket", ("hat",), "hat_widestraw", SLOT["hat"])
     cut_pair("shirtwaist", ("hat",), "hat_closestraw", SLOT["hat"])
     fit = [bpy.data.objects["head_" + h] for h in ("W1", "W2", "W3", "W4")] + [bpy.data.objects["hair_lowbun_hat"]]
@@ -1544,12 +1547,9 @@ def build_man():
     build_softfelt("hat_softfelt_lo", fit, S=8, angles=(0, 30, 80, 130, 180, 230, 280, 330),
                    clear=[bpy.data.objects["head_%s_lo" % h] for h in ("H1", "H2", "H3", "H4", "H5")] + [bpy.data.objects["hair_short_hat_lo"]],
                    rows=[(0.0004, SOFTFELT["band"] - 0.004, 0.0, 160), (-0.004, 0.070, 0.7, 80), (-0.024, SOFTFELT["crown"], 1.0, 22)])
-    # moustaches: today's grey decal (derby block), and one per new head in the hair swatch
-    moustache("H1", "moust_H1", reuv=False)
-    moustache("H2", "moust_H2")
+    # moustaches: H3 = today's decal in the hair swatch; the others are new since P14
     moustache("H3", "moust_H3")
-    moustache("H4", "moust_H4", style="walrus")
-    moustache("H5", "moust_H5")
+    p14()["p14_build"]()                  # moust_H1, H2, H4, H5 (extras_parts_p14.py)
     return info
 
 

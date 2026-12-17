@@ -89,6 +89,9 @@ def preview_material():
         at = N("ShaderNodeAttribute"); at.attribute_type = "OBJECT"; at.attribute_name = prop
         on = math_("GREATER_THAN", N_sep(nt, at.outputs["Color"]), -0.5)
         is_slot = math_("COMPARE", slot.outputs["Fac"], float(sid), 0.25)
+        if sid == 4:                                       # P14: the scene works the tint out per vertex, so it fades over a moustache's rim
+            f4 = N("ShaderNodeAttribute"); f4.attribute_name = "pv_s4"
+            is_slot = math_("MAXIMUM", is_slot, f4.outputs["Fac"])
         # whites protection as js/people.js: smoothstep(0.45, 0.70) of the brightest channel (hair / hats: none)
         if sid in (1, 2, 6):
             mr = N("ShaderNodeMapRange"); mr.interpolation_type = "SMOOTHSTEP"
@@ -109,6 +112,19 @@ def preview_material():
     light = math_("ADD", 0.62, math_("MULTIPLY", math_("MAXIMUM", bf, -0.4), 0.42))
     sh = N("ShaderNodeVectorMath"); sh.operation = "SCALE"
     L(col, sh.inputs[0]); L(light, sh.inputs[3])
+    if globals().get("SCENE_SUN"):                         # P14: index.html's two lights (hemisphere 1.3, sun 1.8), sun from SCENE_SUN
+        dot.inputs[1].default_value = Vector(SCENE_SUN).normalized()
+        up = N("ShaderNodeSeparateXYZ"); L(geo.outputs["Normal"], up.inputs[0])
+        side = math_("SUBTRACT", 1.0, math_("MULTIPLY", geo.outputs["Backfacing"], 2.0))
+        h = math_("ADD", 0.5, math_("MULTIPLY", math_("MULTIPLY", up.outputs[2], side), 0.5))
+        sun = math_("MAXIMUM", bf, 0.0)
+        lin = lambda x: tuple(((int(x[i:i + 2], 16) / 255 + 0.055) / 1.055) ** 2.4 for i in (0, 2, 4))
+        sky, gnd, sn = lin("fff0d4"), lin("7a5f45"), lin("ffd9a3")
+        cc = N("ShaderNodeCombineColor")
+        for k in range(3):
+            L(math_("ADD", math_("ADD", 1.3 * gnd[k], math_("MULTIPLY", h, 1.3 * (sky[k] - gnd[k]))), math_("MULTIPLY", sun, 1.8 * sn[k])), cc.inputs[k])
+        sh.operation = "MULTIPLY"
+        L(cc.outputs[0], sh.inputs[1])
     L(sh.outputs[0], em.inputs[0]); L(em.outputs[0], out.inputs[0])
     return mat
 
@@ -218,6 +234,9 @@ def figure(parts, x=0.0, yaw=0.0, clip=None, frame=0, cols=None, lo=False, rest=
                 m.object = rg
         if not any(m.type == "ARMATURE" for m in ob.modifiers):
             ob.modifiers.new("Armature", "ARMATURE").object = rg
+        if p.startswith("moust_"):
+            ob.data = src.data.copy()
+            set_point_attr(ob.data, "pv_s4", (get_point_attr(ob.data, "_SLOT") == 4).astype(np.float32))
         me = ob.data if ob.data.users == 1 else None
         ob.active_material_index = 0
         if not ob.material_slots:
@@ -541,3 +560,39 @@ def eyes_compare(tmp, heads=(("man", "head_H2", "hair_short"), ("woman", "head_W
     out = render("eyes-%s.jpg" % tag)
     PREV = keep[1]
     return out
+
+
+# ---------------------------------------------------------------------------------------------
+# P14 session 1: bare hair and moustaches in the scene's tints and lights (EXTRAS.tints of js/people.js)
+# ---------------------------------------------------------------------------------------------
+JS_HAIR = {"black": ("1C1A18", 0.16), "darkbrown": ("3A281C", 0.36), "brown": ("6B4A30", 0.8), "auburn": ("6E4430", 0.62),
+           "fair": ("B8995F", 2.6), "grey": ("8E8A84", 2.8), "white": ("DCD8CE", 7.5), "h5brown": ("3E2A1E", 0.5)}
+
+
+def js_tint(name):
+    hx, gain = JS_HAIR[name]
+    c = [((int(hx[i:i + 2], 16) / 255 + 0.055) / 1.055) ** 2.4 for i in (0, 2, 4)]
+    return (*c, gain / (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]))
+
+
+def p14_sheet(name, columns, yaws, dx, drop, z, px_per_m, lo=False, el=0.0, sun=(0.45, -0.75, 0.55)):
+    """columns = [(parts, tint name)]; one row per yaw; orthographic at px_per_m (1150 = 1 m away on a Quest 2)."""
+    global SCENE_SUN
+    SCENE_SUN = sun
+    clear_pv()
+    preview_material()
+    n, m = len(columns), len(yaws)
+    for r, yw in enumerate(yaws):
+        for i, (parts, tint) in enumerate(columns):
+            figure(parts, x=(i - (n - 1) / 2) * dx, yaw=yw, cols=dict(hair=js_tint(tint)), rest=True, z=-r * drop, lo=lo)
+    camera((0, 0, z - (m - 1) * drop / 2), 4.0, res=(int(n * dx * px_per_m), int(m * drop * px_per_m)), ortho=max(n * dx, m * drop), el=el)
+    out = render(name)
+    SCENE_SUN = None
+    preview_material()
+    return out
+
+
+P14_WOMEN = [(["head_W2", "hair_lowbun"], "auburn"), (["head_W3", "hair_lowbun"], "grey"), (["head_W4", "hair_lowbun"], "black"),
+             (["head_W2", "hair_highbun"], "fair"), (["head_W3", "hair_highbun"], "white"), (["head_W4", "hair_highbun"], "black")]
+P14_MEN = [(["head_H1", "hair_short", "moust_H1"], "brown"), (["head_H2", "hair_short", "moust_H2"], "darkbrown"), (["head_H2", "hair_short", "moust_H2"], "black"),
+           (["head_H4", "hair_balding", "moust_H4"], "white"), (["head_H5", "hair_short", "moust_H5"], "h5brown")]

@@ -657,3 +657,13 @@ Back-lot buildings (`assets/models/back-lots.glb`): `assets/textures/shared/back
 `assets/textures/north-approach-lightmap.jpg` is baked in Blender (original work); the north-approach model reuses existing textures only. The Sept 1921 Sanborn sheet 6 (LoC sanborn05479_006, public domain) was consulted for the west side north of Capner St and is not in the repository.
 
 Rough-spot fixes (2026-11-12): `assets/textures/shared/shrub_leaves.jpg` (1024 x 1024, the Methodist church's ivy and foundation shrubs in `street-ends.glb`) is made by `tools/prepare_shrub_leaves.py` from the project's own `assets/textures/leaf_cluster.png` (drawn by `tools/make_leaf_texture.py`, original work); no download. `north-approach.glb` (outbuildings, wider lawns) and `sidestreet-bloomfield.glb` (lots now on `shared/backdrop_grass.jpg` / `shared/backdrop_earth.jpg`) reuse existing textures only; their lightmaps and `street-ends-lightmap.jpg` are re-baked in Blender (original work).
+
+## AI-generated props (Meshy AI)
+
+Made for People round 3, P14.8, on the owner's Meshy account on 2026-12-16 (text to 3D, model `meshy-t2.5`, 2K texture). They are inventions, not records of real Flemington objects. Raw files are local only (`assets/models/source/meshy/raw/`, gitignored); the finished versions are reworked in Blender and merged into the kits and street props. Meshy's terms: https://www.meshy.ai/terms (the owner should confirm that the plan allows public use).
+
+| Raw file | Subject | Meshy task id (shape / texture) | Credits |
+|---|---|---|---|
+| `pram.glb` | Wicker baby carriage, c. 1918 style | `01a2814f-6589-73ca-8087-a7773b9757f6` / `01a28150-45fd-71b1-adfc-856b10a80f39` | 15 |
+| `dog.glb` | Sleeping farm dog | `01a2814f-6ff4-733a-b23b-60fd20ffafa7` / `01a28150-505b-7123-8699-1db62ab11076` | 15 |
+| `cat.glb` | Sitting tabby cat | `01a2814f-7d82-73a5-a2b6-06c328d749ef` / `01a28150-5a4d-70da-944a-a172df862a7e` | 15 |

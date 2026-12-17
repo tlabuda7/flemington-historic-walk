@@ -508,7 +508,7 @@
       for (const w of this.wheels) w.axle.rotation.x = (w.axle.rotation.x + step / w.R) % (2 * Math.PI);
 
       // Bounce and sway (a running Model T shakes, even standing; a buggy does not).
-      const run = p.v / this.data.speed;
+      const run = this.data.speed > 0 ? p.v / this.data.speed : 0;   // speed 0: no NaN
       this.body.position.y = 0.006 * this.data.shake * Math.sin(p.t * 21) +
         0.01 * run * Math.sin(p.t * 7.3) * Math.sin(p.t * 2.1);
       if (this.data.horse) this.gaitStep(p.v);

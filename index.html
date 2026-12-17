@@ -12,22 +12,22 @@
        the file names A-Frame asks for; see js/vendor/README.md). -->
   <script>window.AFRAME_CDN_ROOT = 'js/vendor/webxr-input-profiles-assets-1.0.20/';</script>
   <!-- A-Frame 1.6.0 (WebXR framework). -->
-  <script src="js/vendor/aframe-1.6.0.min.js?v=20261216a"></script>
+  <script src="js/vendor/aframe-1.6.0.min.js?v=20261216b"></script>
   <!-- aframe-extras 7.7.0, loaders bundle only: provides `animation-mixer`,
        which plays the people's animation clips (Idle, Talk). -->
-  <script src="js/vendor/aframe-extras-7.7.0.loaders.min.js?v=20261216a"></script>
+  <script src="js/vendor/aframe-extras-7.7.0.loaders.min.js?v=20261216b"></script>
   <!-- Our own code: shared components, the building kit, the modelled landmarks,
        the townspeople you can talk to, and the street sounds. -->
-  <script src="js/components.js?v=20261216a"></script>
-  <script src="js/ground.js?v=20261216a"></script>
-  <script src="js/kit.js?v=20261216a"></script>
-  <script src="js/landmarks.js?v=20261216a"></script>
-  <script src="js/people.js?v=20261216a"></script>
-  <script src="js/ambience.js?v=20261216a"></script>
-  <script src="js/traffic.js?v=20261216a"></script>
-  <script src="js/minimap.js?v=20261216a"></script>
+  <script src="js/components.js?v=20261216b"></script>
+  <script src="js/ground.js?v=20261216b"></script>
+  <script src="js/kit.js?v=20261216b"></script>
+  <script src="js/landmarks.js?v=20261216b"></script>
+  <script src="js/people.js?v=20261216b"></script>
+  <script src="js/ambience.js?v=20261216b"></script>
+  <script src="js/traffic.js?v=20261216b"></script>
+  <script src="js/minimap.js?v=20261216b"></script>
   <!-- Start screen, help and About panel (page overlay; not shown inside VR). -->
-  <script src="js/ui.js?v=20261216a"></script>
+  <script src="js/ui.js?v=20261216b"></script>
 
   <style>
     /* ---- Page UI (js/ui.js): start screen, help, About. Not visible inside the headset. ---- */
@@ -893,17 +893,21 @@
 
     <!-- ============================================================
          PEOPLE (js/people.js; lines in data/dialogue/<id>.json)
+         All five townspeople's GLBs also hold a far version `<Name>_lo` (about 1,490 tris, same
+         skin; built by tools/blender/npc_lo.py, preview npc_lo_preview.py; PLAN.md P14.2 S1):
+         `npc` draws it beyond 16 m and the full mesh again inside 15 m. Their `blob-shadow`s are
+         instances of the extras' shared blob mesh (P14 S2, no draw call of their own).
          ============================================================ -->
     <!-- John B. Pickell, clerk at the Nevius store since 1895 (aged about 41 in 1920), on the
          sidewalk in front of the store's north display window, just north of the recessed
          door, under the awning. Built by tools/blender/npc_pickell.py + npc_pickell_bake.py.
          Lit by the scene's lights (no lightmap: he moves); his texture has baked shading.
          Faces across the street, turned 30° toward the start point; turns to face you
-         while you talk. Remove `blob-shadow` first if the draw-call budget gets tight.
+         while you talk. His `blob-shadow` is pooled (0 calls).
          Voice: assets/audio/voices/pickell/<node-id>.ogg + timings.json (ElevenLabs "Chris",
          tools/make_voices_elevenlabs.py record; credit in the About panel (#about) above, licence in SOURCES.md). -->
     <a-entity id="npc-pickell" position="9.5 0.15 -8.45" rotation="0 -60 0"
-      gltf-model="url(assets/models/npc-pickell.glb)"
+      gltf-model="url(assets/models/npc-pickell.glb?v=2)"
       animation-mixer="clip: Idle; crossFadeDuration: 0.4"
       npc="dialogue: data/dialogue/pickell.json?v=20261116a; voice: assets/audio/voices/pickell/; voiceVersion: 20261116a; radius: 2.5; closeRadius: 4"
       blob-shadow="width: 0.9; depth: 0.6; opacity: 0.6"></a-entity>
@@ -916,7 +920,7 @@
          Pickell, so randomIdleStart keeps the two out of step.
          Voice: assets/audio/voices/rittenhouse/ (ElevenLabs, tools/make_voices_elevenlabs.py). -->
     <a-entity id="npc-rittenhouse" position="9.4 0.15 25.1" rotation="0 -120 0"
-      gltf-model="url(assets/models/npc-rittenhouse.glb?v=1)"
+      gltf-model="url(assets/models/npc-rittenhouse.glb?v=2)"
       animation-mixer="clip: Idle; crossFadeDuration: 0.4"
       npc="dialogue: data/dialogue/rittenhouse.json?v=20261116a; voice: assets/audio/voices/rittenhouse/; voiceVersion: 20261116a; radius: 2.5; closeRadius: 4; voiceHeight: 1.62; randomIdleStart: true"
       blob-shadow="width: 0.9; depth: 0.6; opacity: 0.6"></a-entity>
@@ -930,7 +934,7 @@
          5.4 m away. Voice: assets/audio/voices/shopper/ (ElevenLabs,
          tools/make_voices_elevenlabs.py). -->
     <a-entity id="npc-shopper" position="8.6 0.15 -70.5" rotation="0 -60 0"
-      gltf-model="url(assets/models/npc-shopper.glb?v=2)"
+      gltf-model="url(assets/models/npc-shopper.glb?v=3)"
       animation-mixer="clip: Idle; crossFadeDuration: 0.4"
       npc="dialogue: data/dialogue/shopper.json?v=20261116a; voice: assets/audio/voices/shopper/; voiceVersion: 20261201a; radius: 2.5; closeRadius: 4; voiceHeight: 1.52; randomIdleStart: true"
       blob-shadow="width: 0.8; depth: 0.55; opacity: 0.6"></a-entity>
@@ -944,7 +948,7 @@
          (preview: npc_grocer_boy_preview.py). Voice: assets/audio/voices/grocer-boy/ (ElevenLabs,
          tools/make_voices_elevenlabs.py). -->
     <a-entity id="npc-grocer-boy" position="-9.8 0.15 -133" rotation="0 60 0"
-      gltf-model="url(assets/models/npc-grocer-boy.glb?v=1)"
+      gltf-model="url(assets/models/npc-grocer-boy.glb?v=2)"
       animation-mixer="clip: Idle; crossFadeDuration: 0.4"
       npc="dialogue: data/dialogue/grocer-boy.json?v=20261116a; voice: assets/audio/voices/grocer-boy/; voiceVersion: 20261116a; radius: 2.5; closeRadius: 4; voiceHeight: 1.62; randomIdleStart: true"
       blob-shadow="width: 0.9; depth: 0.6; opacity: 0.6"></a-entity>
@@ -959,7 +963,7 @@
          npc_williamson_preview.py). Voice: assets/audio/voices/williamson/ (ElevenLabs,
          tools/make_voices_elevenlabs.py). -->
     <a-entity id="npc-williamson" position="10.9 0.15 -75.4" rotation="0 -75 0"
-      gltf-model="url(assets/models/npc-williamson.glb?v=1)"
+      gltf-model="url(assets/models/npc-williamson.glb?v=2)"
       animation-mixer="clip: Idle; crossFadeDuration: 0.4"
       npc="dialogue: data/dialogue/williamson.json?v=20261116a; voice: assets/audio/voices/williamson/; voiceVersion: 20261116a; radius: 2.5; closeRadius: 4; voiceHeight: 1.62; randomIdleStart: true"
       blob-shadow="width: 0.9; depth: 0.6; opacity: 0.6"></a-entity>
@@ -995,7 +999,7 @@
     <a-entity id="extra-x2" position="-9.1 0.15 -103" rotation="0 75 0" scale="0.97 0.97 0.97"
       extra="kit: man; body: body_derby; head: head_H4; hair: hair_short_hat; hat: hat_derby; moust: moust_H4; hairTint: hair-white; clip: Talk; alt: Idle; pair: county-porch; phase: 0; build: 1.08; stoop: 0.4; hideBeyond: 40"></a-entity>
     <a-entity id="extra-x3" position="-8 0.15 -102.7" rotation="0 -105 0" scale="1.03 1.03 1.03"
-      extra="kit: man; body: body_cap; head: head_H5; hair: hair_short_hat; hat: hat_flatcap; moust: moust_H5; hairTint: hair-h5brown; clip: Talk; alt: Idle; pair: county-porch; phase: 1; build: 0.96; hideBeyond: 40"></a-entity>
+      extra="kit: man; body: body_cap; head: head_H5; hair: hair_short_hat; hat: hat_flatcap; moust: moust_H5; hairTint: #2E2018 0.3; clip: Talk; alt: Idle; pair: county-porch; phase: 1; build: 0.96; hideBeyond: 40"></a-entity>
     <!-- X9, a motorist (about 40, tan linen duster, driving cap) with his hands behind his back,
          looking at the parked Model T (5.3, road, -30) outside the Union Hotel. On the walk
          1.3 m from the car's side, midway between street trees tree-hotel-4 (z -31.4) and
@@ -1051,11 +1055,11 @@
          (derby, charcoal) and a travelling man (motorist duster, slate) face each other and take
          turns talking; a farmer (cap, olive) listens with his hands behind his back. -->
     <a-entity id="extra-x10" position="-15.5 0.15 -8.9" rotation="0 63 0" scale="1.06 1.06 1.06"
-      extra="kit: man; body: body_derby; head: head_H2; hair: hair_short_hat; hat: hat_derby; moust: moust_H2; hairTint: hair-black; tint: charcoal; clip: Talk; alt: Idle; pair: court-steps; phase: 0; hideBeyond: 40"></a-entity>
+      extra="kit: man; body: body_derby; head: head_H2; hair: hair_short_hat; hat: hat_derby; moust: moust_H2; hairTint: hair-darkbrown; tint: charcoal; clip: Talk; alt: Idle; pair: court-steps; phase: 0; hideBeyond: 40"></a-entity>
     <a-entity id="extra-x11" position="-14.5 0.15 -8.4" rotation="0 -117 0" scale="0.96 0.96 0.96"
-      extra="kit: man; body: body_motorist; head: head_H1; hair: hair_short_hat; hat: hat_motorcap; hatTint: hat-grey; hairTint: hair-brown; tint: slate; clip: Talk; alt: Idle; pair: court-steps; phase: 1; build: 0.95; hideBeyond: 40"></a-entity>
+      extra="kit: man; body: body_motorist; head: head_H1; hair: hair_short_hat; hat: hat_motorcap; hatTint: hat-grey; hairTint: hair-brown; tint: dove; clip: Talk; alt: Idle; pair: court-steps; phase: 1; build: 0.95; hideBeyond: 40"></a-entity>
     <a-entity id="extra-x12" position="-15.3 0.15 -7.8" rotation="0 161 0" scale="0.99 0.99 0.99"
-      extra="kit: man; body: body_cap; head: head_H3; hair: hair_balding_hat; hat: hat_flatcap; hatTint: hat-brown; hairTint: hair-grey; tint: olive; clip: IdleHandsBack; build: 1.10; hideBeyond: 40"></a-entity>
+      extra="kit: man; body: body_cap; head: head_H3; hair: hair_balding_hat; hat: hat_flatcap; hatTint: hat-brown; hairTint: hair-grey; tint: drab; clip: IdleHandsBack; build: 1.10; hideBeyond: 40"></a-entity>
     <!-- X17 + X18, two women at the 65 Main gate, talking in turns: an older woman in a dark green
          dress (navy outfit, no basket, mirrored) and a younger woman (shirtwaist, blue skirt, mirrored).
          X17 was a basket woman until the final walk-through (2026-12-01): too many look-alike basket
@@ -1063,7 +1067,7 @@
     <a-entity id="extra-x17" position="-9.0 0.15 -49.8" rotation="0 74 0" scale="0.95 0.95 0.95"
       extra="kit: woman; body: body_navy; head: head_W3; hair: hair_highbun_hat; hat: hat_widestraw; hairTint: hair-grey; tint: green; mirror: true; clip: Talk; alt: Idle; pair: gate-65; phase: 1; build: 1.06; stoop: 0.3; hideBeyond: 40"></a-entity>
     <a-entity id="extra-x18" position="-7.95 0.15 -49.5" rotation="0 -106 0" scale="1.05 1.05 1.05"
-      extra="kit: woman; body: body_shirtwaist; head: head_W4; hair: hair_highbun; hairTint: hair-black; stockings: stock-black; tint: blue; mirror: true; clip: Talk; alt: Idle; pair: gate-65; phase: 0; build: 0.96; hideBeyond: 40"></a-entity>
+      extra="kit: woman; body: body_shirtwaist; head: head_W4; hair: hair_highbun; hairTint: hair-black; stockings: stock-black; tint: serge; mirror: true; clip: Talk; alt: Idle; pair: gate-65; phase: 0; build: 0.96; hideBeyond: 40"></a-entity>
     <!-- X19, a commercial traveller (motorist duster, charcoal; grey soft felt hat) on the County Hotel veranda before
          the bay-4 window, hands behind his back, looking out at the street. -->
     <a-entity id="extra-x19" position="-11.9 0.15 -111.0" rotation="0 90 0" scale="1.04 1.04 1.04"
@@ -1073,14 +1077,14 @@
     <a-entity id="extra-x20" position="-9.4 0.15 -147.65" rotation="0 150 0" scale="0.99 0.99 0.99"
       extra="kit: man; body: body_derby; head: head_H2; hair: hair_short_hat; hat: hat_softfelt; hatTint: hat-brown; hairTint: hair-darkbrown; tint: sand; clip: Idle; build: 1.05; hideBeyond: 40"></a-entity>
     <a-entity id="extra-x21" position="-8.75 0.15 -148.55" rotation="0 -36 0" scale="0.95 0.95 0.95"
-      extra="kit: woman; body: body_shirtwaist; head: head_W2; hair: hair_lowbun_hat; hat: hat_flowerstraw; accent: ribbon-plum; hairTint: hair-brown; tint: rose; clip: Talk; alt: Idle; pair: palace-poster; phase: 0; hideBeyond: 40"></a-entity>
+      extra="kit: woman; body: body_shirtwaist; head: head_W2; hair: hair_lowbun_hat; hat: hat_flowerstraw; accent: ribbon-plum; hairTint: hair-brown; tint: mauve; clip: Talk; alt: Idle; pair: palace-poster; phase: 0; hideBeyond: 40"></a-entity>
     <!-- X22, a woman with her market basket (plum) looking into the bakery window, 32-38 Main. -->
     <a-entity id="extra-x22" position="7.65 0.15 -130.9" rotation="0 90 0" scale="0.97 0.97 0.97"
       extra="kit: woman; body: body_basket; head: head_W3; hair: hair_lowbun_cloche; hat: hat_closestraw; hairTint: hair-white; tint: plum; clip: IdleBasket; build: 1.10; stoop: 0.3; hideBeyond: 40"></a-entity>
     <!-- X25, a young woman (shirtwaist, brown skirt, handbag, mirrored) at the confectionery window,
          57 Main, on the forecourt paving (a basket woman until the final walk-through, 2026-12-01). -->
     <a-entity id="extra-x25" position="-11.4 0.15 -82.5" rotation="0 -90 0" scale="1.04 1.04 1.04"
-      extra="kit: woman; body: body_shirtwaist; head: head_W2; hair: hair_lowbun; hairTint: hair-auburn; tint: brown; mirror: true; clip: Idle; build: 0.94; hideBeyond: 40"></a-entity>
+      extra="kit: woman; body: body_shirtwaist; head: head_W2; hair: hair_lowbun; hairTint: hair-brown; tint: cocoa; mirror: true; clip: Idle; build: 0.94; hideBeyond: 40"></a-entity>
     <!-- STREET CROWD, ROUND 2, batch B (PLAN.md "Street crowd, round 2", C4/C5): new outfits from
          the round-2 kits (boater, clerk, navy, shirtboy; built by tools/blender/extras_kit*.py) and
          four walkers. Every extra shows its far mesh <outfit>_lo beyond lodNear (16 m). -->
